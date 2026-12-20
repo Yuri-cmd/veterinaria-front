@@ -1,10 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createBrowserRouter } from 'react-router'
 import { LoginPage } from '../features/auth'
-import { RequireAuth } from '../shared/auth'
+import { RequireAuth, RequirePermission } from '../shared/auth'
 import { ForbiddenPage } from './ForbiddenPage'
 import { HomePage } from './HomePage'
+import { ModulePlaceholderPage } from './ModulePlaceholderPage'
 import { NotFoundPage } from './NotFoundPage'
+import { AppShell } from './layout/AppShell'
+import { APP_MODULES } from './modules'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -12,14 +15,24 @@ const queryClient = new QueryClient({
   },
 })
 
-// Las rutas de cada feature se agregan aquí a medida que se construyen (H02+).
+// Cada módulo exige su permiso; mientras su pantalla no exista (H02+) muestra un aviso. Las rutas reales de cada
+// feature reemplazan al aviso a medida que se construyen.
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   {
     element: <RequireAuth />,
     children: [
-      { path: '/', element: <HomePage /> },
-      { path: '/403', element: <ForbiddenPage /> },
+      {
+        element: <AppShell />,
+        children: [
+          { path: '/', element: <HomePage /> },
+          { path: '/403', element: <ForbiddenPage /> },
+          ...APP_MODULES.map((module) => ({
+            element: <RequirePermission anyOf={module.anyOf} />,
+            children: [{ path: module.path, element: <ModulePlaceholderPage module={module} /> }],
+          })),
+        ],
+      },
     ],
   },
   { path: '*', element: <NotFoundPage /> },

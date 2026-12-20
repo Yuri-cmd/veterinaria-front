@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 const DEV_EMAIL = 'dev@vms.test'
 const DEV_PASSWORD = 'secreto-123'
@@ -41,5 +41,53 @@ test.describe('acceso', () => {
 
     await page.goto('/')
     await expect(page).toHaveURL(/\/login/)
+  })
+})
+
+test.describe('menú por permisos y sede activa', () => {
+  async function entrar(page: Page, email: string) {
+    await page.goto('/login')
+    await page.getByLabel('Correo').fill(email)
+    await page.getByLabel('Contraseña', { exact: true }).fill(DEV_PASSWORD)
+    await page.getByRole('button', { name: 'Ingresar' }).click()
+    await expect(page.getByRole('heading', { name: 'Panel clínico' })).toBeVisible()
+  }
+
+  test('recepción solo ve agenda y pacientes, y una ruta sin permiso da 403', async ({ page }) => {
+    await entrar(page, 'recepcion@vms.test')
+
+    const menu = page.getByRole('navigation', { name: 'Módulos' })
+    await expect(menu.getByRole('link', { name: 'Agenda y citas' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Pacientes' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Laboratorio' })).toHaveCount(0)
+    await expect(menu.getByRole('link', { name: 'Auditoría' })).toHaveCount(0)
+
+    await page.goto('/auditoria')
+    await expect(page.getByRole('heading', { name: 'No tienes acceso a esta sección' })).toBeVisible()
+  })
+
+  test('la veterinaria con dos sedes cambia de sede y la elección se recuerda al recargar', async ({ page }) => {
+    await entrar(page, 'vet@vms.test')
+
+    const selector = page.getByLabel('Sede activa')
+    await expect(selector).toHaveValue(/.+/)
+    await selector.selectOption({ label: 'Sede Norte' })
+    await expect(page.getByText(/hoy en Sede Norte/)).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByLabel('Sede activa')).toHaveValue(await selector.inputValue())
+    await expect(page.getByText(/hoy en Sede Norte/)).toBeVisible()
+  })
+
+  test('el menú móvil se abre, navega y se cierra', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await entrar(page, 'recepcion@vms.test')
+
+    await expect(page.getByRole('navigation', { name: 'Módulos' })).toBeHidden()
+    await page.getByRole('button', { name: 'Abrir menú de navegación' }).click()
+    await page.getByRole('link', { name: 'Pacientes' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Pacientes' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Módulos' })).toBeHidden()
   })
 })

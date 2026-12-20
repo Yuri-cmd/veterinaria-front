@@ -1,0 +1,93 @@
+import type { IconName } from '../shared/ui'
+
+/**
+ * Módulos de la aplicación: una sola fuente para el menú lateral y para las rutas protegidas.
+ * `anyOf` son los permisos que dan acceso (basta uno); vacío = cualquier usuario con sesión.
+ * El frontend solo refleja los permisos; la API valida cada operación.
+ */
+export interface AppModule {
+  path: string
+  label: string
+  icon: IconName
+  anyOf: readonly string[]
+  /** Hito en el que se construye la pantalla (mientras tanto se muestra un aviso). */
+  milestone: string
+  description: string
+  /** `main` va en el menú principal; `footer`, al pie de la barra lateral. */
+  placement: 'main' | 'footer'
+}
+
+export const APP_MODULES: readonly AppModule[] = [
+  {
+    path: '/agenda',
+    label: 'Agenda y citas',
+    icon: 'calendar_month',
+    anyOf: ['scheduling.appointment.view'],
+    milestone: 'H02',
+    description: 'Calendario por consultorio y profesional, citas, lista de espera y recordatorios.',
+    placement: 'main',
+  },
+  {
+    path: '/pacientes',
+    label: 'Pacientes',
+    icon: 'pets',
+    anyOf: ['patients.patient.view'],
+    milestone: 'H02',
+    description: 'Fichas de pacientes y tutores, búsqueda tolerante a tildes y detección de duplicados.',
+    placement: 'main',
+  },
+  {
+    path: '/historias',
+    label: 'Historias clínicas',
+    icon: 'clinical_notes',
+    anyOf: ['clinical.encounter.view'],
+    milestone: 'H03',
+    description: 'Consultas, diagnósticos, adendas y firma; los registros cerrados no se editan.',
+    placement: 'main',
+  },
+  {
+    path: '/laboratorio',
+    label: 'Laboratorio',
+    icon: 'biotech',
+    anyOf: ['lab.order.request', 'lab.order.process', 'lab.order.validate'],
+    milestone: 'H04',
+    description: 'Órdenes, muestras, resultados y su validación.',
+    placement: 'main',
+  },
+  {
+    path: '/farmacia',
+    label: 'Farmacia',
+    icon: 'medication',
+    anyOf: ['pharmacy.prescription.issue', 'pharmacy.prescription.modify', 'pharmacy.prescription.void'],
+    milestone: 'H04',
+    description: 'Recetas, dosis con unidades estandarizadas y bloqueo por alergias.',
+    placement: 'main',
+  },
+  {
+    path: '/auditoria',
+    label: 'Auditoría',
+    icon: 'policy',
+    anyOf: ['audit.log.view'],
+    milestone: 'H01',
+    description: 'Bitácora inmutable y eventos de seguridad con filtros. La API ya está lista; falta esta pantalla.',
+    placement: 'main',
+  },
+  {
+    path: '/administracion',
+    label: 'Administración',
+    icon: 'admin_panel_settings',
+    anyOf: ['admin.organization.view'],
+    milestone: 'H01',
+    description: 'Organización, sedes, usuarios, roles y catálogos.',
+    placement: 'main',
+  },
+  {
+    path: '/configuracion',
+    label: 'Configuración',
+    icon: 'settings',
+    anyOf: ['admin.organization.manage'],
+    milestone: 'H01',
+    description: 'Parámetros de la organización: horarios, feriados y preferencias.',
+    placement: 'footer',
+  },
+]

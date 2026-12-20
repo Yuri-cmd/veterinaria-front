@@ -1,3 +1,5 @@
+import { getActiveBranchId } from '../branch/activeBranch'
+
 /** Error de la API en formato RFC 9457 (application/problem+json). */
 export class ApiError extends Error {
   readonly status: number
@@ -73,6 +75,12 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {},
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
+  }
+  // La sede activa viaja en cada petición de datos. No en /auth/*: la sesión debe poder consultarse siempre,
+  // incluso si la sede recordada dejó de estar permitida.
+  const branchId = getActiveBranchId()
+  if (branchId && !path.startsWith('/auth/')) {
+    headers['X-Branch-Id'] = branchId
   }
   const csrfToken = readCookie('XSRF-TOKEN')
   if (mutating && csrfToken) {
