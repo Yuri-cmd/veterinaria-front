@@ -10,7 +10,9 @@ Cliente web del Sistema Integral de Gestión Veterinaria. React + TypeScript + V
 npm install
 npm run dev        # http://127.0.0.1:5173
 ```
-El backend debe estar en http://127.0.0.1:8000 (`php artisan serve` en el repo del backend).
+El backend debe estar en http://127.0.0.1:8000 (`php artisan serve` en el repo del backend). Vite redirige `/api` y `/sanctum` al backend, así que el navegador usa un solo origen y la sesión por cookie funciona sin configurar CORS.
+
+Usuario de desarrollo (lo crea `php artisan migrate --seed` en el backend): `dev@vms.test` / `secreto-123`.
 
 ## Comandos
 ```bash
