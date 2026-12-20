@@ -20,8 +20,10 @@ export function useLogout() {
   return useMutation({
     mutationFn: postLogout,
     onSuccess: () => {
-      queryClient.clear()
+      // La sesión se pone en null sobre la misma consulta (las pantallas están suscritas a ella);
+      // con queryClient.clear() esa consulta se descartaría y la ruta privada no se enteraría.
       queryClient.setQueryData(sessionQueryKey, null)
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionQueryKey[0] })
     },
   })
 }

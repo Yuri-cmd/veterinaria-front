@@ -1,0 +1,45 @@
+import { expect, test } from '@playwright/test'
+
+const DEV_EMAIL = 'dev@vms.test'
+const DEV_PASSWORD = 'secreto-123'
+
+test.describe('acceso', () => {
+  test('sin sesión, una ruta privada lleva al login y recuerda el destino', async ({ page }) => {
+    await page.goto('/403')
+
+    await expect(page).toHaveURL(/\/login\?next=%2F403$/)
+    await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible()
+  })
+
+  test('una contraseña incorrecta muestra un mensaje genérico y no deja entrar', async ({ page }) => {
+    await page.goto('/login')
+    await page.getByLabel('Correo').fill(DEV_EMAIL)
+    await page.getByLabel('Contraseña').fill('incorrecta')
+    await page.getByRole('button', { name: 'Ingresar' }).click()
+
+    await expect(page.getByRole('alert')).toHaveText('Las credenciales no son correctas.')
+    await expect(page).toHaveURL(/\/login/)
+  })
+
+  test('inicia sesión, vuelve al destino pedido y cierra sesión', async ({ page }) => {
+    await page.goto('/403')
+    await page.getByLabel('Correo').fill(DEV_EMAIL)
+    await page.getByLabel('Contraseña').fill(DEV_PASSWORD)
+    await page.getByRole('button', { name: 'Ingresar' }).click()
+
+    await expect(page).toHaveURL(/\/403$/)
+    await expect(page.getByRole('heading', { name: 'No tienes acceso a esta sección' })).toBeVisible()
+
+    await page.goto('/')
+    await expect(page.getByText('Usuario de desarrollo')).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByText('Usuario de desarrollo')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+    await expect(page).toHaveURL(/\/login/)
+
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/login/)
+  })
+})
