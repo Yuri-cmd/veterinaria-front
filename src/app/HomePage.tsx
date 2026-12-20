@@ -1,3 +1,5 @@
+import { HealthStatus } from '../features/system-health'
+
 /** Página de inicio provisional mientras no existen las pantallas de negocio (H02+). */
 export function HomePage() {
   return (
@@ -12,6 +14,7 @@ export function HomePage() {
         <li>Capas: app → features → entities → shared (con reglas de lint)</li>
         <li>Componentes base: Button, Input, Badge, Spinner, FormField, QuantityInput</li>
       </ul>
+      <HealthStatus />
     </main>
   )
 }

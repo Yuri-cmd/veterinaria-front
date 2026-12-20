@@ -1,32 +1,29 @@
-# React + TypeScript + Vite
+# VMS – Frontend (React)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Cliente web del Sistema Integral de Gestión Veterinaria. React + TypeScript + Vite, organizado por capas (`app → features → entities → shared`) y diseño atómico en `shared/ui`.
 
-Currently, two official plugins are available:
+## Requisitos
+- Node 22 y npm 10.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Levantar en local
+```bash
+npm install
+npm run dev        # http://127.0.0.1:5173
 ```
+El backend debe estar en http://127.0.0.1:8000 (`php artisan serve` en el repo del backend).
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Comandos
+```bash
+npm run lint        # ESLint, incluye las reglas de dependencias entre capas
+npm run typecheck   # TypeScript
+npm run test        # Vitest + Testing Library
+npm run build       # compila para producción
+npm run api:types   # regenera los tipos desde el OpenAPI del backend
+```
+`api:types` lee `../backend/storage/api/openapi.json`; el backend lo genera con `php artisan scramble:export --path=storage/api/openapi.json`.
+
+## Reglas de arquitectura
+- Una feature no importa de otra feature; `shared` no importa de capas superiores. ESLint lo bloquea.
+- Componentes reutilizables: átomos → moléculas → organismos → plantillas → páginas.
+
+Ver `docs/10-arquitectura-frontend.md` en el repositorio de documentación del proyecto.
