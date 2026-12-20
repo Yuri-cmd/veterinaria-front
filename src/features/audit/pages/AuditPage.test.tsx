@@ -64,6 +64,12 @@ function setup(handlers: { logs?: () => Response; security?: () => Response } = 
 /** La lista (no las opciones del filtro, que repiten las mismas etiquetas). */
 const list = async () => within(await screen.findByRole('table'))
 
+/** Elige una opción del desplegable propio (no es un <select> nativo). */
+async function choose(label: string, option: string) {
+  await userEvent.click(screen.getByRole('combobox', { name: label }))
+  await userEvent.click(screen.getByRole('option', { name: option }))
+}
+
 const auditCalls = (fetchMock: ReturnType<typeof setup>) =>
   fetchMock.mock.calls.map((call) => String(call[0])).filter((url) => url.includes('/audit/'))
 
@@ -106,7 +112,7 @@ describe('pantalla de auditoría', () => {
     const fetchMock = setup()
     await list()
 
-    await userEvent.selectOptions(screen.getByLabelText('Acción'), 'role.attached')
+    await choose('Acción', 'Asignó rol')
 
     await vi.waitFor(() => expect(auditCalls(fetchMock).some((url) => url.includes('/audit/logs') && url.includes('action=role.attached'))).toBe(true))
   })
@@ -115,7 +121,7 @@ describe('pantalla de auditoría', () => {
     const fetchMock = setup()
     await list()
 
-    await userEvent.selectOptions(await screen.findByRole('option', { name: 'Rosa Quispe' }).then(() => screen.getByLabelText('Usuario')), 'u2')
+    await choose('Usuario', 'Rosa Quispe')
 
     await vi.waitFor(() => expect(auditCalls(fetchMock).some((url) => url.includes('/audit/logs') && url.includes('user_id=u2'))).toBe(true))
   })
@@ -141,7 +147,7 @@ describe('pantalla de auditoría', () => {
   it('al cambiar de pestaña no arrastra el filtro de la otra', async () => {
     const fetchMock = setup()
     await list()
-    await userEvent.selectOptions(screen.getByLabelText('Acción'), 'created')
+    await choose('Acción', 'Creó')
 
     await userEvent.click(screen.getByRole('tab', { name: 'Seguridad' }))
 

@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { Icon } from '../atoms/Icon'
+import { Select } from './Select'
 
 export interface BranchOption {
   id: string
@@ -38,22 +39,14 @@ export function BranchSelect({ branches, activeId, onChange }: BranchSelectProps
       <label htmlFor={selectId} className="font-label text-label-md text-on-primary-container">
         Sede activa
       </label>
-      <div className="relative">
-        <Icon name="location_on" className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[18px] text-on-primary-container" />
-        <select
-          id={selectId}
-          value={activeId ?? ''}
-          onChange={(event) => onChange(event.target.value)}
-          className="min-h-[40px] w-full appearance-none rounded-base border border-primary-container bg-primary-container py-gutter-xs pl-8 pr-8 font-label text-label-lg text-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
-        >
-          {branches.map((branch) => (
-            <option key={branch.id} value={branch.id} className="bg-surface-container-lowest text-on-surface">
-              {branch.name}
-            </option>
-          ))}
-        </select>
-        <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[20px] text-on-primary-container" />
-      </div>
+      <Select
+        id={selectId}
+        tone="on-primary"
+        icon="location_on"
+        value={activeId ?? ''}
+        onChange={onChange}
+        options={branches.map((branch) => ({ value: branch.id, label: branch.name }))}
+      />
     </div>
   )
 }

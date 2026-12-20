@@ -20,6 +20,7 @@ export function makeSession(overrides: Partial<SessionUser> = {}): SessionUser {
     roles: ['receptionist'],
     permissions: [],
     features: [],
+    mfa: { enabled: false, required: false, enrollment_required: false },
     ...overrides,
   }
 }

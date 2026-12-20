@@ -70,13 +70,15 @@ test.describe('menú por permisos y sede activa', () => {
   test('la veterinaria con dos sedes cambia de sede y la elección se recuerda al recargar', async ({ page }) => {
     await entrar(page, 'vet@vms.test')
 
-    const selector = page.getByLabel('Sede activa')
-    await expect(selector).toHaveValue(/.+/)
-    await selector.selectOption({ label: 'Sede Norte' })
+    const selector = page.getByRole('combobox', { name: 'Sede activa' })
+    await expect(selector).toContainText('Sede')
+    await selector.click()
+    await page.getByRole('option', { name: 'Sede Norte' }).click()
+    await expect(selector).toContainText('Sede Norte')
     await expect(page.getByText(/hoy en Sede Norte/)).toBeVisible()
 
     await page.reload()
-    await expect(page.getByLabel('Sede activa')).toHaveValue(await selector.inputValue())
+    await expect(page.getByRole('combobox', { name: 'Sede activa' })).toContainText('Sede Norte')
     await expect(page.getByText(/hoy en Sede Norte/)).toBeVisible()
   })
 
@@ -106,7 +108,8 @@ test.describe('auditoría', () => {
     await page.getByRole('tab', { name: 'Seguridad' }).click()
     await expect(page.getByRole('table').getByText('Inicio de sesión').first()).toBeVisible()
 
-    await page.getByLabel('Severidad').selectOption('warning')
+    await page.getByRole('combobox', { name: 'Severidad' }).click()
+    await page.getByRole('option', { name: 'Advertencia' }).click()
     await expect(page.getByRole('table').getByText('Advertencia').first()).toBeVisible()
     await expect(page.getByRole('table').getByText('Informativo')).toHaveCount(0)
   })
@@ -122,7 +125,8 @@ test.describe('auditoría', () => {
     await expect(table).not.toContainText('receptionist')
 
     await page.getByRole('tab', { name: 'Seguridad' }).click()
-    await page.getByLabel('Usuario').selectOption({ label: 'Rosa Quispe' })
+    await page.getByRole('combobox', { name: 'Usuario' }).click()
+    await page.getByRole('option', { name: 'Rosa Quispe' }).click()
     await expect(table.getByText('Inicio de sesión').first()).toBeVisible()
     await expect(table.getByRole('cell', { name: 'Rosa Quispe' }).first()).toBeVisible()
     await expect(table.getByRole('cell', { name: 'Dra. Sofía Martínez' })).toHaveCount(0)

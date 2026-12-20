@@ -1,11 +1,8 @@
-import { Button, FormField, Input } from '../../../shared/ui'
+import { Button, FormField, Input, Select } from '../../../shared/ui'
 import { ACTION_LABELS, EVENT_LABELS, SEVERITY_LABELS } from '../model/labels'
 import type { AuditActor, AuditFilters as Filters } from '../api'
 
 export type AuditTab = 'logs' | 'security'
-
-const selectClasses =
-  'min-h-[44px] w-full rounded-base border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none'
 
 export interface AuditFiltersProps {
   tab: AuditTab
@@ -19,6 +16,9 @@ export interface AuditFiltersProps {
 export function AuditFilters({ tab, users, value, onChange, onClear }: AuditFiltersProps) {
   const kinds = tab === 'logs' ? ACTION_LABELS : EVENT_LABELS
   const set = (patch: Partial<Filters>) => onChange({ ...value, ...patch })
+  const userOptions = [{ value: '', label: 'Todos' }, ...users.map((user) => ({ value: user.id, label: user.name }))]
+  const kindOptions = [{ value: '', label: 'Todos' }, ...Object.entries(kinds).map(([key, label]) => ({ value: key, label }))]
+  const severityOptions = [{ value: '', label: 'Todas' }, ...Object.entries(SEVERITY_LABELS).map(([key, label]) => ({ value: key, label }))]
 
   return (
     <form
@@ -34,39 +34,18 @@ export function AuditFilters({ tab, users, value, onChange, onClear }: AuditFilt
       </FormField>
       <FormField label="Usuario">
         {(control) => (
-          <select value={value.userId} onChange={(e) => set({ userId: e.target.value })} className={selectClasses} {...control}>
-            <option value="">Todos</option>
-            {users.map((user) => (
-              <option key={user.id} value={user.id}>
-                {user.name}
-              </option>
-            ))}
-          </select>
+          <Select {...control} value={value.userId} onChange={(userId) => set({ userId })} options={userOptions} />
         )}
       </FormField>
       <FormField label={tab === 'logs' ? 'Acción' : 'Tipo de evento'}>
         {(control) => (
-          <select value={value.kind} onChange={(e) => set({ kind: e.target.value })} className={selectClasses} {...control}>
-            <option value="">Todos</option>
-            {Object.entries(kinds).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Select {...control} value={value.kind} onChange={(kind) => set({ kind })} options={kindOptions} />
         )}
       </FormField>
       {tab === 'security' ? (
         <FormField label="Severidad">
           {(control) => (
-            <select value={value.severity} onChange={(e) => set({ severity: e.target.value })} className={selectClasses} {...control}>
-              <option value="">Todas</option>
-              {Object.entries(SEVERITY_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <Select {...control} value={value.severity} onChange={(severity) => set({ severity })} options={severityOptions} />
           )}
         </FormField>
       ) : null}

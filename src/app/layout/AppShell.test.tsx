@@ -154,7 +154,7 @@ describe('marco de la aplicación', () => {
 
     await screen.findByRole('heading', { name: 'Panel clínico' })
 
-    expect(screen.queryByLabelText('Sede activa')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Sede activa' })).not.toBeInTheDocument()
     expect(screen.getAllByText('Sede Central').length).toBeGreaterThan(0)
   })
 
@@ -162,12 +162,14 @@ describe('marco de la aplicación', () => {
     mockApi(makeSession({ branches: TWO_BRANCHES, roles: ['veterinarian'], permissions: [...VET_PERMISSIONS, 'admin.organization.manage'] }))
     renderApp()
 
-    const selector = await screen.findByLabelText('Sede activa')
-    expect(selector).toHaveValue('B-CENTRAL')
+    const selector = await screen.findByRole('combobox', { name: 'Sede activa' })
+    expect(selector).toHaveTextContent('Sede Central')
 
-    await userEvent.setup().selectOptions(selector, 'B-NORTE')
+    const user = userEvent.setup()
+    await user.click(selector)
+    await user.click(screen.getByRole('option', { name: 'Sede Norte' }))
 
-    expect(selector).toHaveValue('B-NORTE')
+    expect(selector).toHaveTextContent('Sede Norte')
     expect(screen.getByText(/hoy en Sede Norte/)).toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('vms.activeBranch') ?? '{}')).toMatchObject({ branchId: 'B-NORTE' })
   })
