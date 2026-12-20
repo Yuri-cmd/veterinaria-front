@@ -46,7 +46,7 @@ export function QuantityInput({
       />
       <select
         aria-label={`${label}: unidad`}
-        className="rounded-md border border-slate-300 px-2 py-2 text-sm"
+        className="rounded-md border border-outline px-2 py-2 text-sm"
         value={value.unit}
         onChange={(event) => onChange({ value: value.value, unit: event.target.value })}
       >

@@ -18,7 +18,7 @@ export function RequireAuth() {
   if (isError) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-slate-700">No pudimos verificar tu sesión. Revisa tu conexión e inténtalo de nuevo.</p>
+        <p className="text-on-surface-variant">No pudimos verificar tu sesión. Revisa tu conexión e inténtalo de nuevo.</p>
         <Button onClick={() => void refetch()}>Reintentar</Button>
       </main>
     )

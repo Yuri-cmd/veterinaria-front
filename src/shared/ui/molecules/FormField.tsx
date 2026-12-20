@@ -21,17 +21,17 @@ export function FormField({ label, error, hint, children, labelAdornment }: Form
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-slate-800">
+      <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-on-surface">
         {label}
         {labelAdornment}
       </label>
       {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': describedBy })}
       {error ? (
-        <p id={messageId} className="text-sm text-red-700">
+        <p id={messageId} className="text-sm text-error">
           {error}
         </p>
       ) : hint ? (
-        <p id={messageId} className="text-sm text-slate-600">
+        <p id={messageId} className="text-sm text-on-surface-variant">
           {hint}
         </p>
       ) : null}

@@ -8,10 +8,10 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const toneClasses: Record<BadgeTone, string> = {
-  neutral: 'bg-slate-100 text-slate-800',
-  success: 'bg-emerald-100 text-emerald-800',
-  warning: 'bg-amber-100 text-amber-900',
-  danger: 'bg-red-100 text-red-800',
+  neutral: 'bg-surface-container text-on-surface',
+  success: 'bg-secondary-container text-on-secondary-container',
+  warning: 'bg-tertiary-container text-on-tertiary',
+  danger: 'bg-error-container text-on-error-container',
 }
 
 /** Átomo: etiqueta de estado. Sin lógica de negocio: quien la usa decide el tono. */

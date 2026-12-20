@@ -13,12 +13,15 @@ export function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <header className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-teal-700">VMS · Sistema Integral de Gestión Veterinaria</p>
-        <h1 className="text-2xl font-semibold text-slate-900">Iniciar sesión</h1>
-      </header>
-      <LoginForm />
+    <main className="flex min-h-screen items-center justify-center p-6">
+      <div className="w-full max-w-md rounded-2xl border border-outline-variant bg-surface-container-lowest p-8 shadow-sm">
+        <header className="mb-6 flex flex-col gap-1">
+          <p className="text-sm font-semibold tracking-wide text-primary">VMS Veterinaria</p>
+          <h1 className="font-display text-3xl font-normal text-on-surface">Iniciar sesión</h1>
+          <p className="text-sm text-on-surface-variant">Sistema Integral de Gestión Veterinaria</p>
+        </header>
+        <LoginForm />
+      </div>
     </main>
   )
 }

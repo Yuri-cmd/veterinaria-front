@@ -8,9 +8,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-teal-700 text-white hover:bg-teal-800',
-  secondary: 'bg-slate-100 text-slate-900 hover:bg-slate-200',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
+  primary: 'bg-primary text-on-primary hover:bg-primary-container',
+  secondary: 'bg-secondary-container text-on-secondary-container hover:bg-secondary-container/70',
+  danger: 'bg-error text-on-error hover:bg-error/90',
 }
 
 /** Átomo: botón sin lógica de negocio. */
@@ -19,8 +19,8 @@ export function Button({ variant = 'primary', className, type = 'button', ...pro
     <button
       type={type}
       className={cn(
-        'inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600',
+        'inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
         'disabled:cursor-not-allowed disabled:opacity-50',
         variantClasses[variant],
         className,

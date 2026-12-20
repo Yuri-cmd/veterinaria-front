@@ -1,1 +1,58 @@
 @import "tailwindcss";
+
+/* Tipografías autoalojadas (sin pedir nada a servidores externos). */
+@import "@fontsource/alata/400.css";
+@import "@fontsource/instrument-sans/400.css";
+@import "@fontsource/instrument-sans/500.css";
+@import "@fontsource/instrument-sans/600.css";
+@import "@fontsource/red-hat-mono/500.css";
+
+/*
+ * Sistema de diseño VMS Veterinaria. Los colores del diseño se usan SOLO a través de estos tokens
+ * (bg-primary, text-on-surface...), nunca con hexadecimales sueltos en los componentes.
+ * Los marcados "derivado" no aparecían en la paleta recibida y siguen los valores estándar de Material 3.
+ */
+@theme {
+  --font-display: "Alata", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Red Hat Mono", ui-monospace, monospace;
+
+  --color-primary: #005e53;
+  --color-primary-container: #00796b;
+  --color-on-primary: #ffffff; /* derivado */
+  --color-inverse-primary: #7ad7c6;
+
+  --color-secondary: #44655e;
+  --color-secondary-container: #c6eae1;
+  --color-on-secondary: #ffffff; /* derivado */
+  --color-on-secondary-container: #06201b; /* derivado */
+
+  --color-tertiary: #843f29;
+  --color-tertiary-container: #a4563f;
+  --color-on-tertiary: #ffffff; /* derivado */
+
+  --color-background: #f8faf8;
+  --color-surface: #f8faf8;
+  --color-surface-bright: #f8faf8;
+  --color-surface-container: #ebefec;
+  --color-surface-container-lowest: #ffffff; /* derivado */
+  --color-on-surface: #191c1b; /* derivado */
+  --color-on-surface-variant: #3f4945; /* derivado */
+  --color-inverse-surface: #2d3130;
+  --color-inverse-on-surface: #eff1ef; /* derivado */
+
+  --color-outline: #6e7a76;
+  --color-outline-variant: #bdc9c5;
+
+  --color-error: #ba1a1a;
+  --color-error-container: #ffdad6;
+  --color-on-error: #ffffff; /* derivado */
+  --color-on-error-container: #93000a; /* derivado */
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-on-surface);
+  }
+}

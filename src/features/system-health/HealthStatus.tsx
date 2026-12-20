@@ -21,7 +21,7 @@ export function HealthStatus() {
       </Badge>
       <ul className="flex flex-wrap gap-2">
         {(Object.keys(labels) as Array<keyof typeof labels>).map((key) => (
-          <li key={key} className="flex items-center gap-1 text-sm text-slate-700">
+          <li key={key} className="flex items-center gap-1 text-sm text-on-surface-variant">
             {labels[key]}
             <Badge tone={data.checks[key].status === 'ok' ? 'success' : 'danger'}>
               {data.checks[key].status === 'ok' ? 'ok' : 'falla'}

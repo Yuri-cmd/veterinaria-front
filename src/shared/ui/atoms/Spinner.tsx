@@ -11,7 +11,7 @@ export function Spinner({ className, label = 'Cargando' }: SpinnerProps) {
     <span role="status" aria-label={label} className="inline-flex">
       <span
         aria-hidden="true"
-        className={cn('size-5 animate-spin rounded-full border-2 border-slate-300 border-t-teal-700', className)}
+        className={cn('size-5 animate-spin rounded-full border-2 border-outline-variant border-t-primary', className)}
       />
     </span>
   )
