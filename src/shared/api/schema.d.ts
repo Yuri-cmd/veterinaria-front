@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sedes de la organización activa (el filtro lo aplica el global scope, no este controlador) */
+        get: operations["branches.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -85,6 +102,37 @@ export interface components {
             id: string;
             name: string;
             email: string;
+            is_platform_admin: boolean;
+            organization: {
+                id: string;
+                name: string;
+                ruc: string;
+                timezone: string;
+                currency: string;
+                locale: string;
+            } | null;
+            branches: {
+                id: string;
+                name: string;
+                code: string;
+            }[];
+            active_branch_id: string | null;
+            roles: string[];
+            permissions: string[];
+            features: string[];
+        };
+        /** Branch */
+        Branch: {
+            id: string;
+            organization_id: string;
+            name: string;
+            code: string;
+            address: string | null;
+            status: string;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -123,6 +171,18 @@ export interface components {
                 };
             };
         };
+        /** @description Authorization error */
+        AuthorizationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
     };
     parameters: never;
     requestBodies: never;
@@ -131,6 +191,29 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "branches.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Branch"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
     health: {
         parameters: {
             query?: never;
