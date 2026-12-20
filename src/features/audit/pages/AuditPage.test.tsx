@@ -45,6 +45,7 @@ const page = <T,>(data: T[], next: string | null = null): CursorPage<T> => ({
 function setup(handlers: { logs?: () => Response; security?: () => Response } = {}) {
   const fetchMock = vi.fn(async (url: string) => {
     if (url.includes('/auth/me')) return json({ data: makeSession({ permissions: AUDITOR_PERMISSIONS }) })
+    if (url.includes('/audit/actors')) return json({ data: [{ id: 'u1', name: 'Elena Ríos' }, { id: 'u2', name: 'Rosa Quispe' }] })
     if (url.includes('/audit/logs')) return handlers.logs?.() ?? json(page([log()]))
     if (url.includes('/audit/security-events')) return handlers.security?.() ?? json(page([event()]))
     return json({}, 404)
@@ -108,6 +109,33 @@ describe('pantalla de auditoría', () => {
     await userEvent.selectOptions(screen.getByLabelText('Acción'), 'role.attached')
 
     await vi.waitFor(() => expect(auditCalls(fetchMock).some((url) => url.includes('/audit/logs') && url.includes('action=role.attached'))).toBe(true))
+  })
+
+  it('filtra por usuario eligiéndolo por nombre', async () => {
+    const fetchMock = setup()
+    await list()
+
+    await userEvent.selectOptions(await screen.findByRole('option', { name: 'Rosa Quispe' }).then(() => screen.getByLabelText('Usuario')), 'u2')
+
+    await vi.waitFor(() => expect(auditCalls(fetchMock).some((url) => url.includes('/audit/logs') && url.includes('user_id=u2'))).toBe(true))
+  })
+
+  it('muestra los roles y el estado en español', async () => {
+    setup({
+      logs: () =>
+        json(
+          page([
+            log({ id: 'r1', action: 'role.attached', old_values: null, new_values: { roles: ['lab_technician'] } }),
+            log({ id: 'r2', seq: 3, old_values: { status: 'active' }, new_values: { status: 'suspended' } }),
+          ]),
+        ),
+    })
+
+    const table = await list()
+    expect(await table.findByText('Laboratorio')).toBeInTheDocument()
+    expect(table.getByText('Activo')).toBeInTheDocument()
+    expect(table.getByText(/Suspendido/)).toBeInTheDocument()
+    expect(table.queryByText('lab_technician')).not.toBeInTheDocument()
   })
 
   it('al cambiar de pestaña no arrastra el filtro de la otra', async () => {

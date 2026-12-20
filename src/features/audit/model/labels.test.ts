@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { actionLabel, changesOf, fieldLabel, entityLabel, eventDetail, eventLabel, formatValue, formatWhen, severityTone } from './labels'
+import { actionLabel, changesOf, fieldLabel, formatField, entityLabel, eventDetail, eventLabel, formatValue, formatWhen, severityTone } from './labels'
 
 describe('etiquetas de auditoría', () => {
   it('traduce acciones y tipos conocidos y deja visibles los desconocidos', () => {
@@ -50,9 +50,17 @@ describe('etiquetas de auditoría', () => {
     expect(fieldLabel('otro')).toBe('otro')
   })
 
+  it('traduce roles y estado, y deja los demás valores', () => {
+    expect(formatField('roles', ['auditor', 'receptionist'])).toBe('Auditoría, Recepción')
+    expect(formatField('role', 'lab_technician')).toBe('Laboratorio')
+    expect(formatField('status', 'suspended')).toBe('Suspendido')
+    expect(formatField('status', 'raro')).toBe('raro')
+    expect(formatField('name', 'Rosa')).toBe('Rosa')
+  })
+
   it('describe los eventos de seguridad sin exponer datos personales', () => {
     expect(eventDetail({ type: 'login_locked', metadata: { seconds_remaining: 120, email_hash: 'abc' } })).toBe('Bloqueada durante 2 min')
-    expect(eventDetail({ type: 'role_changed', metadata: { change: 'attached', roles: ['auditor'] } })).toBe('Asignó: auditor')
+    expect(eventDetail({ type: 'role_changed', metadata: { change: 'attached', roles: ['auditor'] } })).toBe('Asignó: Auditoría')
     expect(eventDetail({ type: 'login_failed', metadata: { email_hash: 'abc' } })).toBe('')
   })
 })

@@ -1,3 +1,4 @@
+import { roleName } from '../../../shared/auth'
 import type { AuditLogEntry, SecurityEventEntry, Severity, Values } from '../api'
 
 const DEFAULT_TIME_ZONE = 'America/Lima'
@@ -58,6 +59,8 @@ export function formatWhen(iso: string, timeZone: string = DEFAULT_TIME_ZONE): s
   }).format(new Date(iso))
 }
 
+const STATUS_LABELS: Record<string, string> = { active: 'Activo', inactive: 'Inactivo', suspended: 'Suspendido' }
+
 export function formatValue(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
   if (typeof value === 'string') return value
@@ -88,6 +91,15 @@ export function fieldLabel(field: string): string {
   return FIELD_LABELS[field] ?? field
 }
 
+/** Valor de un campo listo para mostrar: los roles y el estado se traducen; el resto se muestra tal cual. */
+export function formatField(field: string, value: unknown): string {
+  if ((field === 'roles' || field === 'role') && typeof value === 'string') return roleName(value)
+  if ((field === 'roles' || field === 'role') && Array.isArray(value)) return value.map((item) => (typeof item === 'string' ? roleName(item) : String(item))).join(', ')
+  if (field === 'status' && typeof value === 'string') return STATUS_LABELS[value] ?? value
+
+  return formatValue(value)
+}
+
 export interface Change {
   field: string
   before: string | null
@@ -103,8 +115,8 @@ export function changesOf(entry: Pick<AuditLogEntry, 'old_values' | 'new_values'
     .filter((field) => !HIDDEN_FIELDS.has(field))
     .map((field) => ({
     field,
-    before: field in before ? formatValue(before[field]) : null,
-    after: formatValue(after[field]),
+    before: field in before ? formatField(field, before[field]) : null,
+    after: formatField(field, after[field]),
   }))
 }
 
@@ -119,7 +131,7 @@ export function eventDetail(event: Pick<SecurityEventEntry, 'type' | 'metadata'>
     return 'Con "Mantener sesión iniciada"'
   }
   if (event.type === 'role_changed' && Array.isArray(meta.roles)) {
-    return `${meta.change === 'detached' ? 'Quitó' : 'Asignó'}: ${meta.roles.join(', ')}`
+    return `${meta.change === 'detached' ? 'Quitó' : 'Asignó'}: ${formatField('roles', meta.roles)}`
   }
   if (event.type === 'permissions_changed' && Array.isArray(meta.permissions)) {
     return `${meta.change === 'detached' ? 'Quitó' : 'Otorgó'}: ${meta.permissions.join(', ')}`

@@ -34,15 +34,22 @@ export interface CursorPage<T> {
   meta: { per_page: number; has_more: boolean; next_cursor: string | null }
 }
 
+export interface AuditActor {
+  id: string
+  name: string
+}
+
 export interface AuditFilters {
   from: string
   to: string
+  /** Id del usuario que hizo el cambio ('' = todos). */
+  userId: string
   /** Acción (bitácora) o tipo de evento (seguridad). */
   kind: string
   severity: string
 }
 
-export const EMPTY_FILTERS: AuditFilters = { from: '', to: '', kind: '', severity: '' }
+export const EMPTY_FILTERS: AuditFilters = { from: '', to: '', userId: '', kind: '', severity: '' }
 
 /** Convierte un día (AAAA-MM-DD) del selector a un instante ISO; el fin de rango incluye todo el día. */
 function toInstant(day: string, endOfDay: boolean): string {
@@ -51,6 +58,7 @@ function toInstant(day: string, endOfDay: boolean): string {
 
 function query(filters: AuditFilters, kindParam: 'action' | 'type', cursor: string | null): string {
   const params = new URLSearchParams({ per_page: '25' })
+  if (filters.userId) params.set('user_id', filters.userId)
   if (filters.kind) params.set(kindParam, filters.kind)
   if (filters.from) params.set('from', toInstant(filters.from, false))
   if (filters.to) params.set('to', toInstant(filters.to, true))
@@ -66,4 +74,8 @@ export function fetchAuditLogs(filters: AuditFilters, cursor: string | null, sig
 
 export function fetchSecurityEvents(filters: AuditFilters, cursor: string | null, signal?: AbortSignal) {
   return apiFetch<CursorPage<SecurityEventEntry>>(`/audit/security-events?${query(filters, 'type', cursor)}`, { signal })
+}
+
+export function fetchAuditActors(signal?: AbortSignal) {
+  return apiFetch<{ data: AuditActor[] }>('/audit/actors', { signal })
 }

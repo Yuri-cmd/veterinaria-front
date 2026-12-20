@@ -6,7 +6,7 @@ import { Alert, Button, Spinner } from '../../../shared/ui'
 import { EMPTY_FILTERS, type AuditFilters as Filters } from '../api'
 import { AuditFilters, type AuditTab } from '../components/AuditFilters'
 import { ChangesTable, SecurityTable } from '../components/AuditTables'
-import { useAuditLogs, useSecurityEvents } from '../useAudit'
+import { useAuditActors, useAuditLogs, useSecurityEvents } from '../useAudit'
 
 const TABS: readonly { value: AuditTab; label: string }[] = [
   { value: 'logs', label: 'Cambios' },
@@ -23,6 +23,7 @@ export function AuditPage() {
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
   const timeZone = useSession().data?.organization?.timezone
 
+  const users = useAuditActors().data ?? []
   const logs = useAuditLogs(filters, tab === 'logs')
   const security = useSecurityEvents(filters, tab === 'security')
   const active = tab === 'logs' ? logs : security
@@ -71,7 +72,7 @@ export function AuditPage() {
         aria-labelledby={`tab-${tab}`}
         className="flex flex-col gap-gutter-lg rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg"
       >
-        <AuditFilters tab={tab} value={filters} onChange={setFilters} onClear={() => setFilters(EMPTY_FILTERS)} />
+        <AuditFilters tab={tab} users={users} value={filters} onChange={setFilters} onClear={() => setFilters(EMPTY_FILTERS)} />
 
         {active.isPending ? <Spinner label="Cargando registros" /> : null}
         {active.isError ? <Alert tone="error">{errorMessage(active.error)}</Alert> : null}

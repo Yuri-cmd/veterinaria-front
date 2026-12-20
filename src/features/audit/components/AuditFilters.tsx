@@ -1,6 +1,6 @@
 import { Button, FormField, Input } from '../../../shared/ui'
 import { ACTION_LABELS, EVENT_LABELS, SEVERITY_LABELS } from '../model/labels'
-import type { AuditFilters as Filters } from '../api'
+import type { AuditActor, AuditFilters as Filters } from '../api'
 
 export type AuditTab = 'logs' | 'security'
 
@@ -9,13 +9,14 @@ const selectClasses =
 
 export interface AuditFiltersProps {
   tab: AuditTab
+  users: readonly AuditActor[]
   value: Filters
   onChange: (next: Filters) => void
   onClear: () => void
 }
 
 /** Filtros de la bitácora: rango de fechas y acción (cambios) o tipo y severidad (seguridad). */
-export function AuditFilters({ tab, value, onChange, onClear }: AuditFiltersProps) {
+export function AuditFilters({ tab, users, value, onChange, onClear }: AuditFiltersProps) {
   const kinds = tab === 'logs' ? ACTION_LABELS : EVENT_LABELS
   const set = (patch: Partial<Filters>) => onChange({ ...value, ...patch })
 
@@ -23,13 +24,25 @@ export function AuditFilters({ tab, value, onChange, onClear }: AuditFiltersProp
     <form
       aria-label="Filtros de auditoría"
       onSubmit={(event) => event.preventDefault()}
-      className="grid grid-cols-1 items-end gap-gutter-md sm:grid-cols-2 xl:grid-cols-5"
+      className="grid grid-cols-1 items-end gap-gutter-md sm:grid-cols-2 xl:grid-cols-6"
     >
       <FormField label="Desde">
         {(control) => <Input type="date" max={value.to || undefined} value={value.from} onChange={(e) => set({ from: e.target.value })} {...control} />}
       </FormField>
       <FormField label="Hasta">
         {(control) => <Input type="date" min={value.from || undefined} value={value.to} onChange={(e) => set({ to: e.target.value })} {...control} />}
+      </FormField>
+      <FormField label="Usuario">
+        {(control) => (
+          <select value={value.userId} onChange={(e) => set({ userId: e.target.value })} className={selectClasses} {...control}>
+            <option value="">Todos</option>
+            {users.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.name}
+              </option>
+            ))}
+          </select>
+        )}
       </FormField>
       <FormField label={tab === 'logs' ? 'Acción' : 'Tipo de evento'}>
         {(control) => (

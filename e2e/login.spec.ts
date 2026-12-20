@@ -111,6 +111,23 @@ test.describe('auditoría', () => {
     await expect(page.getByRole('table').getByText('Informativo')).toHaveCount(0)
   })
 
+  test('filtra por usuario y muestra roles y estado en español', async ({ page }) => {
+    await entrar(page, 'auditor@vms.test')
+    await page.getByRole('link', { name: 'Auditoría' }).click()
+    const table = page.getByRole('table')
+
+    // Las altas de usuarios de la demo asignan roles: se ven traducidos, no como códigos.
+    await expect(table.getByText('Laboratorio').first()).toBeVisible()
+    await expect(table).not.toContainText('lab_technician')
+    await expect(table).not.toContainText('receptionist')
+
+    await page.getByRole('tab', { name: 'Seguridad' }).click()
+    await page.getByLabel('Usuario').selectOption({ label: 'Rosa Quispe' })
+    await expect(table.getByText('Inicio de sesión').first()).toBeVisible()
+    await expect(table.getByRole('cell', { name: 'Rosa Quispe' }).first()).toBeVisible()
+    await expect(table.getByRole('cell', { name: 'Dra. Sofía Martínez' })).toHaveCount(0)
+  })
+
   test('recepción no puede entrar a Auditoría', async ({ page }) => {
     await entrar(page, 'recepcion@vms.test')
 
