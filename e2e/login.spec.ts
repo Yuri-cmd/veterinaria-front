@@ -14,17 +14,17 @@ test.describe('acceso', () => {
   test('una contraseña incorrecta muestra un mensaje genérico y no deja entrar', async ({ page }) => {
     await page.goto('/login')
     await page.getByLabel('Correo').fill(DEV_EMAIL)
-    await page.getByLabel('Contraseña').fill('incorrecta')
+    await page.getByLabel('Contraseña', { exact: true }).fill('incorrecta')
     await page.getByRole('button', { name: 'Ingresar' }).click()
 
-    await expect(page.getByRole('alert')).toHaveText('Las credenciales no son correctas.')
+    await expect(page.getByRole('alert')).toContainText('Las credenciales no son correctas.')
     await expect(page).toHaveURL(/\/login/)
   })
 
   test('inicia sesión, vuelve al destino pedido y cierra sesión', async ({ page }) => {
     await page.goto('/403')
     await page.getByLabel('Correo').fill(DEV_EMAIL)
-    await page.getByLabel('Contraseña').fill(DEV_PASSWORD)
+    await page.getByLabel('Contraseña', { exact: true }).fill(DEV_PASSWORD)
     await page.getByRole('button', { name: 'Ingresar' }).click()
 
     await expect(page).toHaveURL(/\/403$/)

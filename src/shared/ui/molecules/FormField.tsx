@@ -10,6 +10,7 @@ export interface FormFieldProps {
     'aria-invalid': boolean
     'aria-describedby'?: string
   }) => ReactElement
+  /** Contenido a la derecha de la etiqueta (p. ej. "¿Olvidaste tu contraseña?"). No forma parte de la etiqueta. */
   labelAdornment?: ReactNode
 }
 
@@ -20,18 +21,20 @@ export function FormField({ label, error, hint, children, labelAdornment }: Form
   const describedBy = error || hint ? messageId : undefined
 
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-on-surface">
-        {label}
+    <div className="flex w-full flex-col gap-gutter-xs">
+      <div className="flex items-center justify-between gap-gutter-sm">
+        <label htmlFor={id} className="font-label text-label-lg text-on-surface">
+          {label}
+        </label>
         {labelAdornment}
-      </label>
+      </div>
       {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': describedBy })}
       {error ? (
-        <p id={messageId} className="text-sm text-error">
+        <p id={messageId} className="font-label text-label-md text-error">
           {error}
         </p>
       ) : hint ? (
-        <p id={messageId} className="text-sm text-on-surface-variant">
+        <p id={messageId} className="font-label text-label-md text-on-surface-variant">
           {hint}
         </p>
       ) : null}

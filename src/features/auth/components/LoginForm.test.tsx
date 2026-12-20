@@ -11,7 +11,9 @@ function respond(status: number, body?: unknown, headers: Record<string, string>
 
 /** Simula el servidor: la cookie CSRF siempre responde 204 y el login lo decide cada prueba. */
 function mockServer(login: () => Response) {
-  const fetchMock = vi.fn(async (url: string) => (url.includes('csrf-cookie') ? respond(204) : login()))
+  const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url) =>
+    url.includes('csrf-cookie') ? respond(204) : login(),
+  )
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -77,6 +79,43 @@ describe('LoginForm', () => {
     await fillAndSubmit('ana@clinica.test', 'incorrecta')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Inténtalo de nuevo en 5 minutos.')
+  })
+
+  it('muestra y oculta la contraseña con el botón del ojo', async () => {
+    mockServer(() => respond(200))
+    renderForm()
+    const user = userEvent.setup()
+    const campo = screen.getByLabelText('Contraseña')
+
+    expect(campo).toHaveAttribute('type', 'password')
+    await user.click(screen.getByRole('button', { name: 'Mostrar contraseña' }))
+    expect(campo).toHaveAttribute('type', 'text')
+    await user.click(screen.getByRole('button', { name: 'Ocultar contraseña' }))
+    expect(campo).toHaveAttribute('type', 'password')
+  })
+
+  it('indica pedir el restablecimiento al administrador de la clínica', async () => {
+    mockServer(() => respond(200))
+    renderForm()
+
+    await userEvent.setup().click(screen.getByRole('button', { name: '¿Olvidaste tu contraseña?' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('administrador de tu clínica')
+  })
+
+  it('envía "mantener sesión iniciada" al servidor solo cuando se marca', async () => {
+    const fetchMock = mockServer(() => respond(200, { data: { id: '01ABC', name: 'Ana', email: 'ana@clinica.test' } }))
+    renderForm()
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText('Correo'), 'ana@clinica.test')
+    await user.type(screen.getByLabelText('Contraseña'), 'secreto-123')
+    await user.click(screen.getByLabelText('Mantener sesión iniciada'))
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    await waitFor(() => {
+      const login = fetchMock.mock.calls.find(([url]) => url.endsWith('/auth/login'))
+      expect(JSON.parse(String(login?.[1]?.body))).toMatchObject({ email: 'ana@clinica.test', remember: true })
+    })
   })
 
   it('avisa de un fallo de conexión sin culpar a las credenciales', async () => {

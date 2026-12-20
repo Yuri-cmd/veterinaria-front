@@ -20,7 +20,11 @@ export async function fetchSession(signal?: AbortSignal): Promise<SessionUser | 
   }
 }
 
-export async function postLogin(credentials: { email: string; password: string }): Promise<SessionUser> {
+export async function postLogin(credentials: {
+  email: string
+  password: string
+  remember?: boolean
+}): Promise<SessionUser> {
   const response = await apiFetch<UserEnvelope>('/auth/login', { method: 'POST', body: credentials })
   return response.data
 }

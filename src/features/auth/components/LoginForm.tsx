@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ApiError } from '../../../shared/api'
-import { Button, FormField, Input } from '../../../shared/ui'
+import { Alert, Button, CheckboxField, FormField, IconInput, PasswordInput } from '../../../shared/ui'
 import { useLogin } from '../api/useLogin'
 import { loginSchema, type LoginValues } from '../model/loginSchema'
 
@@ -21,34 +22,66 @@ function messageFor(error: unknown): string {
 /** Formulario de acceso. Al tener éxito deja la sesión en caché; la página decide a dónde ir. */
 export function LoginForm() {
   const login = useLogin()
+  const [showRecoveryHint, setShowRecoveryHint] = useState(false)
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) })
+  } = useForm<LoginValues>({ resolver: zodResolver(loginSchema), defaultValues: { remember: false } })
 
   return (
     <form
       noValidate
       onSubmit={handleSubmit((values) => login.mutate(values))}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-gutter-md"
       aria-label="Iniciar sesión"
     >
-      <FormField label="Correo" error={errors.email?.message}>
-        {(control) => <Input {...control} type="email" autoComplete="username" {...register('email')} />}
-      </FormField>
-
-      <FormField label="Contraseña" error={errors.password?.message}>
-        {(control) => <Input {...control} type="password" autoComplete="current-password" {...register('password')} />}
-      </FormField>
-
-      {login.isError ? (
-        <p role="alert" className="rounded-md bg-error-container px-3 py-2 text-sm text-on-error-container">
-          {messageFor(login.error)}
-        </p>
+      {login.isError ? <Alert tone="error">{messageFor(login.error)}</Alert> : null}
+      {showRecoveryHint ? (
+        <Alert tone="info">Solicita el restablecimiento de clave al administrador de tu clínica.</Alert>
       ) : null}
 
-      <Button type="submit" disabled={login.isPending}>
+      <FormField label="Correo" error={errors.email?.message}>
+        {(control) => (
+          <IconInput
+            {...control}
+            icon="mail"
+            type="email"
+            autoComplete="username"
+            placeholder="doctora.martinez@clinica.com"
+            {...register('email')}
+          />
+        )}
+      </FormField>
+
+      <FormField
+        label="Contraseña"
+        error={errors.password?.message}
+        labelAdornment={
+          <button
+            type="button"
+            onClick={() => setShowRecoveryHint(true)}
+            className="rounded-sm font-label text-label-md text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
+        }
+      >
+        {(control) => (
+          <PasswordInput
+            {...control}
+            autoComplete="current-password"
+            placeholder="Ingresa tu contraseña"
+            {...register('password')}
+          />
+        )}
+      </FormField>
+
+      <div className="pt-gutter-xs">
+        <CheckboxField label="Mantener sesión iniciada" {...register('remember')} />
+      </div>
+
+      <Button type="submit" disabled={login.isPending} className="mt-gutter-xs w-full">
         {login.isPending ? 'Ingresando…' : 'Ingresar'}
       </Button>
     </form>
