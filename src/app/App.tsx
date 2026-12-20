@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { RouterProvider, createBrowserRouter } from 'react-router'
+import { AuditPage } from '../features/audit'
 import { LoginPage } from '../features/auth'
 import { RequireAuth, RequirePermission } from '../shared/auth'
 import { ForbiddenPage } from './ForbiddenPage'
@@ -15,6 +17,9 @@ const queryClient = new QueryClient({
   },
 })
 
+// Pantallas ya construidas, por ruta. El resto de módulos muestra un aviso hasta su hito.
+const SCREENS: Record<string, ReactNode> = { '/auditoria': <AuditPage /> }
+
 // Cada módulo exige su permiso; mientras su pantalla no exista (H02+) muestra un aviso. Las rutas reales de cada
 // feature reemplazan al aviso a medida que se construyen.
 const router = createBrowserRouter([
@@ -29,7 +34,7 @@ const router = createBrowserRouter([
           { path: '/403', element: <ForbiddenPage /> },
           ...APP_MODULES.map((module) => ({
             element: <RequirePermission anyOf={module.anyOf} />,
-            children: [{ path: module.path, element: <ModulePlaceholderPage module={module} /> }],
+            children: [{ path: module.path, element: SCREENS[module.path] ?? <ModulePlaceholderPage module={module} /> }],
           })),
         ],
       },

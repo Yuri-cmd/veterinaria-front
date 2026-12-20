@@ -3,6 +3,15 @@ import { expect, test, type Page } from '@playwright/test'
 const DEV_EMAIL = 'dev@vms.test'
 const DEV_PASSWORD = 'secreto-123'
 
+async function entrar(page: Page, email: string) {
+  await page.goto('/login')
+  await page.getByLabel('Correo').fill(email)
+  await page.getByLabel('Contraseña', { exact: true }).fill(DEV_PASSWORD)
+  await page.getByRole('button', { name: 'Ingresar' }).click()
+  await expect(page.getByRole('heading', { name: 'Panel clínico' })).toBeVisible()
+}
+
+
 test.describe('acceso', () => {
   test('sin sesión, una ruta privada lleva al login y recuerda el destino', async ({ page }) => {
     await page.goto('/403')
@@ -45,14 +54,6 @@ test.describe('acceso', () => {
 })
 
 test.describe('menú por permisos y sede activa', () => {
-  async function entrar(page: Page, email: string) {
-    await page.goto('/login')
-    await page.getByLabel('Correo').fill(email)
-    await page.getByLabel('Contraseña', { exact: true }).fill(DEV_PASSWORD)
-    await page.getByRole('button', { name: 'Ingresar' }).click()
-    await expect(page.getByRole('heading', { name: 'Panel clínico' })).toBeVisible()
-  }
-
   test('recepción solo ve agenda y pacientes, y una ruta sin permiso da 403', async ({ page }) => {
     await entrar(page, 'recepcion@vms.test')
 
@@ -89,5 +90,31 @@ test.describe('menú por permisos y sede activa', () => {
 
     await expect(page.getByRole('heading', { name: 'Pacientes' })).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Módulos' })).toBeHidden()
+  })
+})
+test.describe('auditoría', () => {
+  test('el auditor consulta cambios y eventos de seguridad, y filtra', async ({ page }) => {
+    await entrar(page, 'auditor@vms.test')
+    await page.getByRole('link', { name: 'Auditoría' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Auditoría' })).toBeVisible()
+    const table = page.getByRole('table')
+    await expect(table.getByRole('row').nth(1)).toBeVisible()
+    // Ninguna acción cruda del backend: todo se muestra en español.
+    await expect(table).not.toContainText('role.attached')
+
+    await page.getByRole('tab', { name: 'Seguridad' }).click()
+    await expect(page.getByRole('table').getByText('Inicio de sesión').first()).toBeVisible()
+
+    await page.getByLabel('Severidad').selectOption('warning')
+    await expect(page.getByRole('table').getByText('Advertencia').first()).toBeVisible()
+    await expect(page.getByRole('table').getByText('Informativo')).toHaveCount(0)
+  })
+
+  test('recepción no puede entrar a Auditoría', async ({ page }) => {
+    await entrar(page, 'recepcion@vms.test')
+
+    await page.goto('/auditoria')
+    await expect(page.getByRole('heading', { name: 'No tienes acceso a esta sección' })).toBeVisible()
   })
 })

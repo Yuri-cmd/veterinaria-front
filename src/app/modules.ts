@@ -69,7 +69,7 @@ export const APP_MODULES: readonly AppModule[] = [
     icon: 'policy',
     anyOf: ['audit.log.view'],
     milestone: 'H01',
-    description: 'Bitácora inmutable y eventos de seguridad con filtros. La API ya está lista; falta esta pantalla.',
+    description: 'Bitácora inmutable y eventos de seguridad con filtros.',
     placement: 'main',
   },
   {
