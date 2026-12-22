@@ -85,9 +85,9 @@ export const APP_MODULES: readonly AppModule[] = [
     path: '/administracion',
     label: 'Administración',
     icon: 'admin_panel_settings',
-    anyOf: ['admin.organization.view'],
+    anyOf: ['admin.organization.view', 'admin.branches.view', 'staff.staff.view', 'admin.catalogs.manage'],
     milestone: 'H01',
-    description: 'Organización, sedes, usuarios, roles y catálogos.',
+    description: 'Catálogos, sedes, áreas y personal de la clínica.',
     placement: 'main',
   },
   {

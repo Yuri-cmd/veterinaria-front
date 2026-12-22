@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test'
+
+// Solo lectura: recorre Administración con datos sembrados y no modifica nada, para que pueda repetirse.
+test('el administrador consulta catálogos, sedes y personal', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByLabel('Correo').fill('dev@vms.test')
+  await page.getByLabel('Contraseña', { exact: true }).fill('secreto-123')
+  await page.getByRole('button', { name: 'Ingresar' }).click()
+  await expect(page.getByRole('heading', { name: 'Panel clínico' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Administración' }).click()
+  await expect(page.getByRole('heading', { name: 'Administración' })).toBeVisible()
+
+  await page.getByRole('combobox', { name: /catálogo/i }).click()
+  await page.getByRole('option', { name: 'Especies' }).click()
+  await expect(page.getByRole('cell', { name: 'Perro' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Renombrar' }).first()).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Sedes y áreas' }).click()
+  await expect(page.getByRole('heading', { name: 'Áreas' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Recursos' })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Personal' }).click()
+  await expect(page.getByRole('table', { name: 'Personal de la clínica' }).or(page.getByText('No hay personal registrado.'))).toBeVisible()
+})
