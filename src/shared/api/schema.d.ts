@@ -155,6 +155,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/{staff}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["staff.credentials.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/{staff}/credentials/{credential}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["staff.credentials.verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -610,6 +642,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personal activo (por defecto) o dado de baja (`status=offboarded`) */
+        get: operations["staff.index"];
+        put?: never;
+        post: operations["staff.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/{staff}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["staff.show"];
+        put: operations["staff.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/{staff}/offboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["staff.offboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ubigeo": {
         parameters: {
             query?: never;
@@ -716,6 +797,17 @@ export interface components {
         ConfirmPasswordRequest: {
             password: string;
         };
+        /** CredentialResource */
+        CredentialResource: {
+            id: string;
+            type: string;
+            number: string;
+            status: string;
+            expires_at: string | null;
+            expired: boolean;
+            valid: boolean;
+            verified_at: string | null;
+        };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
             /** Format: email */
@@ -741,6 +833,10 @@ export interface components {
         MfaPasswordRequest: {
             password: string;
         };
+        /** OffboardStaffRequest */
+        OffboardStaffRequest: {
+            note: string;
+        };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
             token: string;
@@ -755,12 +851,45 @@ export interface components {
             pin: string;
             pin_confirmation: string;
         };
+        /** StaffResource */
+        StaffResource: {
+            id: string;
+            full_name: string;
+            document_type: string;
+            document_number: string;
+            job_title: string | null;
+            user_id: string | null;
+            status: string;
+            hired_at: string | null;
+            terminated_at: string | null;
+            specialties: string[];
+            professional_credential_valid: boolean;
+            credentials: components["schemas"]["CredentialResource"][];
+            lock_version: number;
+        };
         /** StoreCatalogItemRequest */
         StoreCatalogItemRequest: {
             code: string;
             name: string;
             parent_code?: string | null;
             sort_order?: number;
+        };
+        /** StoreCredentialRequest */
+        StoreCredentialRequest: {
+            number: string;
+            /** Format: date-time */
+            expires_at?: string | null;
+        };
+        /** StoreStaffRequest */
+        StoreStaffRequest: {
+            full_name: string;
+            document_type: string;
+            document_number: string;
+            job_title?: string | null;
+            /** Format: date-time */
+            hired_at?: string | null;
+            user_id?: string | null;
+            specialties?: string[];
         };
         /**
          * TaskActionRequest
@@ -811,6 +940,18 @@ export interface components {
         UpdateOrganizationSecurityRequest: {
             idle_lock_minutes: number;
         };
+        /** UpdateStaffRequest */
+        UpdateStaffRequest: {
+            lock_version: number;
+            full_name?: string;
+            document_type?: string;
+            document_number?: string;
+            job_title?: string | null;
+            /** Format: date-time */
+            hired_at?: string | null;
+            user_id?: string | null;
+            specialties?: string[];
+        };
         /** User */
         User: {
             id: string;
@@ -829,6 +970,12 @@ export interface components {
             created_at: string | null;
             /** Format: date-time */
             updated_at: string | null;
+        };
+        /** VerifyCredentialRequest */
+        VerifyCredentialRequest: {
+            /** @enum {string} */
+            decision: "verified" | "rejected";
+            note?: string | null;
         };
         /** VersionedCatalogRequest */
         VersionedCatalogRequest: {
@@ -1230,6 +1377,69 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["CatalogItemResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "staff.credentials.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCredentialRequest"];
+            };
+        };
+        responses: {
+            /** @description `CredentialResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CredentialResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "staff.credentials.verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff: string;
+                credential: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyCredentialRequest"];
+            };
+        };
+        responses: {
+            /** @description `CredentialResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CredentialResource"];
                     };
                 };
             };
@@ -2180,6 +2390,147 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "staff.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `StaffResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "staff.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreStaffRequest"];
+            };
+        };
+        responses: {
+            /** @description `StaffResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "staff.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `StaffResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "staff.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStaffRequest"];
+            };
+        };
+        responses: {
+            /** @description `StaffResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "staff.offboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                staff: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OffboardStaffRequest"];
+            };
+        };
+        responses: {
+            /** @description `StaffResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StaffResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "ubigeo.index": {
