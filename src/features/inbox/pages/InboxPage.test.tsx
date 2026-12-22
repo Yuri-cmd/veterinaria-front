@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -86,11 +86,19 @@ describe('InboxPage', () => {
     expect(screen.getByText(/Venció el/)).toBeInTheDocument()
   })
 
-  it('la campana enlaza a la bandeja con el total pendiente', async () => {
+  it('la campana abre un resumen con "Ver todo" hacia la bandeja y se cierra con Escape', async () => {
     setup()
 
-    const bell = await screen.findByRole('link', { name: 'Bandeja de trabajo: 3 pendientes' })
-    expect(bell).toHaveAttribute('href', '/bandeja')
+    const bell = await screen.findByRole('button', { name: 'Bandeja de trabajo: 3 pendientes' })
+    await userEvent.click(bell)
+
+    const panel = await screen.findByRole('dialog', { name: 'Resumen de la bandeja' })
+    expect(within(panel).getByText('Crítica')).toBeInTheDocument()
+    expect(await within(panel).findByText('Tarea vencida')).toBeInTheDocument()
+    expect(within(panel).getByRole('link', { name: 'Ver todo' })).toHaveAttribute('href', '/bandeja')
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('tomar una tarea envía la versión que se vio', async () => {

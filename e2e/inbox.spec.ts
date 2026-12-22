@@ -8,7 +8,10 @@ test('la campana lleva a la bandeja con las tareas y alertas del rol', async ({ 
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expect(page.getByRole('heading', { name: 'Panel clínico' })).toBeVisible()
 
-  await page.getByRole('link', { name: /^Bandeja de trabajo/ }).click()
+  await page.getByRole('button', { name: /^Bandeja de trabajo/ }).click()
+  const panel = page.getByRole('dialog', { name: 'Resumen de la bandeja' })
+  await expect(panel.getByText('(ejemplo)').first()).toBeVisible()
+  await panel.getByRole('link', { name: /^Ver todo/ }).click()
 
   await expect(page).toHaveURL(/\/bandeja$/)
   await expect(page.getByRole('heading', { name: 'Bandeja de trabajo' })).toBeVisible()
