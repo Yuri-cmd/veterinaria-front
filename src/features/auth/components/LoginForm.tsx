@@ -1,16 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Link } from 'react-router'
 import { ApiError } from '../../../shared/api'
 import { Alert, Button, CheckboxField, FormField, IconInput, PasswordInput } from '../../../shared/ui'
 import { useLogin } from '../api/useLogin'
+import { waitMessage } from '../model/apiMessages'
 import { loginSchema, type LoginValues } from '../model/loginSchema'
 
 function messageFor(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 429) {
-      const minutes = Math.max(1, Math.ceil((error.retryAfter ?? 60) / 60))
-      return `Demasiados intentos. Inténtalo de nuevo en ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}.`
+      return waitMessage(error)
     }
     if (error.status === 422) {
       return error.errors.email?.[0] ?? 'Las credenciales no son correctas.'
@@ -19,10 +19,14 @@ function messageFor(error: unknown): string {
   return 'No pudimos iniciar sesión. Revisa tu conexión e inténtalo de nuevo.'
 }
 
+export interface LoginFormProps {
+  /** La contraseña fue correcta pero la cuenta exige el código de verificación en dos pasos. */
+  onMfaRequired?: () => void
+}
+
 /** Formulario de acceso. Al tener éxito deja la sesión en caché; la página decide a dónde ir. */
-export function LoginForm() {
+export function LoginForm({ onMfaRequired }: LoginFormProps) {
   const login = useLogin()
-  const [showRecoveryHint, setShowRecoveryHint] = useState(false)
   const {
     register,
     handleSubmit,
@@ -32,14 +36,19 @@ export function LoginForm() {
   return (
     <form
       noValidate
-      onSubmit={handleSubmit((values) => login.mutate(values))}
+      onSubmit={handleSubmit((values) =>
+        login.mutate(values, {
+          onSuccess: (result) => {
+            if (result.status === 'mfa_required') {
+              onMfaRequired?.()
+            }
+          },
+        }),
+      )}
       className="flex flex-col gap-gutter-md"
       aria-label="Iniciar sesión"
     >
       {login.isError ? <Alert tone="error">{messageFor(login.error)}</Alert> : null}
-      {showRecoveryHint ? (
-        <Alert tone="info">Solicita el restablecimiento de clave al administrador de tu clínica.</Alert>
-      ) : null}
 
       <FormField label="Correo" error={errors.email?.message}>
         {(control) => (
@@ -58,13 +67,12 @@ export function LoginForm() {
         label="Contraseña"
         error={errors.password?.message}
         labelAdornment={
-          <button
-            type="button"
-            onClick={() => setShowRecoveryHint(true)}
+          <Link
+            to="/olvide-contrasena"
             className="rounded-sm font-label text-label-md text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
           >
             ¿Olvidaste tu contraseña?
-          </button>
+          </Link>
         }
       >
         {(control) => (

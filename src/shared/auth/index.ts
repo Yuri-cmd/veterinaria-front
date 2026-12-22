@@ -1,5 +1,5 @@
-export { postLogin } from './api'
-export type { SessionUser } from './api'
+export { postLogin, postMfaChallenge } from './api'
+export type { LoginResult, SessionUser } from './api'
 export { RequireAuth } from './RequireAuth'
 export { sessionQueryKey, useLogout, useSession } from './useSession'
 export { can, canAny, usePermissions } from './permissions'

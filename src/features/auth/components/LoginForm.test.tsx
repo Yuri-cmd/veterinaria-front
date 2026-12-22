@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sessionQueryKey } from '../../../shared/auth'
-import { LoginForm } from './LoginForm'
+import { LoginForm, type LoginFormProps } from './LoginForm'
 
 function respond(status: number, body?: unknown, headers: Record<string, string> = {}) {
   return new Response(body === undefined ? null : JSON.stringify(body), { status, headers })
@@ -18,11 +19,13 @@ function mockServer(login: () => Response) {
   return fetchMock
 }
 
-function renderForm() {
+function renderForm(props: LoginFormProps = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <LoginForm />
+      <MemoryRouter>
+        <LoginForm {...props} />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
   return client
@@ -94,13 +97,22 @@ describe('LoginForm', () => {
     expect(campo).toHaveAttribute('type', 'password')
   })
 
-  it('indica pedir el restablecimiento al administrador de la clínica', async () => {
+  it('enlaza a la recuperación de contraseña', () => {
     mockServer(() => respond(200))
     renderForm()
 
-    await userEvent.setup().click(screen.getByRole('button', { name: '¿Olvidaste tu contraseña?' }))
+    expect(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' })).toHaveAttribute('href', '/olvide-contrasena')
+  })
 
-    expect(screen.getByRole('status')).toHaveTextContent('administrador de tu clínica')
+  it('si la cuenta tiene verificación en dos pasos avisa a la página y no guarda sesión', async () => {
+    mockServer(() => respond(202, { mfa_required: true }))
+    const onMfaRequired = vi.fn()
+    const client = renderForm({ onMfaRequired })
+
+    await fillAndSubmit('ana@clinica.test', 'secreto-123')
+
+    await waitFor(() => expect(onMfaRequired).toHaveBeenCalledOnce())
+    expect(client.getQueryData(sessionQueryKey)).toBeUndefined()
   })
 
   it('envía "mantener sesión iniciada" al servidor solo cuando se marca', async () => {

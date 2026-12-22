@@ -66,6 +66,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         {footer.map((module) => (
           <NavItem key={module.path} to={module.path} icon={module.icon} label={module.label} onNavigate={onClose} />
         ))}
+        <NavItem to="/seguridad" icon="lock" label="Seguridad" onNavigate={onClose} />
         <button
           type="button"
           onClick={() => logout.mutate()}

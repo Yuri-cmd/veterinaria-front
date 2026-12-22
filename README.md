@@ -19,7 +19,7 @@ Usuario de desarrollo (lo crea `php artisan migrate --seed` en el backend): `dev
 npm run lint        # ESLint, incluye las reglas de dependencias entre capas
 npm run typecheck   # TypeScript
 npm run test        # Vitest + Testing Library
-npm run test:e2e    # Playwright en Chrome (requiere backend en :8000 con la base sembrada)
+npm run test:e2e    # Playwright en Chrome (requiere backend en :8000 con la base sembrada y Mailpit en :8025)
 npm run build       # compila para producción
 npm run api:types   # regenera los tipos desde el OpenAPI del backend
 ```

@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { RouterProvider, createBrowserRouter } from 'react-router'
 import { AuditPage } from '../features/audit'
-import { LoginPage } from '../features/auth'
+import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from '../features/auth'
+import { SecurityPage } from '../features/security'
 import { RequireAuth, RequirePermission } from '../shared/auth'
 import { ForbiddenPage } from './ForbiddenPage'
 import { HomePage } from './HomePage'
@@ -24,6 +25,8 @@ const SCREENS: Record<string, ReactNode> = { '/auditoria': <AuditPage /> }
 // feature reemplazan al aviso a medida que se construyen.
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
+  { path: '/olvide-contrasena', element: <ForgotPasswordPage /> },
+  { path: '/restablecer-contrasena', element: <ResetPasswordPage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -32,6 +35,7 @@ const router = createBrowserRouter([
         children: [
           { path: '/', element: <HomePage /> },
           { path: '/403', element: <ForbiddenPage /> },
+          { path: '/seguridad', element: <SecurityPage /> },
           ...APP_MODULES.map((module) => ({
             element: <RequirePermission anyOf={module.anyOf} />,
             children: [{ path: module.path, element: SCREENS[module.path] ?? <ModulePlaceholderPage module={module} /> }],

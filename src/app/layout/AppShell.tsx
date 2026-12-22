@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Outlet } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
+import { useSession } from '../../shared/auth'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 
 /** Plantilla de la aplicación con sesión: barra lateral, barra superior y el contenido de cada ruta. */
 export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { data: user } = useSession()
+  const { pathname } = useLocation()
 
   useEffect(() => {
     if (!menuOpen) {
@@ -20,6 +23,12 @@ export function AppShell() {
 
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [menuOpen])
+
+  // Si el rol exige verificación en dos pasos y aún no está activa, el servidor solo deja usar /auth/*: se lleva a la
+  // pantalla donde se activa en lugar de mostrar pantallas que fallarían.
+  if (user?.mfa.enrollment_required && pathname !== '/seguridad') {
+    return <Navigate to="/seguridad" replace />
+  }
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">

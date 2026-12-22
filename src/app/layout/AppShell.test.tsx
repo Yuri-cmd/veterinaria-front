@@ -66,6 +66,7 @@ function renderApp(path = '/') {
             <Route element={<AppShell />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/403" element={<ForbiddenPage />} />
+              <Route path="/seguridad" element={<p>Pantalla de seguridad</p>} />
               {APP_MODULES.map((module) => (
                 <Route key={module.path} element={<RequirePermission anyOf={module.anyOf} />}>
                   <Route path={module.path} element={<ModulePlaceholderPage module={module} />} />
@@ -193,5 +194,26 @@ describe('marco de la aplicación', () => {
     expect(await screen.findByText('Pantalla de login')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Panel clínico' })).not.toBeInTheDocument()
     expect(server.logoutCalls).toBe(1)
+  })
+
+  it('si el rol exige verificación en dos pasos y falta activarla, lleva a Seguridad', async () => {
+    mockApi(makeSession({ mfa: { enabled: false, required: true, enrollment_required: true } }))
+    renderApp('/')
+
+    expect(await screen.findByText('Pantalla de seguridad')).toBeInTheDocument()
+  })
+
+  it('con la verificación al día no redirige', async () => {
+    mockApi(makeSession({ permissions: RECEPTIONIST_PERMISSIONS, mfa: { enabled: true, required: true, enrollment_required: false } }))
+    renderApp('/')
+
+    expect(await screen.findByRole('heading', { name: /Panel clínico/ })).toBeInTheDocument()
+  })
+
+  it('el menú incluye el acceso a Seguridad', async () => {
+    mockApi(makeSession({ permissions: RECEPTIONIST_PERMISSIONS }))
+    renderApp('/')
+
+    expect(await screen.findByRole('link', { name: 'Seguridad' })).toHaveAttribute('href', '/seguridad')
   })
 })
