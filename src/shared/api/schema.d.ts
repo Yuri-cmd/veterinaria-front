@@ -70,6 +70,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/branches/{branch}/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["branches.hours.index"];
+        put: operations["branches.hours.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un día concreto: si abre, en qué tramos, y si es feriado */
+        get: operations["branches.calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Feriados nacionales del año y días no laborables de la clínica y de sus sedes */
+        get: operations["holidays.index"];
+        put?: never;
+        post: operations["holidays.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/holidays/{holiday}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["holidays.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalogs": {
         parameters: {
             query?: never;
@@ -181,6 +247,87 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["staff.credentials.verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facility-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tipos disponibles, con su nombre en español, para los formularios */
+        get: operations["facility-types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch}/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["branches.areas.index"];
+        put?: never;
+        post: operations["branches.areas.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch}/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["branches.resources.index"];
+        put?: never;
+        post: operations["branches.resources.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/areas/{area}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["areas.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resources/{resource}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["resources.update"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -728,6 +875,24 @@ export interface components {
             subject_id: string | null;
             created_at: string | null;
         };
+        /**
+         * AreaKind
+         * @enum {string}
+         */
+        AreaKind: "reception" | "consultation" | "emergency" | "hospitalization" | "surgery" | "laboratory" | "imaging" | "pharmacy" | "grooming" | "boarding" | "isolation" | "other";
+        /** AreaResource */
+        AreaResource: {
+            id: string;
+            branch_id: string;
+            name: string;
+            code: string;
+            /** @enum {string} */
+            kind: "reception" | "consultation" | "emergency" | "hospitalization" | "surgery" | "laboratory" | "imaging" | "pharmacy" | "grooming" | "boarding" | "isolation" | "other";
+            /** @enum {string} */
+            kind_label: "Recepción" | "Consulta" | "Emergencias" | "Hospitalización" | "Cirugía" | "Laboratorio" | "Imágenes" | "Farmacia" | "Peluquería" | "Hospedaje" | "Aislamiento" | "Otra";
+            is_active: boolean;
+            lock_version: number;
+        };
         /** AuthUserResource */
         AuthUserResource: {
             id: string;
@@ -845,6 +1010,54 @@ export interface components {
             password: string;
             password_confirmation: string;
         };
+        /** ResourceResource */
+        ResourceResource: {
+            id: string;
+            branch_id: string;
+            area_id: string | null;
+            name: string;
+            code: string;
+            /** @enum {string} */
+            type: "consulting_room" | "operating_room" | "procedure_room" | "bed" | "kennel" | "cage" | "grooming_table" | "equipment" | "vehicle" | "other";
+            /** @enum {string} */
+            type_label: "Consultorio" | "Quirófano" | "Sala de procedimientos" | "Cama" | "Canil" | "Jaula" | "Mesa de peluquería" | "Equipo" | "Vehículo" | "Otro";
+            capacity: number;
+            is_exclusive: boolean;
+            is_active: boolean;
+            lock_version: number;
+        };
+        /**
+         * ResourceType
+         * @enum {string}
+         */
+        ResourceType: "consulting_room" | "operating_room" | "procedure_room" | "bed" | "kennel" | "cage" | "grooming_table" | "equipment" | "vehicle" | "other";
+        /** SaveAreaRequest */
+        SaveAreaRequest: {
+            lock_version?: number;
+            name: string;
+            code: string;
+            kind: components["schemas"]["AreaKind"];
+            is_active?: boolean;
+        };
+        /** SaveResourceRequest */
+        SaveResourceRequest: {
+            lock_version?: number;
+            name: string;
+            code: string;
+            type: components["schemas"]["ResourceType"];
+            area_id?: string | null;
+            capacity?: number;
+            is_exclusive?: boolean;
+            is_active?: boolean;
+        };
+        /** SetBranchHoursRequest */
+        SetBranchHoursRequest: {
+            ranges: {
+                weekday: number;
+                opens_at: string;
+                closes_at: string;
+            }[];
+        };
         /** SetPinRequest */
         SetPinRequest: {
             password: string;
@@ -879,6 +1092,13 @@ export interface components {
             number: string;
             /** Format: date-time */
             expires_at?: string | null;
+        };
+        /** StoreHolidayRequest */
+        StoreHolidayRequest: {
+            /** Format: date */
+            date: string;
+            name: string;
+            branch_id?: string | null;
         };
         /** StoreStaffRequest */
         StoreStaffRequest: {
@@ -1179,6 +1399,191 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
         };
     };
+    "branches.hours.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            weekday: number;
+                            opens_at: string;
+                            closes_at: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "branches.hours.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBranchHoursRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            weekday: number;
+                            opens_at: string;
+                            closes_at: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "branches.calendar": {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path: {
+                branch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            date: string;
+                            open: boolean;
+                            holiday: string | null;
+                            ranges: {
+                                opens_at: string;
+                                closes_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "holidays.index": {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            date: string;
+                            name: string;
+                            branch_id: string | null;
+                            national: boolean;
+                        }[][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "holidays.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreHolidayRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            date: string;
+                            name: string;
+                            branch_id: string | null;
+                            national: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "holidays.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holiday: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
     "catalogs.index": {
         parameters: {
             query?: never;
@@ -1440,6 +1845,211 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["CredentialResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "facility-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            area_kinds: unknown[];
+                            resource_types: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "branches.areas.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AreaResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AreaResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "branches.areas.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAreaRequest"];
+            };
+        };
+        responses: {
+            /** @description `AreaResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AreaResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "branches.resources.index": {
+        parameters: {
+            query?: {
+                type?: string;
+                area_id?: string;
+            };
+            header?: never;
+            path: {
+                branch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ResourceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ResourceResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "branches.resources.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveResourceRequest"];
+            };
+        };
+        responses: {
+            /** @description `ResourceResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ResourceResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "areas.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAreaRequest"];
+            };
+        };
+        responses: {
+            /** @description `AreaResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AreaResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "resources.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveResourceRequest"];
+            };
+        };
+        responses: {
+            /** @description `ResourceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ResourceResource"];
                     };
                 };
             };
