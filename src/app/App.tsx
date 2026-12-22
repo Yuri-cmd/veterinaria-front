@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { RouterProvider, createBrowserRouter } from 'react-router'
 import { AuditPage } from '../features/audit'
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from '../features/auth'
+import { InboxPage } from '../features/inbox'
 import { SecurityPage } from '../features/security'
 import { RequireAuth, RequirePermission } from '../shared/auth'
 import { ForbiddenPage } from './ForbiddenPage'
@@ -19,7 +20,7 @@ const queryClient = new QueryClient({
 })
 
 // Pantallas ya construidas, por ruta. El resto de módulos muestra un aviso hasta su hito.
-const SCREENS: Record<string, ReactNode> = { '/auditoria': <AuditPage /> }
+const SCREENS: Record<string, ReactNode> = { '/auditoria': <AuditPage />, '/bandeja': <InboxPage /> }
 
 // Cada módulo exige su permiso; mientras su pantalla no exista (H02+) muestra un aviso. Las rutas reales de cada
 // feature reemplazan al aviso a medida que se construyen.

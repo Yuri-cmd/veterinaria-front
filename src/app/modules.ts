@@ -19,6 +19,15 @@ export interface AppModule {
 
 export const APP_MODULES: readonly AppModule[] = [
   {
+    path: '/bandeja',
+    label: 'Bandeja',
+    icon: 'notifications',
+    anyOf: ['tasks.inbox.view'],
+    milestone: 'H01',
+    description: 'Tareas y alertas asignadas a ti o a tu rol.',
+    placement: 'main',
+  },
+  {
     path: '/agenda',
     label: 'Agenda y citas',
     icon: 'calendar_month',

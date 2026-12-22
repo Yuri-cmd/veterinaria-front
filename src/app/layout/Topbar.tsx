@@ -1,3 +1,4 @@
+import { InboxBell } from '../../features/inbox'
 import { usePermissions } from '../../shared/auth'
 import { Avatar, Icon } from '../../shared/ui'
 import { roleLabel } from './roleLabels'
@@ -9,8 +10,8 @@ interface TopbarProps {
 }
 
 /**
- * Organismo: barra superior. La búsqueda global y las notificaciones llegan con H02 y con la bandeja de tareas:
- * hasta entonces se muestran desactivadas para no simular una función que no existe.
+ * Organismo: barra superior. La campana lleva a la bandeja de trabajo. La búsqueda global llega con H02: hasta
+ * entonces se muestra desactivada para no simular una función que no existe.
  */
 export function Topbar({ onOpenMenu, menuOpen, onLock }: TopbarProps) {
   const { user, can } = usePermissions()
@@ -42,14 +43,7 @@ export function Topbar({ onOpenMenu, menuOpen, onLock }: TopbarProps) {
       </div>
 
       <div className="flex shrink-0 items-center gap-gutter-sm sm:gap-gutter-md">
-        <button
-          type="button"
-          disabled
-          aria-label="Notificaciones (disponible con la bandeja de tareas)"
-          className="inline-flex size-10 items-center justify-center rounded-base text-on-surface-variant disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <Icon name="notifications" className="text-[22px]" />
-        </button>
+        {can('tasks.inbox.view') && <InboxBell />}
 
         <button
           type="button"
