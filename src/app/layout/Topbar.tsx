@@ -5,13 +5,14 @@ import { roleLabel } from './roleLabels'
 interface TopbarProps {
   onOpenMenu: () => void
   menuOpen: boolean
+  onLock: () => void
 }
 
 /**
  * Organismo: barra superior. La búsqueda global y las notificaciones llegan con H02 y con la bandeja de tareas:
  * hasta entonces se muestran desactivadas para no simular una función que no existe.
  */
-export function Topbar({ onOpenMenu, menuOpen }: TopbarProps) {
+export function Topbar({ onOpenMenu, menuOpen, onLock }: TopbarProps) {
   const { user, can } = usePermissions()
 
   return (
@@ -48,6 +49,16 @@ export function Topbar({ onOpenMenu, menuOpen }: TopbarProps) {
           className="inline-flex size-10 items-center justify-center rounded-base text-on-surface-variant disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Icon name="notifications" className="text-[22px]" />
+        </button>
+
+        <button
+          type="button"
+          aria-label="Bloquear pantalla"
+          title="Bloquear pantalla"
+          onClick={onLock}
+          className="inline-flex size-10 items-center justify-center rounded-base text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+        >
+          <Icon name="lock" className="text-[22px]" />
         </button>
 
         {can('scheduling.appointment.manage') && (

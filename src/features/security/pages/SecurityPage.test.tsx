@@ -22,6 +22,12 @@ function renderPage(session = makeSession()) {
 const DISABLED = { data: { enabled: false, required: false, enabled_at: null, recovery_codes_remaining: null } }
 const ENABLED = { data: { enabled: true, required: false, enabled_at: '2026-12-20T15:00:00+00:00', recovery_codes_remaining: 8 } }
 
+/** La página también carga sesiones activas y PIN: aquí se simulan vacíos para probar solo la verificación en dos pasos. */
+const OTHER_PANELS = {
+  'GET /auth/sessions': () => respond(200, { data: [] }),
+  'GET /auth/pin': () => respond(200, { data: { enabled: false, set_at: null } }),
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
@@ -29,7 +35,8 @@ afterEach(() => {
 
 describe('SecurityPage', () => {
   it('sin MFA ofrece activarla pidiendo primero la contraseña', async () => {
-    mockRoutes({ 'GET /auth/mfa': () => respond(200, DISABLED) })
+    mockRoutes({
+      ...OTHER_PANELS, 'GET /auth/mfa': () => respond(200, DISABLED) })
     renderPage()
 
     expect(await screen.findByRole('form', { name: 'Activar verificación en dos pasos' })).toBeInTheDocument()
@@ -37,6 +44,7 @@ describe('SecurityPage', () => {
 
   it('recorre el alta: contraseña, QR y clave, código y códigos de recuperación', async () => {
     const { bodyOf } = mockRoutes({
+      ...OTHER_PANELS,
       'GET /auth/mfa': () => respond(200, DISABLED),
       'POST /auth/mfa/setup': () =>
         respond(200, { data: { secret: 'JBSWY3DPEHPK3PXP', otpauth_uri: 'otpauth://totp/VMS:ana@clinica.test?secret=JBSWY3DPEHPK3PXP' } }),
@@ -61,6 +69,7 @@ describe('SecurityPage', () => {
 
   it('no deja continuar con los códigos hasta confirmar que se guardaron', async () => {
     mockRoutes({
+      ...OTHER_PANELS,
       'GET /auth/mfa': () => respond(200, DISABLED),
       'POST /auth/mfa/setup': () => respond(200, { data: { secret: 'S', otpauth_uri: 'otpauth://totp/x?secret=S' } }),
       'POST /auth/mfa/confirm': () => respond(200, { data: { recovery_codes: ['aaaaa-11111'] } }),
@@ -80,6 +89,7 @@ describe('SecurityPage', () => {
 
   it('muestra el error cuando el código de confirmación no es correcto', async () => {
     mockRoutes({
+      ...OTHER_PANELS,
       'GET /auth/mfa': () => respond(200, DISABLED),
       'POST /auth/mfa/setup': () => respond(200, { data: { secret: 'S', otpauth_uri: 'otpauth://totp/x?secret=S' } }),
       'POST /auth/mfa/confirm': () =>
@@ -97,6 +107,7 @@ describe('SecurityPage', () => {
 
   it('con contraseña equivocada en el alta muestra el error del campo', async () => {
     mockRoutes({
+      ...OTHER_PANELS,
       'GET /auth/mfa': () => respond(200, DISABLED),
       'POST /auth/mfa/setup': () =>
         respond(422, { title: 'x', detail: 'x', errors: { password: ['La contraseña no es correcta.'] } }),
@@ -111,7 +122,8 @@ describe('SecurityPage', () => {
   })
 
   it('con MFA activa muestra el estado y los códigos restantes', async () => {
-    mockRoutes({ 'GET /auth/mfa': () => respond(200, ENABLED) })
+    mockRoutes({
+      ...OTHER_PANELS, 'GET /auth/mfa': () => respond(200, ENABLED) })
     renderPage()
 
     expect(await screen.findByText('Activada')).toBeInTheDocument()
@@ -120,7 +132,8 @@ describe('SecurityPage', () => {
   })
 
   it('avisa cuando quedan pocos códigos de recuperación', async () => {
-    mockRoutes({ 'GET /auth/mfa': () => respond(200, { data: { ...ENABLED.data, recovery_codes_remaining: 1 } }) })
+    mockRoutes({
+      ...OTHER_PANELS, 'GET /auth/mfa': () => respond(200, { data: { ...ENABLED.data, recovery_codes_remaining: 1 } }) })
     renderPage()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Te quedan pocos códigos')
@@ -128,6 +141,7 @@ describe('SecurityPage', () => {
 
   it('desactivar pide contraseña y código y envía ambos', async () => {
     const { bodyOf } = mockRoutes({
+      ...OTHER_PANELS,
       'GET /auth/mfa': () => respond(200, ENABLED),
       'POST /auth/mfa/disable': () => respond(204),
     })
@@ -144,6 +158,7 @@ describe('SecurityPage', () => {
 
   it('regenerar códigos muestra los nuevos una sola vez', async () => {
     mockRoutes({
+      ...OTHER_PANELS,
       'GET /auth/mfa': () => respond(200, ENABLED),
       'POST /auth/mfa/recovery-codes': () => respond(200, { data: { recovery_codes: ['nuevo-00001'] } }),
     })
@@ -159,7 +174,8 @@ describe('SecurityPage', () => {
   })
 
   it('avisa si el rol exige activar la verificación', async () => {
-    mockRoutes({ 'GET /auth/mfa': () => respond(200, DISABLED) })
+    mockRoutes({
+      ...OTHER_PANELS, 'GET /auth/mfa': () => respond(200, DISABLED) })
     renderPage(makeSession({ mfa: { enabled: false, required: true, enrollment_required: true } }))
 
     expect(await screen.findByText(/Tu rol exige la verificación en dos pasos/)).toBeInTheDocument()

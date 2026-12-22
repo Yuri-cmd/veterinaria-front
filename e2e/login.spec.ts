@@ -119,7 +119,10 @@ test.describe('auditoría', () => {
     await page.getByRole('link', { name: 'Auditoría' }).click()
     const table = page.getByRole('table')
 
-    // Las altas de usuarios de la demo asignan roles: se ven traducidos, no como códigos.
+    // Las altas de usuarios de la demo asignan roles: se ven traducidos, no como códigos. Se filtra por la acción
+    // para que el resultado no dependa de cuántos cambios recientes haya delante en la lista.
+    await page.getByRole('combobox', { name: 'Acción' }).click()
+    await page.getByRole('option', { name: 'Asignó rol' }).click()
     await expect(table.getByText('Laboratorio').first()).toBeVisible()
     await expect(table).not.toContainText('lab_technician')
     await expect(table).not.toContainText('receptionist')

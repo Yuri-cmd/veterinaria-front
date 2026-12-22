@@ -22,3 +22,11 @@ export function serverMessage(error: unknown, field: string): string | undefined
 
   return error.errors[field]?.[0]
 }
+
+export const pinFormSchema = passwordSchema
+  .extend({
+    pin: z.string().regex(/^\d{6}$/, 'El PIN son 6 números.'),
+    pin_confirmation: z.string().min(1, 'Repite el PIN.'),
+  })
+  .refine((values) => values.pin === values.pin_confirmation, { path: ['pin_confirmation'], message: 'Los PIN no coinciden.' })
+export type PinFormValues = z.infer<typeof pinFormSchema>

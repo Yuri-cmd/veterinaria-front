@@ -1,10 +1,13 @@
 import { getActiveBranchId } from '../branch/activeBranch'
+import { emitSessionLocked } from './sessionLockSignal'
 
 /** Error de la API en formato RFC 9457 (application/problem+json). */
 export class ApiError extends Error {
   readonly status: number
   readonly title: string
   readonly errors: Record<string, string[]>
+  /** Código estable del error de negocio (p. ej. `session_locked`), si el servidor lo envía. */
+  readonly code?: string
   /** Segundos de espera indicados por el servidor (cabecera Retry-After), si los hay. */
   readonly retryAfter?: number
 
@@ -13,6 +16,7 @@ export class ApiError extends Error {
     title: string
     detail: string
     errors?: Record<string, string[]>
+    code?: string
     retryAfter?: number
   }) {
     super(init.detail)
@@ -20,6 +24,7 @@ export class ApiError extends Error {
     this.status = init.status
     this.title = init.title
     this.errors = init.errors ?? {}
+    this.code = init.code
     this.retryAfter = init.retryAfter
   }
 }
@@ -43,7 +48,7 @@ async function refreshCsrfCookie(): Promise<void> {
 
 async function toApiError(response: Response): Promise<ApiError> {
   const retryAfter = Number.parseInt(response.headers.get('Retry-After') ?? '', 10)
-  let body: { title?: string; detail?: string; errors?: Record<string, string[]> } = {}
+  let body: { title?: string; detail?: string; errors?: Record<string, string[]>; code?: string } = {}
   try {
     body = (await response.json()) as typeof body
   } catch {
@@ -55,6 +60,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     title: body.title ?? 'Error',
     detail: body.detail ?? 'No se pudo completar la operación.',
     errors: body.errors,
+    code: body.code,
     retryAfter: Number.isNaN(retryAfter) ? undefined : retryAfter,
   })
 }
@@ -100,7 +106,12 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {},
     return apiFetch<T>(path, options, true)
   }
   if (!response.ok) {
-    throw await toApiError(response)
+    const error = await toApiError(response)
+    // El servidor bloqueó la sesión (inactividad u otro dispositivo): la interfaz muestra la pantalla de bloqueo.
+    if (error.status === 423 && error.code === 'session_locked') {
+      emitSessionLocked()
+    }
+    throw error
   }
   if (response.status === 204) {
     return undefined as T
