@@ -1,15 +1,50 @@
 import { useState } from 'react'
-import { Badge, FormField, Select, Spinner } from '../../../shared/ui'
-import { useBranchAreas, useBranchResources, useBranches } from '../api'
+import { usePermissions } from '../../../shared/auth'
+import { Badge, Button, FormField, Select, Spinner } from '../../../shared/ui'
+import {
+  useAreaMutations,
+  useBranchAreas,
+  useBranchHours,
+  useBranchResources,
+  useBranches,
+  useFacilityTypes,
+  useResourceMutations,
+  useSetBranchHours,
+  type Area,
+  type FacilityResource,
+} from '../api'
+import { AreaForm, ResourceForm } from './FacilityForms'
+import { HoursEditor } from './HoursEditor'
 
-/** Sedes de la clínica con sus áreas y recursos (consultorios, quirófanos, camas…). Solo lectura. */
+type Editing = { kind: 'area'; area?: Area } | { kind: 'resource'; resource?: FacilityResource } | null
+
+/** Sedes de la clínica: áreas, recursos y horario de atención. Se edita solo con `admin.branches.manage`. */
 export function BranchesPanel() {
+  const canManage = usePermissions().can('admin.branches.manage')
   const branches = useBranches()
+  const types = useFacilityTypes().data
   const [selected, setSelected] = useState('')
+  const [editing, setEditing] = useState<Editing>(null)
   const branchId = selected || branches.data?.[0]?.id || ''
-  const areas = useBranchAreas(branchId)
-  const resources = useBranchResources(branchId)
   const branch = branches.data?.find((entry) => entry.id === branchId)
+
+  const areas = useBranchAreas(branchId, canManage)
+  const resources = useBranchResources(branchId, canManage)
+  const hours = useBranchHours(branchId)
+  const areaMutations = useAreaMutations(branchId)
+  const resourceMutations = useResourceMutations(branchId)
+  const setHours = useSetBranchHours(branchId)
+
+  const choose = (id: string) => {
+    setSelected(id)
+    setEditing(null)
+    areaMutations.create.reset()
+    areaMutations.update.reset()
+    resourceMutations.create.reset()
+    resourceMutations.update.reset()
+    setHours.reset()
+  }
+  const close = () => setEditing(null)
 
   if (branches.isLoading) return <Spinner />
   if ((branches.data ?? []).length === 0) {
@@ -24,7 +59,7 @@ export function BranchesPanel() {
             <Select
               {...controlProps}
               value={branchId}
-              onChange={setSelected}
+              onChange={choose}
               options={(branches.data ?? []).map((entry) => ({ value: entry.id, label: entry.name }))}
             />
           )}
@@ -38,8 +73,54 @@ export function BranchesPanel() {
         </p>
       )}
 
+      <section aria-labelledby="hours-title" className="flex flex-col gap-gutter-sm">
+        <h2 id="hours-title" className="font-title text-title-lg text-on-surface">Horario de atención</h2>
+        {hours.isLoading ? (
+          <Spinner />
+        ) : (
+          <HoursEditor
+            key={`${branchId}:${JSON.stringify(hours.data)}`}
+            initial={hours.data ?? []}
+            canManage={canManage}
+            pending={setHours.isPending}
+            error={setHours.error}
+            saved={setHours.isSuccess}
+            onSave={(ranges) => setHours.mutate(ranges)}
+          />
+        )}
+      </section>
+
       <section aria-labelledby="areas-title" className="flex flex-col gap-gutter-sm">
-        <h2 id="areas-title" className="font-title text-title-lg text-on-surface">Áreas</h2>
+        <div className="flex items-center justify-between gap-gutter-md">
+          <h2 id="areas-title" className="font-title text-title-lg text-on-surface">Áreas</h2>
+          {canManage && editing?.kind !== 'area' && (
+            <Button
+              onClick={() => {
+                areaMutations.create.reset()
+                setEditing({ kind: 'area' })
+              }}
+            >
+              Nueva área
+            </Button>
+          )}
+        </div>
+
+        {editing?.kind === 'area' && (
+          <AreaForm
+            key={editing.area?.id ?? 'nueva'}
+            area={editing.area}
+            types={types}
+            pending={areaMutations.create.isPending || areaMutations.update.isPending}
+            error={editing.area ? areaMutations.update.error : areaMutations.create.error}
+            onCancel={close}
+            onSubmit={(input) => {
+              const done = { onSuccess: close }
+              if (editing.area) areaMutations.update.mutate({ area: editing.area, changes: input }, done)
+              else areaMutations.create.mutate(input, done)
+            }}
+          />
+        )}
+
         {areas.isLoading ? (
           <Spinner />
         ) : (
@@ -52,6 +133,18 @@ export function BranchesPanel() {
                   <span className="font-mono text-mono-md text-on-surface-variant">{area.code}</span>
                   <Badge tone={area.is_active ? 'success' : 'warning'}>{area.is_active ? 'Activa' : 'Inactiva'}</Badge>
                 </span>
+                {canManage && (
+                  <Button
+                    variant="secondary"
+                    aria-label={`Editar área ${area.name}`}
+                    onClick={() => {
+                      areaMutations.update.reset()
+                      setEditing({ kind: 'area', area })
+                    }}
+                  >
+                    Editar
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
@@ -59,7 +152,37 @@ export function BranchesPanel() {
       </section>
 
       <section aria-labelledby="resources-title" className="flex flex-col gap-gutter-sm">
-        <h2 id="resources-title" className="font-title text-title-lg text-on-surface">Recursos</h2>
+        <div className="flex items-center justify-between gap-gutter-md">
+          <h2 id="resources-title" className="font-title text-title-lg text-on-surface">Recursos</h2>
+          {canManage && editing?.kind !== 'resource' && (
+            <Button
+              onClick={() => {
+                resourceMutations.create.reset()
+                setEditing({ kind: 'resource' })
+              }}
+            >
+              Nuevo recurso
+            </Button>
+          )}
+        </div>
+
+        {editing?.kind === 'resource' && (
+          <ResourceForm
+            key={editing.resource?.id ?? 'nuevo'}
+            resource={editing.resource}
+            areas={(areas.data ?? []).filter((area) => area.is_active)}
+            types={types}
+            pending={resourceMutations.create.isPending || resourceMutations.update.isPending}
+            error={editing.resource ? resourceMutations.update.error : resourceMutations.create.error}
+            onCancel={close}
+            onSubmit={(input) => {
+              const done = { onSuccess: close }
+              if (editing.resource) resourceMutations.update.mutate({ resource: editing.resource, changes: input }, done)
+              else resourceMutations.create.mutate(input, done)
+            }}
+          />
+        )}
+
         {resources.isLoading ? (
           <Spinner />
         ) : (
@@ -73,6 +196,7 @@ export function BranchesPanel() {
                   <th scope="col" className="px-gutter-md py-gutter-sm">Tipo</th>
                   <th scope="col" className="px-gutter-md py-gutter-sm">Capacidad</th>
                   <th scope="col" className="px-gutter-md py-gutter-sm">Estado</th>
+                  {canManage && <th scope="col" className="px-gutter-md py-gutter-sm">Acciones</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
@@ -85,6 +209,20 @@ export function BranchesPanel() {
                     <td className="px-gutter-md py-gutter-sm">
                       <Badge tone={resource.is_active ? 'success' : 'warning'}>{resource.is_active ? 'Activo' : 'Inactivo'}</Badge>
                     </td>
+                    {canManage && (
+                      <td className="px-gutter-md py-gutter-sm">
+                        <Button
+                          variant="secondary"
+                          aria-label={`Editar recurso ${resource.name}`}
+                          onClick={() => {
+                            resourceMutations.update.reset()
+                            setEditing({ kind: 'resource', resource })
+                          }}
+                        >
+                          Editar
+                        </Button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

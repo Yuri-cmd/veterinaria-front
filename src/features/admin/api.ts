@@ -28,6 +28,7 @@ export interface Branch {
 
 export interface Area {
   id: string
+  lock_version: number
   name: string
   code: string
   kind: string
@@ -37,6 +38,7 @@ export interface Area {
 
 export interface FacilityResource {
   id: string
+  lock_version: number
   area_id: string | null
   name: string
   code: string
@@ -136,20 +138,115 @@ export function useBranches() {
   })
 }
 
-export function useBranchAreas(branchId: string) {
+export interface FacilityTypes {
+  area_kinds: { value: string; label: string }[]
+  resource_types: { value: string; label: string }[]
+}
+
+export function useFacilityTypes() {
   return useQuery({
-    queryKey: [...adminKey, 'areas', branchId],
-    queryFn: async ({ signal }) => (await apiFetch<{ data: Area[] }>(`/branches/${branchId}/areas`, { signal })).data,
+    queryKey: [...adminKey, 'facility-types'],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: FacilityTypes }>('/facility-types', { signal })).data,
+    staleTime: Infinity,
+  })
+}
+
+/** Quien administra ve también lo inactivo, para poder reactivarlo. */
+export function useBranchAreas(branchId: string, includeInactive: boolean) {
+  return useQuery({
+    queryKey: [...adminKey, 'areas', branchId, includeInactive],
+    queryFn: async ({ signal }) =>
+      (await apiFetch<{ data: Area[] }>(`/branches/${branchId}/areas${includeInactive ? '?include_inactive=1' : ''}`, { signal })).data,
     enabled: branchId !== '',
   })
 }
 
-export function useBranchResources(branchId: string) {
+export function useBranchResources(branchId: string, includeInactive: boolean) {
   return useQuery({
-    queryKey: [...adminKey, 'resources', branchId],
+    queryKey: [...adminKey, 'resources', branchId, includeInactive],
     queryFn: async ({ signal }) =>
-      (await apiFetch<{ data: FacilityResource[] }>(`/branches/${branchId}/resources`, { signal })).data,
+      (
+        await apiFetch<{ data: FacilityResource[] }>(`/branches/${branchId}/resources${includeInactive ? '?include_inactive=1' : ''}`, {
+          signal,
+        })
+      ).data,
     enabled: branchId !== '',
+  })
+}
+
+export interface AreaInput {
+  name: string
+  code: string
+  kind: string
+  is_active?: boolean
+}
+
+export interface ResourceInput {
+  name: string
+  code: string
+  type: string
+  area_id: string | null
+  capacity: number
+  is_exclusive: boolean
+  is_active?: boolean
+}
+
+/** Crear no lleva versión; editar envía la versión vista (si otra persona la cambió, la API responde 409). */
+export function useAreaMutations(branchId: string) {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'areas', branchId] })
+
+  return {
+    create: useMutation({
+      mutationFn: (input: AreaInput) => apiFetch(`/branches/${branchId}/areas`, { method: 'POST', body: input }),
+      onSettled: refresh,
+    }),
+    update: useMutation({
+      mutationFn: ({ area, changes }: { area: Area; changes: Partial<AreaInput> }) =>
+        apiFetch(`/areas/${area.id}`, { method: 'PUT', body: { ...changes, lock_version: area.lock_version } }),
+      onSettled: refresh,
+    }),
+  }
+}
+
+export function useResourceMutations(branchId: string) {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'resources', branchId] })
+
+  return {
+    create: useMutation({
+      mutationFn: (input: ResourceInput) => apiFetch(`/branches/${branchId}/resources`, { method: 'POST', body: input }),
+      onSettled: refresh,
+    }),
+    update: useMutation({
+      mutationFn: ({ resource, changes }: { resource: FacilityResource; changes: Partial<ResourceInput> }) =>
+        apiFetch(`/resources/${resource.id}`, { method: 'PUT', body: { ...changes, lock_version: resource.lock_version } }),
+      onSettled: refresh,
+    }),
+  }
+}
+
+export interface HoursRange {
+  weekday: number
+  opens_at: string
+  closes_at: string
+}
+
+export function useBranchHours(branchId: string) {
+  return useQuery({
+    queryKey: [...adminKey, 'hours', branchId],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: HoursRange[] }>(`/branches/${branchId}/hours`, { signal })).data,
+    enabled: branchId !== '',
+  })
+}
+
+/** Reemplaza todo el horario semanal de la sede. */
+export function useSetBranchHours(branchId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (ranges: HoursRange[]) => apiFetch(`/branches/${branchId}/hours`, { method: 'PUT', body: { ranges } }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'hours', branchId] }),
   })
 }
 
