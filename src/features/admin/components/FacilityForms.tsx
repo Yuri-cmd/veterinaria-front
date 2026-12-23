@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Alert, Button, CheckboxField, FormField, Input, Select } from '../../../shared/ui'
-import type { Area, AreaInput, FacilityResource, FacilityTypes, ResourceInput } from '../api'
+import type { Area, AreaInput, Branch, BranchInput, FacilityResource, FacilityTypes, ResourceInput } from '../api'
 import { facilityCode } from '../codes'
 import { fieldErrors, formMessage } from '../errors'
 
@@ -16,7 +16,7 @@ interface FormShellProps {
   children: React.ReactNode
 }
 
-function FormShell({ title, error, pending, valid, onSubmit, onCancel, children }: FormShellProps) {
+export function FormShell({ title, error, pending, valid, onSubmit, onCancel, children }: FormShellProps) {
   const message = formMessage(error)
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -86,6 +86,56 @@ export function AreaForm({ area, types, pending, error, onSubmit, onCancel }: Ar
         )}
       </FormField>
       {area && <CheckboxField label="Área activa" checked={active} onChange={(event) => setActive(event.target.checked)} />}
+    </FormShell>
+  )
+}
+
+interface BranchFormProps {
+  branch?: Branch
+  pending: boolean
+  error: unknown
+  onSubmit: (input: BranchInput) => void
+  onCancel: () => void
+}
+
+/** Alta o edición de una sede. El código interno se genera del nombre y no se pide. */
+export function BranchForm({ branch, pending, error, onSubmit, onCancel }: BranchFormProps) {
+  const [name, setName] = useState(branch?.name ?? '')
+  const [address, setAddress] = useState(branch?.address ?? '')
+  const [active, setActive] = useState((branch?.status ?? 'active') === 'active')
+  const errors = fieldErrors(error)
+  const code = branch?.code ?? facilityCode(name)
+  const valid = name.trim().length >= 2 && code !== ''
+
+  return (
+    <FormShell
+      title={branch ? `Editar sede ${branch.name}` : 'Nueva sede'}
+      error={error}
+      pending={pending}
+      valid={valid}
+      onCancel={onCancel}
+      onSubmit={() =>
+        onSubmit({
+          name: name.trim(),
+          ...(branch ? {} : { code }),
+          address: address.trim() === '' ? null : address.trim(),
+          ...(branch ? { status: active ? 'active' : 'inactive' } : {}),
+        })
+      }
+    >
+      <FormField label="Nombre" error={errors.name ?? (errors.code ? 'Ya existe una sede con un nombre parecido. Usa otro nombre.' : undefined)}>
+        {(controlProps) => <Input {...controlProps} value={name} onChange={(event) => setName(event.target.value)} />}
+      </FormField>
+      <FormField label="Dirección (opcional)" error={errors.address}>
+        {(controlProps) => <Input {...controlProps} value={address} onChange={(event) => setAddress(event.target.value)} />}
+      </FormField>
+      {branch && (
+        <CheckboxField
+          label="Sede activa"
+          checked={active}
+          onChange={(event) => setActive(event.target.checked)}
+        />
+      )}
     </FormShell>
   )
 }

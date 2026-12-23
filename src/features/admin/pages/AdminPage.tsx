@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { usePermissions } from '../../../shared/auth'
 import { Tabs } from '../../../shared/ui'
 import { BranchesPanel } from '../components/BranchesPanel'
+import { BranchListPanel } from '../components/BranchListPanel'
 import { CatalogsPanel } from '../components/CatalogsPanel'
 import { ClinicDataPanel, ClinicPlanPanel, ClinicSecurityPanel } from '../components/ClinicPanels'
 import { HolidaysPanel } from '../components/HolidaysPanel'
@@ -45,6 +46,7 @@ const SECTIONS: readonly AdminSection[] = [
     label: 'Sedes',
     hint: 'Cuándo atiende cada sede y con qué espacios cuenta.',
     views: [
+      { value: 'sedes', label: 'Mis sedes', anyOf: BRANCHES, panel: () => <BranchListPanel /> },
       { value: 'horario', label: 'Horario', anyOf: BRANCHES, panel: () => <BranchesPanel view="horario" /> },
       { value: 'areas', label: 'Áreas', anyOf: BRANCHES, panel: () => <BranchesPanel view="areas" /> },
       { value: 'recursos', label: 'Recursos', anyOf: BRANCHES, panel: () => <BranchesPanel view="recursos" /> },

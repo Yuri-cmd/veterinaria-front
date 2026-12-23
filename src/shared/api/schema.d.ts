@@ -60,9 +60,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Sedes de la organización activa (el filtro lo aplica el global scope, no este controlador) */
         get: operations["branches.index"];
         put?: never;
+        post: operations["branches.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{branch}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Se resuelve aquí y no con route-model binding: el binding corre antes de saber la clínica activa.
+         *     Una sede inactiva conserva todo su historial: no se borra, solo deja de ofrecerse
+         */
+        put: operations["branches.update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1208,6 +1227,16 @@ export interface components {
             created_at: string | null;
             /** Format: date-time */
             updated_at: string | null;
+            lock_version: number;
+        };
+        /** BranchResource */
+        BranchResource: {
+            id: string;
+            name: string;
+            code: string;
+            address: string | null;
+            status: string;
+            lock_version: number;
         };
         /** CancelTaskRequest */
         CancelTaskRequest: {
@@ -1307,6 +1336,15 @@ export interface components {
             code: string;
             kind: components["schemas"]["AreaKind"];
             is_active?: boolean;
+        };
+        /** SaveBranchRequest */
+        SaveBranchRequest: {
+            lock_version?: number;
+            name: string;
+            code: string;
+            address?: string | null;
+            /** @enum {string} */
+            status?: "active" | "inactive";
         };
         /** SaveResourceRequest */
         SaveResourceRequest: {
@@ -1687,18 +1725,79 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Array of `BranchResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["Branch"][];
+                        data: components["schemas"]["BranchResource"][];
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "branches.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBranchRequest"];
+            };
+        };
+        responses: {
+            /** @description `BranchResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BranchResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "branches.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBranchRequest"];
+            };
+        };
+        responses: {
+            /** @description `BranchResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BranchResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "branches.hours.index": {

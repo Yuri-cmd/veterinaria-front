@@ -59,15 +59,16 @@ describe('AdminPage', () => {
     setup(['admin.branches.view'])
     const user = userEvent.setup()
 
-    expect(await screen.findByRole('tab', { name: 'Horario' })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Mis sedes' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Horario' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Áreas' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Recursos' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Feriados' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Horario' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Mis sedes' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: 'Feriados' }))
     expect(screen.getByRole('region', { name: 'Feriados' })).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Horario' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Mis sedes' })).not.toBeInTheDocument()
   })
 
   it('quien solo consulta ve los elementos sin acciones de edición', async () => {

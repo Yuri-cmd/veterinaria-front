@@ -63,7 +63,7 @@ export function BranchesPanel({ view }: { view: BranchView }) {
                 {...controlProps}
                 value={branchId}
                 onChange={choose}
-                options={(branches.data ?? []).map((entry) => ({ value: entry.id, label: entry.name }))}
+                options={(branches.data ?? []).map((entry) => ({ value: entry.id, label: entry.status === 'active' ? entry.name : `${entry.name} (inactiva)` }))}
               />
             )}
           </FormField>

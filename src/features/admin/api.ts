@@ -23,7 +23,15 @@ export interface Branch {
   name: string
   code: string
   address: string | null
-  status: string
+  status: 'active' | 'inactive'
+  lock_version: number
+}
+
+export interface BranchInput {
+  name: string
+  code?: string
+  address: string | null
+  status?: 'active' | 'inactive'
 }
 
 export interface Area {
@@ -140,6 +148,28 @@ export function useBranches() {
     queryKey: [...adminKey, 'branches'],
     queryFn: async ({ signal }) => (await apiFetch<{ data: Branch[] }>('/branches', { signal })).data,
   })
+}
+
+/** Alta y edición de sedes. Cambia también el selector de sede y el uso del plan, así que se refrescan. */
+export function useBranchMutations() {
+  const queryClient = useQueryClient()
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: [...adminKey, 'branches'] })
+    void queryClient.invalidateQueries({ queryKey: [...adminKey, 'plan'] })
+    void queryClient.invalidateQueries({ queryKey: ['session'] })
+  }
+
+  return {
+    create: useMutation({
+      mutationFn: (input: BranchInput) => apiFetch('/branches', { method: 'POST', body: input }),
+      onSettled: refresh,
+    }),
+    update: useMutation({
+      mutationFn: ({ branch, changes }: { branch: Branch; changes: Partial<BranchInput> }) =>
+        apiFetch(`/branches/${branch.id}`, { method: 'PUT', body: { ...changes, lock_version: branch.lock_version } }),
+      onSettled: refresh,
+    }),
+  }
 }
 
 export interface FacilityTypes {

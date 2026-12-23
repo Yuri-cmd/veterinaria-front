@@ -21,6 +21,13 @@ test('el administrador recorre las secciones de Administración', async ({ page 
 
   // Sedes: horario, áreas, recursos y feriados, una vista a la vez.
   await page.getByRole('tab', { name: 'Sedes' }).click()
+  await expect(page.getByRole('heading', { name: 'Sedes', exact: true })).toBeVisible()
+  await expect(page.getByText('Sede Central').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Nueva sede' }).click()
+  await expect(page.getByRole('form', { name: 'Nueva sede' })).toBeVisible()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(page.getByRole('form', { name: 'Nueva sede' })).toBeHidden()
+  await page.getByRole('tab', { name: 'Horario' }).click()
   await expect(page.getByRole('heading', { name: 'Horario de atención' })).toBeVisible()
   await expect(page.getByRole('switch', { name: 'Lunes: abierto' })).toBeVisible()
   await page.getByRole('tab', { name: 'Áreas' }).click()
