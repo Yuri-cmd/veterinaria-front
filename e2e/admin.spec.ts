@@ -29,6 +29,15 @@ test('el administrador consulta catálogos, sedes y personal', async ({ page }) 
   await expect(page.getByRole('cell', { name: 'Navidad' })).toBeVisible()
   await expect(page.getByRole('form', { name: 'Nuevo día no laborable' })).toBeVisible()
 
+  await page.getByRole('tab', { name: 'Usuarios' }).click()
+  await expect(page.getByRole('cell', { name: 'dev@vms.test' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Nuevo usuario' })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Roles' }).click()
+  await page.getByRole('combobox', { name: 'Rol' }).click()
+  await page.getByRole('option', { name: 'Administración de la clínica' }).click()
+  await expect(page.getByText(/solo lectura/i)).toBeVisible()
+
   await page.getByRole('tab', { name: 'Personal' }).click()
   await expect(page.getByRole('table', { name: 'Personal de la clínica' }).or(page.getByText('No hay personal registrado.'))).toBeVisible()
   await expect(page.getByRole('button', { name: 'Nuevo personal' })).toBeVisible()

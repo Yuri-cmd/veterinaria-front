@@ -339,3 +339,95 @@ export function useHolidayMutations() {
     }),
   }
 }
+
+export interface AdminUser {
+  id: string
+  name: string
+  email: string
+  status: string
+  roles: string[]
+  branch_ids: string[]
+  mfa_enabled: boolean
+  is_self: boolean
+}
+
+export interface AccessOptions {
+  roles: string[]
+  branches: { id: string; name: string; code: string }[]
+}
+
+export interface RoleInfo {
+  name: string
+  permissions: string[]
+  users_count: number
+  locked: boolean
+}
+
+export function useUsers() {
+  return useQuery({
+    queryKey: [...adminKey, 'users'],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: AdminUser[] }>('/users', { signal })).data,
+  })
+}
+
+export function useAccessOptions() {
+  return useQuery({
+    queryKey: [...adminKey, 'access-options'],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: AccessOptions }>('/users/options', { signal })).data,
+  })
+}
+
+export interface NewUserInput {
+  name: string
+  email: string
+  roles: string[]
+  branch_ids: string[]
+}
+
+export interface UserChanges {
+  name?: string
+  roles?: string[]
+  branch_ids?: string[]
+}
+
+export function useUserMutations() {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'users'] })
+
+  return {
+    create: useMutation({
+      mutationFn: (input: NewUserInput) => apiFetch('/users', { method: 'POST', body: input }),
+      onSettled: refresh,
+    }),
+    update: useMutation({
+      mutationFn: ({ user, changes }: { user: AdminUser; changes: UserChanges }) =>
+        apiFetch(`/users/${user.id}`, { method: 'PUT', body: changes }),
+      onSettled: refresh,
+    }),
+    suspend: useMutation({
+      mutationFn: ({ user, note }: { user: AdminUser; note: string }) => apiFetch(`/users/${user.id}/suspend`, { method: 'POST', body: { note } }),
+      onSettled: refresh,
+    }),
+    activate: useMutation({
+      mutationFn: (user: AdminUser) => apiFetch(`/users/${user.id}/activate`, { method: 'POST' }),
+      onSettled: refresh,
+    }),
+  }
+}
+
+export function useRoles() {
+  return useQuery({
+    queryKey: [...adminKey, 'roles'],
+    queryFn: async ({ signal }) => await apiFetch<{ data: RoleInfo[]; meta: { permissions: string[] } }>('/roles', { signal }),
+  })
+}
+
+export function useUpdateRole() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ role, permissions }: { role: string; permissions: string[] }) =>
+      apiFetch(`/roles/${role}`, { method: 'PUT', body: { permissions } }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'roles'] }),
+  })
+}

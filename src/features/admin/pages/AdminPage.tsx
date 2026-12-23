@@ -4,7 +4,9 @@ import { cn } from '../../../shared/lib/cn'
 import { BranchesPanel } from '../components/BranchesPanel'
 import { CatalogsPanel } from '../components/CatalogsPanel'
 import { HolidaysPanel } from '../components/HolidaysPanel'
+import { RolesPanel } from '../components/RolesPanel'
 import { StaffPanel } from '../components/StaffPanel'
+import { UsersPanel } from '../components/UsersPanel'
 
 interface AdminTab {
   value: string
@@ -18,6 +20,8 @@ const TABS: readonly AdminTab[] = [
   { value: 'catalogos', label: 'Catálogos', anyOf: ['catalogs.catalog.view', 'admin.catalogs.manage'], panel: () => <CatalogsPanel /> },
   { value: 'sedes', label: 'Sedes y áreas', anyOf: ['admin.branches.view'], panel: () => <BranchesPanel /> },
   { value: 'feriados', label: 'Feriados', anyOf: ['admin.branches.view'], panel: () => <HolidaysPanel /> },
+  { value: 'usuarios', label: 'Usuarios', anyOf: ['admin.users.manage'], panel: () => <UsersPanel /> },
+  { value: 'roles', label: 'Roles', anyOf: ['admin.roles.manage'], panel: () => <RolesPanel /> },
   { value: 'personal', label: 'Personal', anyOf: ['staff.staff.view'], panel: () => <StaffPanel /> },
 ]
 
@@ -33,7 +37,7 @@ export function AdminPage() {
       <header className="flex flex-col gap-gutter-xs">
         <h1 className="font-headline text-headline-lg text-on-surface">Administración</h1>
         <p className="font-body text-body-md text-on-surface-variant">
-          Catálogos, sedes, áreas, feriados y personal de la clínica.
+          Catálogos, sedes, áreas, feriados, personal, usuarios y roles de la clínica.
         </p>
       </header>
 
