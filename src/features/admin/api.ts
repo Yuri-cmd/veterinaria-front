@@ -493,3 +493,32 @@ export function useIdleLockMutation() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['session'] }),
   })
 }
+
+export interface SupportGrant {
+  id: string
+  organization_id: string
+  reason: string
+  expires_at: string
+  revoked_at: string | null
+  active: boolean
+  support_user: string | null
+}
+
+/** Accesos de emergencia del soporte de la plataforma a esta clínica. Solo los ve quien administra la organización. */
+export function useSupportGrants(enabled = true) {
+  return useQuery({
+    queryKey: [...adminKey, 'support-access'],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: SupportGrant[] }>('/support-access', { signal })).data,
+    enabled,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useRevokeSupportGrant() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (grant: SupportGrant) => apiFetch(`/support-access/${grant.id}/revoke`, { method: 'POST' }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'support-access'] }),
+  })
+}

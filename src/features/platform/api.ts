@@ -80,3 +80,19 @@ export function platformMessage(error: unknown): string | null {
   if (!error) return null
   return error instanceof ApiError ? error.message : 'No se pudo guardar. Inténtalo de nuevo.'
 }
+
+export interface OpenSupportAccessInput {
+  organization_id: string
+  reason: string
+  minutes: number
+}
+
+/** Abre un acceso de emergencia de solo lectura a una clínica. La sesión se vuelve a pedir para mostrar el aviso. */
+export function useOpenSupportAccess() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: OpenSupportAccessInput) => apiFetch('/platform/support-access', { method: 'POST', body: input }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['session'] }),
+  })
+}

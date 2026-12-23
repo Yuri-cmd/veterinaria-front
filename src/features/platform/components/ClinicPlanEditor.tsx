@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { platformMessage, usePlatformCatalog, usePlatformClinicPlan, usePlatformPlanMutations, type PlatformClinic } from '../api'
 import { Alert, Badge, Button, Spinner, Switch } from '../../../shared/ui'
+import { SupportAccessOpener } from './SupportAccessOpener'
 
 interface Props {
   clinic: PlatformClinic
@@ -136,6 +137,8 @@ export function ClinicPlanEditor({ clinic, onBack }: Props) {
           })}
         </ul>
       </section>
+
+      <SupportAccessOpener clinic={clinic} />
 
       {error && <Alert tone="error">{error}</Alert>}
     </div>

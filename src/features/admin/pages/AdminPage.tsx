@@ -4,7 +4,7 @@ import { Tabs } from '../../../shared/ui'
 import { BranchesPanel } from '../components/BranchesPanel'
 import { BranchListPanel } from '../components/BranchListPanel'
 import { CatalogsPanel } from '../components/CatalogsPanel'
-import { ClinicDataPanel, ClinicPlanPanel, ClinicSecurityPanel } from '../components/ClinicPanels'
+import { ClinicDataPanel, ClinicPlanPanel, ClinicSecurityView } from '../components/ClinicPanels'
 import { HolidaysPanel } from '../components/HolidaysPanel'
 import { RolesPanel } from '../components/RolesPanel'
 import { StaffPanel } from '../components/StaffPanel'
@@ -37,7 +37,7 @@ const SECTIONS: readonly AdminSection[] = [
     hint: 'Los datos de tu clínica, su seguridad y el plan que tienes contratado.',
     views: [
       { value: 'datos', label: 'Datos', anyOf: ORGANIZATION, panel: () => <ClinicDataPanel /> },
-      { value: 'seguridad', label: 'Seguridad', anyOf: ORGANIZATION, panel: () => <ClinicSecurityPanel /> },
+      { value: 'seguridad', label: 'Seguridad', anyOf: ORGANIZATION, panel: () => <ClinicSecurityView /> },
       { value: 'plan', label: 'Plan', anyOf: ORGANIZATION, panel: () => <ClinicPlanPanel /> },
     ],
   },

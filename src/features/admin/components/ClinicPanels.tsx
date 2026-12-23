@@ -3,6 +3,7 @@ import { usePermissions, useSession } from '../../../shared/auth'
 import { Alert, Badge, Button, SegmentedControl, Spinner } from '../../../shared/ui'
 import { useClinicPlan, useIdleLockMutation, type ModuleStatus, type UsageLimit } from '../api'
 import { formMessage } from '../errors'
+import { SupportAccessList } from './SupportAccessList'
 
 const CURRENCIES: Record<string, string> = { PEN: 'Soles (S/)', USD: 'Dólares (US$)' }
 
@@ -80,6 +81,18 @@ export function ClinicSecurityPanel() {
       {saved && <Alert tone="info">Listo. Se aplica en todos los equipos de tu clínica.</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
       {!canManage && <p className="font-body text-body-md text-on-surface-variant">Solo la administración puede cambiarlo.</p>}
+    </div>
+  )
+}
+
+/** Seguridad de la clínica: el bloqueo por inactividad y, para quien administra, los accesos de soporte. */
+export function ClinicSecurityView() {
+  const canManage = usePermissions().can('admin.organization.manage')
+
+  return (
+    <div className="flex flex-col gap-gutter-lg">
+      <ClinicSecurityPanel />
+      {canManage && <SupportAccessList />}
     </div>
   )
 }

@@ -1183,7 +1183,10 @@ export interface components {
             email: string;
             is_platform_admin: boolean;
             support_access: {
+                id: string;
                 organization_id: string;
+                organization_name: string;
+                reason: string;
                 expires_at: string;
             } | null;
             organization: {

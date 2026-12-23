@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { pingSession, useLockSignal, useSession, useSessionLock } from '../../shared/auth'
 import { LockScreen } from './LockScreen'
 import { Sidebar } from './Sidebar'
+import { SupportBanner } from './SupportBanner'
 import { Topbar } from './Topbar'
 import { useIdleLock } from './useIdleLock'
 
@@ -62,6 +63,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} onLock={() => lock.mutate()} />
+        <SupportBanner />
         <main id="contenido" className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-gutter-lg p-gutter-lg lg:p-gutter-xl">
           <Outlet />
         </main>
