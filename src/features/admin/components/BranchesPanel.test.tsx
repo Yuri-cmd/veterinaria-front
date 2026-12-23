@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearActiveBranch } from '../../../shared/branch/activeBranch'
 import { makeSession } from '../../../test/session'
-import { BranchesPanel } from './BranchesPanel'
+import { BranchesPanel, type BranchView } from './BranchesPanel'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const problem = (status: number, body: Record<string, unknown>) =>
@@ -21,7 +21,7 @@ interface Overrides {
   onPut?: (url: string) => Response
 }
 
-function setup(permissions: string[], overrides: Overrides = {}) {
+function setup(view: BranchView, permissions: string[], overrides: Overrides = {}) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (url.includes('/auth/me')) return json({ data: makeSession({ permissions }) })
@@ -44,7 +44,7 @@ function setup(permissions: string[], overrides: Overrides = {}) {
   vi.stubGlobal('fetch', fetchMock)
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <BranchesPanel />
+      <BranchesPanel view={view} />
     </QueryClientProvider>,
   )
   return fetchMock
@@ -58,36 +58,44 @@ afterEach(() => {
 })
 
 describe('BranchesPanel', () => {
-  it('quien solo consulta ve áreas, recursos y horario sin botones de edición', async () => {
-    setup(['admin.branches.view'])
+  it('quien solo consulta ve las áreas sin botones de edición', async () => {
+    setup('areas', ['admin.branches.view'])
 
     expect(await screen.findByText('Consultorios')).toBeInTheDocument()
-    expect(screen.getByText('Consultorio 1')).toBeInTheDocument()
-    expect(screen.getByText(/09:00 – 20:00/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Nueva área' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument()
+  })
+
+  it('quien solo consulta ve los recursos y el horario sin botones de edición', async () => {
+    setup('recursos', ['admin.branches.view'])
+    expect(await screen.findByText('Consultorio 1')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument()
+    cleanup()
+
+    setup('horario', ['admin.branches.view'])
+    expect(await screen.findByText(/09:00 – 20:00/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Guardar horario' })).not.toBeInTheDocument()
   })
 
-  it('crea un área con el código en mayúsculas', async () => {
-    const mock = setup(['admin.branches.view', 'admin.branches.manage'])
+  it('crea un área sin pedir el código: se genera solo a partir del nombre', async () => {
+    const mock = setup('areas', ['admin.branches.view', 'admin.branches.manage'])
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: 'Nueva área' }))
     const form = screen.getByRole('form', { name: 'Nueva área' })
     await user.type(within(form).getByLabelText('Nombre'), 'Cirugía general')
-    await user.type(within(form).getByLabelText('Código'), 'cir-1')
+    expect(within(form).queryByLabelText('Código')).not.toBeInTheDocument()
     await user.click(within(form).getByRole('combobox', { name: /tipo de área/i }))
     await user.click(await screen.findByRole('option', { name: 'Cirugía' }))
     await user.click(within(form).getByRole('button', { name: 'Guardar' }))
 
     const [url, init] = callsTo(mock, 'POST')[0]!
     expect(url).toContain('/branches/B1/areas')
-    expect(JSON.parse(String(init?.body))).toEqual({ name: 'Cirugía general', code: 'CIR-1', kind: 'surgery' })
+    expect(JSON.parse(String(init?.body))).toEqual({ name: 'Cirugía general', code: 'CIRUGIA-GENERAL', kind: 'surgery' })
   })
 
   it('muestra el error de validación bajo el campo que lo causó', async () => {
-    setup(['admin.branches.view', 'admin.branches.manage'], {
+    setup('areas', ['admin.branches.view', 'admin.branches.manage'], {
       onPost: () => problem(422, { detail: 'Datos inválidos', errors: { code: ['Ya existe ese código en esta sede.'] } }),
     })
     const user = userEvent.setup()
@@ -95,16 +103,15 @@ describe('BranchesPanel', () => {
     await user.click(await screen.findByRole('button', { name: 'Nueva área' }))
     const form = screen.getByRole('form', { name: 'Nueva área' })
     await user.type(within(form).getByLabelText('Nombre'), 'Otra')
-    await user.type(within(form).getByLabelText('Código'), 'CONS')
     await user.click(within(form).getByRole('combobox', { name: /tipo de área/i }))
     await user.click(await screen.findByRole('option', { name: 'Consulta' }))
     await user.click(within(form).getByRole('button', { name: 'Guardar' }))
 
-    expect(await screen.findByText('Ya existe ese código en esta sede.')).toBeInTheDocument()
+    expect(await screen.findByText(/Ya existe uno con un nombre parecido/)).toBeInTheDocument()
   })
 
   it('al editar envía la versión vista y avisa si otra persona la cambió (409)', async () => {
-    const mock = setup(['admin.branches.view', 'admin.branches.manage'], {
+    const mock = setup('areas', ['admin.branches.view', 'admin.branches.manage'], {
       onPut: () => problem(409, { detail: 'Registro desactualizado', code: 'stale_record' }),
     })
     const user = userEvent.setup()
@@ -122,7 +129,7 @@ describe('BranchesPanel', () => {
   })
 
   it('el horario no se guarda si el cierre no es posterior a la apertura', async () => {
-    setup(['admin.branches.view', 'admin.branches.manage'])
+    setup('horario', ['admin.branches.view', 'admin.branches.manage'])
     const user = userEvent.setup()
 
     const closes = await screen.findByLabelText('Lunes: cierra')
@@ -134,10 +141,10 @@ describe('BranchesPanel', () => {
   })
 
   it('guarda el horario con los tramos agregados', async () => {
-    const mock = setup(['admin.branches.view', 'admin.branches.manage'], { onPut: () => json({ data: [] }) })
+    const mock = setup('horario', ['admin.branches.view', 'admin.branches.manage'], { onPut: () => json({ data: [] }) })
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Agregar tramo el martes' }))
+    await user.click(await screen.findByRole('switch', { name: 'Martes: abierto' }))
     await user.click(screen.getByRole('button', { name: 'Guardar horario' }))
 
     const [url, init] = callsTo(mock, 'PUT')[0]!
@@ -148,5 +155,27 @@ describe('BranchesPanel', () => {
         { weekday: 2, opens_at: '09:00', closes_at: '18:00' },
       ],
     })
+  })
+
+  it('copia el horario del lunes a martes–viernes', async () => {
+    const mock = setup('horario', ['admin.branches.view', 'admin.branches.manage'], { onPut: () => json({ data: [] }) })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: /Copiar el lunes/ }))
+    await user.click(screen.getByRole('button', { name: 'Guardar horario' }))
+
+    const body = JSON.parse(String(callsTo(mock, 'PUT')[0]![1]?.body)) as { ranges: { weekday: number }[] }
+    expect(body.ranges.map((range) => range.weekday)).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('un día cerrado se abre con el interruptor y se cierra quitando sus tramos', async () => {
+    setup('horario', ['admin.branches.view', 'admin.branches.manage'])
+    const user = userEvent.setup()
+
+    const monday = await screen.findByRole('switch', { name: 'Lunes: abierto' })
+    expect(monday).toBeChecked()
+    await user.click(monday)
+    expect(monday).not.toBeChecked()
+    expect(screen.queryByLabelText('Lunes: abre')).not.toBeInTheDocument()
   })
 })

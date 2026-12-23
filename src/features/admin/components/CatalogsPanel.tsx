@@ -3,10 +3,13 @@ import { ApiError } from '../../../shared/api'
 import { usePermissions } from '../../../shared/auth'
 import { Alert, Badge, Button, FormField, Input, Select, Spinner } from '../../../shared/ui'
 import { useCatalogItems, useCatalogList, useCatalogMutations, type CatalogItem } from '../api'
+import { catalogCode } from '../codes'
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    return error.status === 409 ? 'Otra persona cambió este elemento. Se actualizó la lista; inténtalo de nuevo.' : error.message
+    if (error.status === 409) return 'Otra persona cambió este elemento. Se actualizó la lista; inténtalo de nuevo.'
+    if (error.status === 422 && 'code' in error.errors) return 'Ya existe un elemento con un nombre parecido. Usa otro nombre.'
+    return error.message
   }
   return 'No se pudo completar la operación. Inténtalo de nuevo.'
 }
@@ -75,7 +78,7 @@ export function CatalogsPanel() {
       {catalogs.isLoading && <Spinner />}
       {error && <Alert tone="error">{error}</Alert>}
       {catalog === '' && !catalogs.isLoading && (
-        <p className="font-body text-body-md text-on-surface-variant">Elige un catálogo para ver sus elementos.</p>
+        <p className="font-body text-body-md text-on-surface-variant">Elige una lista (por ejemplo, Especies) para ver y ordenar sus elementos.</p>
       )}
 
       {info && (
@@ -121,23 +124,27 @@ interface NewItemFormProps {
 }
 
 function NewItemForm({ requiresParent, parents, parentLabel, pending, onSubmit }: NewItemFormProps) {
-  const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [parentCode, setParentCode] = useState('')
-  const valid = /^[a-z0-9_]+$/.test(code) && name.trim().length >= 2 && (!requiresParent || parentCode !== '')
+  const code = catalogCode(name)
+  const valid = code !== '' && name.trim().length >= 2 && (!requiresParent || parentCode !== '')
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!valid) return
     onSubmit({ code, name: name.trim(), ...(requiresParent ? { parent_code: parentCode } : {}) })
-    setCode('')
     setName('')
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md">
-      {requiresParent && (
-        <div className="w-56">
+    <form
+      onSubmit={submit}
+      aria-label="Agregar elemento"
+      className="flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md"
+    >
+      <h3 className="font-title text-title-md text-on-surface">Agregar a la lista</h3>
+      <div className={requiresParent ? 'grid items-end gap-gutter-md sm:grid-cols-[14rem_1fr_auto]' : 'grid items-end gap-gutter-md sm:grid-cols-[1fr_auto]'}>
+        {requiresParent && (
           <FormField label={parentLabel}>
             {(controlProps) => (
               <Select
@@ -149,21 +156,14 @@ function NewItemForm({ requiresParent, parents, parentLabel, pending, onSubmit }
               />
             )}
           </FormField>
-        </div>
-      )}
-      <div className="w-48">
-        <FormField label="Código" hint="Minúsculas, números y guion bajo">
-          {(controlProps) => <Input {...controlProps} value={code} onChange={(event) => setCode(event.target.value)} />}
-        </FormField>
-      </div>
-      <div className="w-64">
+        )}
         <FormField label="Nombre">
           {(controlProps) => <Input {...controlProps} value={name} onChange={(event) => setName(event.target.value)} />}
         </FormField>
+        <Button type="submit" disabled={!valid || pending}>
+          Agregar
+        </Button>
       </div>
-      <Button type="submit" disabled={!valid || pending}>
-        Agregar
-      </Button>
     </form>
   )
 }
@@ -191,10 +191,9 @@ function ItemsTable({ items, canManage, onRename, onToggle, onRemove }: ItemsTab
         <thead className="border-b border-outline-variant font-label text-label-md text-on-surface-variant">
           <tr>
             <th scope="col" className="px-gutter-md py-gutter-sm">Nombre</th>
-            <th scope="col" className="px-gutter-md py-gutter-sm">Código</th>
             <th scope="col" className="px-gutter-md py-gutter-sm">Origen</th>
             <th scope="col" className="px-gutter-md py-gutter-sm">Estado</th>
-            {canManage && <th scope="col" className="px-gutter-md py-gutter-sm">Acciones</th>}
+            {canManage && <th scope="col" className="px-gutter-md py-gutter-sm"><span className="sr-only">Acciones</span></th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-outline-variant">
@@ -207,7 +206,6 @@ function ItemsTable({ items, canManage, onRename, onToggle, onRemove }: ItemsTab
                   item.name
                 )}
               </td>
-              <td className="px-gutter-md py-gutter-sm font-mono text-mono-md">{item.code}</td>
               <td className="px-gutter-md py-gutter-sm">
                 <Badge tone={item.is_system ? 'neutral' : 'success'}>{item.is_system ? 'Sistema' : 'Clínica'}</Badge>
               </td>
@@ -215,10 +213,12 @@ function ItemsTable({ items, canManage, onRename, onToggle, onRemove }: ItemsTab
                 <Badge tone={item.is_active ? 'success' : 'warning'}>{item.is_active ? 'Activo' : 'Inactivo'}</Badge>
               </td>
               {canManage && (
-                <td className="flex flex-wrap gap-gutter-xs px-gutter-md py-gutter-sm">
+                <td className="px-gutter-md py-gutter-xs">
+                  <div className="flex flex-wrap items-center justify-end gap-gutter-xs">
                   {editing === item.code ? (
                     <>
                       <Button
+                        size="sm"
                         disabled={draft.trim().length < 2}
                         onClick={() => {
                           onRename(item, draft.trim())
@@ -227,14 +227,15 @@ function ItemsTable({ items, canManage, onRename, onToggle, onRemove }: ItemsTab
                       >
                         Guardar
                       </Button>
-                      <Button variant="secondary" onClick={() => setEditing(null)}>
+                      <Button variant="secondary" size="sm" onClick={() => setEditing(null)}>
                         Cancelar
                       </Button>
                     </>
                   ) : (
                     <>
                       <Button
-                        variant="secondary"
+                        variant="ghost"
+                        size="sm"
                         onClick={() => {
                           setEditing(item.code)
                           setDraft(item.name)
@@ -242,16 +243,17 @@ function ItemsTable({ items, canManage, onRename, onToggle, onRemove }: ItemsTab
                       >
                         Renombrar
                       </Button>
-                      <Button variant="secondary" onClick={() => onToggle(item)}>
+                      <Button variant="ghost" size="sm" onClick={() => onToggle(item)}>
                         {item.is_active ? 'Desactivar' : 'Activar'}
                       </Button>
                       {!item.is_system && (
-                        <Button variant="danger" onClick={() => onRemove(item)}>
+                        <Button variant="danger-ghost" size="sm" onClick={() => onRemove(item)}>
                           Eliminar
                         </Button>
                       )}
                     </>
                   )}
+                  </div>
                 </td>
               )}
             </tr>

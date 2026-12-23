@@ -128,7 +128,7 @@ export function StaffPanel() {
                 <th scope="col" className="px-gutter-md py-gutter-sm">Documento</th>
                 <th scope="col" className="px-gutter-md py-gutter-sm">Credencial</th>
                 <th scope="col" className="px-gutter-md py-gutter-sm">Estado</th>
-                <th scope="col" className="px-gutter-md py-gutter-sm">Acciones</th>
+                <th scope="col" className="px-gutter-md py-gutter-sm"><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant">
@@ -141,8 +141,8 @@ export function StaffPanel() {
                     <td className="px-gutter-md py-gutter-sm font-mono text-mono-md">{member.document_number}</td>
                     <td className="px-gutter-md py-gutter-sm"><CredentialBadge member={member} /></td>
                     <td className="px-gutter-md py-gutter-sm"><Badge tone={state.tone}>{state.label}</Badge></td>
-                    <td className="px-gutter-md py-gutter-sm">
-                      <Button variant="secondary" aria-label={`Ver detalle de ${member.full_name}`} onClick={() => setMode({ kind: 'detail', id: member.id })}>
+                    <td className="px-gutter-md py-gutter-xs text-right">
+                      <Button variant="ghost" size="sm" aria-label={`Ver detalle de ${member.full_name}`} onClick={() => setMode({ kind: 'detail', id: member.id })}>
                         Detalle
                       </Button>
                     </td>

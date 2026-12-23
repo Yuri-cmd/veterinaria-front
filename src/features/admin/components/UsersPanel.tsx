@@ -82,12 +82,12 @@ export function UsersPanel() {
               {(controlProps) => <Input {...controlProps} value={note} onChange={(event) => setNote(event.target.value)} />}
             </FormField>
           </div>
-          <div className="flex gap-gutter-sm">
-            <Button type="submit" variant="danger" disabled={note.trim().length < 5 || mutations.suspend.isPending}>
-              Confirmar suspensión
-            </Button>
+          <div className="flex flex-wrap justify-end gap-gutter-sm">
             <Button variant="secondary" onClick={close}>
               Cancelar
+            </Button>
+            <Button type="submit" variant="danger" disabled={note.trim().length < 5 || mutations.suspend.isPending}>
+              Confirmar suspensión
             </Button>
           </div>
         </form>
@@ -99,36 +99,37 @@ export function UsersPanel() {
           <caption className="sr-only">Usuarios de la clínica</caption>
           <thead className="border-b border-outline-variant font-label text-label-md text-on-surface-variant">
             <tr>
-              <th scope="col" className="px-gutter-md py-gutter-sm">Nombre</th>
-              <th scope="col" className="px-gutter-md py-gutter-sm">Correo</th>
-              <th scope="col" className="px-gutter-md py-gutter-sm">Roles</th>
-              <th scope="col" className="px-gutter-md py-gutter-sm">Seguridad</th>
+              <th scope="col" className="px-gutter-md py-gutter-sm">Persona</th>
+              <th scope="col" className="px-gutter-md py-gutter-sm">Rol</th>
               <th scope="col" className="px-gutter-md py-gutter-sm">Estado</th>
-              <th scope="col" className="px-gutter-md py-gutter-sm">Acciones</th>
+              <th scope="col" className="px-gutter-md py-gutter-sm"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant">
             {rows.map((user) => (
               <tr key={user.id}>
                 <td className="px-gutter-md py-gutter-sm">
-                  {user.name} {user.is_self && <Badge>Tú</Badge>}
+                  <span className="flex items-center gap-gutter-sm">
+                    <span className="font-title text-title-md text-on-surface">{user.name}</span>
+                    {user.is_self && <Badge>Tú</Badge>}
+                    {user.mfa_enabled && <Badge tone="success">Verificación en 2 pasos</Badge>}
+                  </span>
+                  <span className="block font-body text-body-md text-on-surface-variant">{user.email}</span>
                 </td>
-                <td className="px-gutter-md py-gutter-sm">{user.email}</td>
                 <td className="px-gutter-md py-gutter-sm">{user.roles.map(roleName).join(', ')}</td>
-                <td className="px-gutter-md py-gutter-sm">
-                  <Badge tone={user.mfa_enabled ? 'success' : 'neutral'}>{user.mfa_enabled ? 'MFA activo' : 'Sin MFA'}</Badge>
-                </td>
                 <td className="px-gutter-md py-gutter-sm">
                   <Badge tone={user.status === 'active' ? 'success' : 'warning'}>{user.status === 'active' ? 'Activo' : 'Suspendido'}</Badge>
                 </td>
-                <td className="flex flex-wrap gap-gutter-xs px-gutter-md py-gutter-sm">
-                  <Button variant="secondary" aria-label={`Editar a ${user.name}`} onClick={() => edit(user)}>
+                <td className="px-gutter-md py-gutter-xs">
+                  <div className="flex items-center justify-end gap-gutter-xs">
+                  <Button variant="ghost" size="sm" aria-label={`Editar a ${user.name}`} onClick={() => edit(user)}>
                     Editar
                   </Button>
                   {!user.is_self &&
                     (user.status === 'active' ? (
                       <Button
-                        variant="danger"
+                        variant="danger-ghost"
+                        size="sm"
                         aria-label={`Suspender a ${user.name}`}
                         onClick={() => {
                           mutations.suspend.reset()
@@ -139,10 +140,11 @@ export function UsersPanel() {
                         Suspender
                       </Button>
                     ) : (
-                      <Button variant="secondary" aria-label={`Reactivar a ${user.name}`} disabled={mutations.activate.isPending} onClick={() => mutations.activate.mutate(user)}>
+                      <Button variant="ghost" size="sm" aria-label={`Reactivar a ${user.name}`} disabled={mutations.activate.isPending} onClick={() => mutations.activate.mutate(user)}>
                         Reactivar
                       </Button>
                     ))}
+                  </div>
                 </td>
               </tr>
             ))}

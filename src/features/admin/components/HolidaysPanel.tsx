@@ -35,13 +35,13 @@ export function HolidaysPanel() {
   return (
     <div className="flex flex-col gap-gutter-lg">
       <div className="flex items-center gap-gutter-sm">
-        <Button variant="secondary" aria-label="Año anterior" onClick={() => setYear((current) => Math.max(2000, current - 1))}>
+        <Button variant="secondary" size="sm" aria-label="Año anterior" onClick={() => setYear((current) => Math.max(2000, current - 1))}>
           ‹
         </Button>
         <h2 className="font-title text-title-lg text-on-surface tabular-nums" aria-live="polite">
           {year}
         </h2>
-        <Button variant="secondary" aria-label="Año siguiente" onClick={() => setYear((current) => Math.min(2100, current + 1))}>
+        <Button variant="secondary" size="sm" aria-label="Año siguiente" onClick={() => setYear((current) => Math.min(2100, current + 1))}>
           ›
         </Button>
       </div>
@@ -68,7 +68,7 @@ export function HolidaysPanel() {
                 <th scope="col" className="px-gutter-md py-gutter-sm">Fecha</th>
                 <th scope="col" className="px-gutter-md py-gutter-sm">Nombre</th>
                 <th scope="col" className="px-gutter-md py-gutter-sm">Alcance</th>
-                {canManage && <th scope="col" className="px-gutter-md py-gutter-sm">Acciones</th>}
+                {canManage && <th scope="col" className="px-gutter-md py-gutter-sm"><span className="sr-only">Acciones</span></th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant">
@@ -82,20 +82,20 @@ export function HolidaysPanel() {
                     </Badge>
                   </td>
                   {canManage && (
-                    <td className="px-gutter-md py-gutter-sm">
+                    <td className="px-gutter-md py-gutter-xs text-right">
                       {holiday.national ? (
                         <span className="text-on-surface-variant">—</span>
                       ) : pendingRemoval === holiday.id ? (
-                        <span className="flex gap-gutter-xs">
-                          <Button variant="danger" onClick={() => remove(holiday)} disabled={mutations.remove.isPending}>
-                            Confirmar
-                          </Button>
-                          <Button variant="secondary" onClick={() => setPendingRemoval(null)}>
+                        <span className="flex justify-end gap-gutter-xs">
+                          <Button variant="secondary" size="sm" onClick={() => setPendingRemoval(null)}>
                             Cancelar
+                          </Button>
+                          <Button variant="danger" size="sm" onClick={() => remove(holiday)} disabled={mutations.remove.isPending}>
+                            Confirmar
                           </Button>
                         </span>
                       ) : (
-                        <Button variant="secondary" aria-label={`Quitar ${holiday.name}`} onClick={() => setPendingRemoval(holiday.id)}>
+                        <Button variant="danger-ghost" size="sm" aria-label={`Quitar ${holiday.name}`} onClick={() => setPendingRemoval(holiday.id)}>
                           Quitar
                         </Button>
                       )}
@@ -148,20 +148,20 @@ function NewHolidayForm({ year, branches, pending, error, onSubmit }: NewHoliday
     >
       <h3 className="font-title text-title-md text-on-surface">Nuevo día no laborable</h3>
       {message && <Alert tone="error">{message}</Alert>}
-      <div className="flex flex-wrap items-start gap-gutter-md">
-        <div className="w-44">
+      <div className="grid items-start gap-gutter-md sm:grid-cols-[11rem_1fr_16rem]">
+        <div>
           <FormField label="Fecha" error={errors.date}>
             {(controlProps) => (
               <Input {...controlProps} type="date" min={`${year}-01-01`} max={`${year}-12-31`} value={date} onChange={(event) => setDate(event.target.value)} />
             )}
           </FormField>
         </div>
-        <div className="w-72">
+        <div>
           <FormField label="Nombre" error={errors.name}>
             {(controlProps) => <Input {...controlProps} value={name} onChange={(event) => setName(event.target.value)} />}
           </FormField>
         </div>
-        <div className="w-60">
+        <div>
           <FormField label="Alcance" error={errors.branch_id}>
             {(controlProps) => (
               <Select
@@ -174,7 +174,7 @@ function NewHolidayForm({ year, branches, pending, error, onSubmit }: NewHoliday
           </FormField>
         </div>
       </div>
-      <div>
+      <div className="flex justify-end">
         <Button type="submit" disabled={!valid || pending}>
           Agregar
         </Button>

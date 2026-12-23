@@ -18,8 +18,10 @@ import { HoursEditor } from './HoursEditor'
 
 type Editing = { kind: 'area'; area?: Area } | { kind: 'resource'; resource?: FacilityResource } | null
 
-/** Sedes de la clínica: áreas, recursos y horario de atención. Se edita solo con `admin.branches.manage`. */
-export function BranchesPanel() {
+export type BranchView = 'horario' | 'areas' | 'recursos'
+
+/** Una subsección de «Mi clínica» para la sede elegida. Se edita solo con `admin.branches.manage`. */
+export function BranchesPanel({ view }: { view: BranchView }) {
   const canManage = usePermissions().can('admin.branches.manage')
   const branches = useBranches()
   const types = useFacilityTypes().data
@@ -53,28 +55,25 @@ export function BranchesPanel() {
 
   return (
     <div className="flex flex-col gap-gutter-lg">
-      <div className="w-72">
-        <FormField label="Sede">
-          {(controlProps) => (
-            <Select
-              {...controlProps}
-              value={branchId}
-              onChange={choose}
-              options={(branches.data ?? []).map((entry) => ({ value: entry.id, label: entry.name }))}
-            />
-          )}
-        </FormField>
+      <div className="flex flex-wrap items-end gap-x-gutter-lg gap-y-gutter-xs">
+        <div className="w-72">
+          <FormField label="Sede">
+            {(controlProps) => (
+              <Select
+                {...controlProps}
+                value={branchId}
+                onChange={choose}
+                options={(branches.data ?? []).map((entry) => ({ value: entry.id, label: entry.name }))}
+              />
+            )}
+          </FormField>
+        </div>
+        {branch?.address && <p className="pb-gutter-sm font-body text-body-md text-on-surface-variant">{branch.address}</p>}
       </div>
 
-      {branch && (
-        <p className="font-body text-body-md text-on-surface-variant">
-          {branch.name} · <span className="font-mono text-mono-md">{branch.code}</span>
-          {branch.address ? ` · ${branch.address}` : ''}
-        </p>
-      )}
-
+      {view === 'horario' && (
       <section aria-labelledby="hours-title" className="flex flex-col gap-gutter-sm">
-        <h2 id="hours-title" className="font-title text-title-lg text-on-surface">Horario de atención</h2>
+        <SectionHeader id="hours-title" title="Horario de atención" description="Los días y horas en que la sede atiende. La agenda solo ofrece citas dentro de este horario." />
         {hours.isLoading ? (
           <Spinner />
         ) : (
@@ -89,21 +88,27 @@ export function BranchesPanel() {
           />
         )}
       </section>
+      )}
 
+      {view === 'areas' && (
       <section aria-labelledby="areas-title" className="flex flex-col gap-gutter-sm">
-        <div className="flex items-center justify-between gap-gutter-md">
-          <h2 id="areas-title" className="font-title text-title-lg text-on-surface">Áreas</h2>
-          {canManage && editing?.kind !== 'area' && (
-            <Button
-              onClick={() => {
-                areaMutations.create.reset()
-                setEditing({ kind: 'area' })
-              }}
-            >
-              Nueva área
-            </Button>
-          )}
-        </div>
+        <SectionHeader
+          id="areas-title"
+          title="Áreas"
+          description="Las zonas de la sede, como Consulta, Cirugía o Laboratorio."
+          action={
+            canManage && editing?.kind !== 'area' ? (
+              <Button
+                onClick={() => {
+                  areaMutations.create.reset()
+                  setEditing({ kind: 'area' })
+                }}
+              >
+                Nueva área
+              </Button>
+            ) : null
+          }
+        />
 
         {editing?.kind === 'area' && (
           <AreaForm
@@ -124,47 +129,57 @@ export function BranchesPanel() {
         {areas.isLoading ? (
           <Spinner />
         ) : (
-          <ul className="grid gap-gutter-sm sm:grid-cols-2 xl:grid-cols-4">
+          <ul className="grid gap-gutter-md sm:grid-cols-2 xl:grid-cols-4">
             {(areas.data ?? []).map((area) => (
-              <li key={area.id} className="flex flex-col gap-gutter-xs rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md">
-                <span className="font-title text-title-md text-on-surface">{area.name}</span>
-                <span className="font-label text-label-md text-on-surface-variant">{area.kind_label}</span>
-                <span className="flex items-center justify-between">
-                  <span className="font-mono text-mono-md text-on-surface-variant">{area.code}</span>
+              <li key={area.id} className="flex flex-col gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md">
+                <div className="flex items-start justify-between gap-gutter-sm">
+                  <span className="font-title text-title-md text-on-surface">{area.name}</span>
                   <Badge tone={area.is_active ? 'success' : 'warning'}>{area.is_active ? 'Activa' : 'Inactiva'}</Badge>
-                </span>
+                </div>
+                {area.kind_label.toLowerCase() !== area.name.toLowerCase() && (
+                  <span className="font-label text-label-md text-on-surface-variant">{area.kind_label}</span>
+                )}
                 {canManage && (
-                  <Button
-                    variant="secondary"
-                    aria-label={`Editar área ${area.name}`}
-                    onClick={() => {
-                      areaMutations.update.reset()
-                      setEditing({ kind: 'area', area })
-                    }}
-                  >
-                    Editar
-                  </Button>
+                  <div className="mt-auto flex justify-end">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Editar área ${area.name}`}
+                      onClick={() => {
+                        areaMutations.update.reset()
+                        setEditing({ kind: 'area', area })
+                      }}
+                    >
+                      Editar
+                    </Button>
+                  </div>
                 )}
               </li>
             ))}
           </ul>
         )}
       </section>
+      )}
 
+      {view === 'recursos' && (
       <section aria-labelledby="resources-title" className="flex flex-col gap-gutter-sm">
-        <div className="flex items-center justify-between gap-gutter-md">
-          <h2 id="resources-title" className="font-title text-title-lg text-on-surface">Recursos</h2>
-          {canManage && editing?.kind !== 'resource' && (
-            <Button
-              onClick={() => {
-                resourceMutations.create.reset()
-                setEditing({ kind: 'resource' })
-              }}
-            >
-              Nuevo recurso
-            </Button>
-          )}
-        </div>
+        <SectionHeader
+          id="resources-title"
+          title="Recursos"
+          description="Lo que se reserva o se ocupa: consultorios, quirófanos, camas, equipos."
+          action={
+            canManage && editing?.kind !== 'resource' ? (
+              <Button
+                onClick={() => {
+                  resourceMutations.create.reset()
+                  setEditing({ kind: 'resource' })
+                }}
+              >
+                Nuevo recurso
+              </Button>
+            ) : null
+          }
+        />
 
         {editing?.kind === 'resource' && (
           <ResourceForm
@@ -192,27 +207,26 @@ export function BranchesPanel() {
               <thead className="border-b border-outline-variant font-label text-label-md text-on-surface-variant">
                 <tr>
                   <th scope="col" className="px-gutter-md py-gutter-sm">Nombre</th>
-                  <th scope="col" className="px-gutter-md py-gutter-sm">Código</th>
                   <th scope="col" className="px-gutter-md py-gutter-sm">Tipo</th>
                   <th scope="col" className="px-gutter-md py-gutter-sm">Capacidad</th>
                   <th scope="col" className="px-gutter-md py-gutter-sm">Estado</th>
-                  {canManage && <th scope="col" className="px-gutter-md py-gutter-sm">Acciones</th>}
+                  {canManage && <th scope="col" className="px-gutter-md py-gutter-sm"><span className="sr-only">Acciones</span></th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {(resources.data ?? []).map((resource) => (
                   <tr key={resource.id}>
                     <td className="px-gutter-md py-gutter-sm">{resource.name}</td>
-                    <td className="px-gutter-md py-gutter-sm font-mono text-mono-md">{resource.code}</td>
                     <td className="px-gutter-md py-gutter-sm">{resource.type_label}</td>
                     <td className="px-gutter-md py-gutter-sm tabular-nums">{resource.capacity}</td>
                     <td className="px-gutter-md py-gutter-sm">
                       <Badge tone={resource.is_active ? 'success' : 'warning'}>{resource.is_active ? 'Activo' : 'Inactivo'}</Badge>
                     </td>
                     {canManage && (
-                      <td className="px-gutter-md py-gutter-sm">
+                      <td className="px-gutter-md py-gutter-xs text-right">
                         <Button
-                          variant="secondary"
+                          variant="ghost"
+                          size="sm"
                           aria-label={`Editar recurso ${resource.name}`}
                           onClick={() => {
                             resourceMutations.update.reset()
@@ -230,6 +244,21 @@ export function BranchesPanel() {
           </div>
         )}
       </section>
+      )}
+    </div>
+  )
+}
+
+function SectionHeader({ id, title, description, action }: { id: string; title: string; description: string; action?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-gutter-md">
+      <div className="flex flex-col gap-gutter-xs">
+        <h2 id={id} className="font-title text-title-lg text-on-surface">
+          {title}
+        </h2>
+        <p className="font-body text-body-md text-on-surface-variant">{description}</p>
+      </div>
+      {action}
     </div>
   )
 }

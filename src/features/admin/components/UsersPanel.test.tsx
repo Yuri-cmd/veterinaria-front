@@ -55,7 +55,7 @@ describe('UsersPanel', () => {
 
     expect(await screen.findByText('Medicina veterinaria')).toBeInTheDocument()
     expect(screen.getByText('Tú')).toBeInTheDocument()
-    expect(screen.getByText('MFA activo')).toBeInTheDocument()
+    expect(screen.getByText('Verificación en 2 pasos')).toBeInTheDocument()
     expect(screen.getByText('Suspendido')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Suspender a Administrador' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Suspender a Sofía Martínez' })).toBeInTheDocument()

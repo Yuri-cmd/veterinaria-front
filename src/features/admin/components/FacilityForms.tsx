@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Alert, Button, CheckboxField, FormField, Input, Select } from '../../../shared/ui'
 import type { Area, AreaInput, FacilityResource, FacilityTypes, ResourceInput } from '../api'
+import { facilityCode } from '../codes'
 import { fieldErrors, formMessage } from '../errors'
 
-const CODE_PATTERN = /^[A-Z0-9-]+$/
+const DUPLICATE = 'Ya existe uno con un nombre parecido en esta sede. Usa otro nombre.'
 
 interface FormShellProps {
   title: string
@@ -30,13 +31,13 @@ function FormShell({ title, error, pending, valid, onSubmit, onCancel, children 
     >
       <h3 className="font-title text-title-md text-on-surface">{title}</h3>
       {message && <Alert tone="error">{message}</Alert>}
-      <div className="grid gap-gutter-md sm:grid-cols-2">{children}</div>
-      <div className="flex gap-gutter-sm">
-        <Button type="submit" disabled={!valid || pending}>
-          Guardar
-        </Button>
+      <div className="grid items-start gap-gutter-md sm:grid-cols-2">{children}</div>
+      <div className="flex flex-wrap justify-end gap-gutter-sm">
         <Button variant="secondary" onClick={onCancel}>
           Cancelar
+        </Button>
+        <Button type="submit" disabled={!valid || pending}>
+          Guardar
         </Button>
       </div>
     </form>
@@ -55,11 +56,11 @@ interface AreaFormProps {
 /** Alta o edición de un área de la sede. El código se guarda en mayúsculas. */
 export function AreaForm({ area, types, pending, error, onSubmit, onCancel }: AreaFormProps) {
   const [name, setName] = useState(area?.name ?? '')
-  const [code, setCode] = useState(area?.code ?? '')
   const [kind, setKind] = useState(area?.kind ?? '')
   const [active, setActive] = useState(area?.is_active ?? true)
   const errors = fieldErrors(error)
-  const valid = name.trim().length >= 2 && CODE_PATTERN.test(code) && kind !== ''
+  const code = area?.code ?? facilityCode(name)
+  const valid = name.trim().length >= 2 && code !== '' && kind !== ''
 
   return (
     <FormShell
@@ -70,11 +71,8 @@ export function AreaForm({ area, types, pending, error, onSubmit, onCancel }: Ar
       onCancel={onCancel}
       onSubmit={() => onSubmit({ name: name.trim(), code, kind, ...(area ? { is_active: active } : {}) })}
     >
-      <FormField label="Nombre" error={errors.name}>
+      <FormField label="Nombre" error={errors.name ?? (errors.code ? DUPLICATE : undefined)}>
         {(controlProps) => <Input {...controlProps} value={name} onChange={(event) => setName(event.target.value)} />}
-      </FormField>
-      <FormField label="Código" hint="Mayúsculas, números y guion" error={errors.code}>
-        {(controlProps) => <Input {...controlProps} value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} />}
       </FormField>
       <FormField label="Tipo de área" error={errors.kind}>
         {(controlProps) => (
@@ -107,7 +105,6 @@ const NO_AREA = ''
 /** Alta o edición de un recurso (consultorio, quirófano, cama…). El área es opcional. */
 export function ResourceForm({ resource, areas, types, pending, error, onSubmit, onCancel }: ResourceFormProps) {
   const [name, setName] = useState(resource?.name ?? '')
-  const [code, setCode] = useState(resource?.code ?? '')
   const [type, setType] = useState(resource?.type ?? '')
   const [areaId, setAreaId] = useState(resource?.area_id ?? NO_AREA)
   const [capacity, setCapacity] = useState(String(resource?.capacity ?? 1))
@@ -115,8 +112,9 @@ export function ResourceForm({ resource, areas, types, pending, error, onSubmit,
   const [active, setActive] = useState(resource?.is_active ?? true)
   const errors = fieldErrors(error)
   const capacityNumber = Number(capacity)
+  const code = resource?.code ?? facilityCode(name)
   const valid =
-    name.trim().length >= 2 && CODE_PATTERN.test(code) && type !== '' && Number.isInteger(capacityNumber) && capacityNumber >= 1 && capacityNumber <= 500
+    name.trim().length >= 2 && code !== '' && type !== '' && Number.isInteger(capacityNumber) && capacityNumber >= 1 && capacityNumber <= 500
 
   return (
     <FormShell
@@ -137,11 +135,8 @@ export function ResourceForm({ resource, areas, types, pending, error, onSubmit,
         })
       }
     >
-      <FormField label="Nombre" error={errors.name}>
+      <FormField label="Nombre" error={errors.name ?? (errors.code ? DUPLICATE : undefined)}>
         {(controlProps) => <Input {...controlProps} value={name} onChange={(event) => setName(event.target.value)} />}
-      </FormField>
-      <FormField label="Código" hint="Mayúsculas, números y guion" error={errors.code}>
-        {(controlProps) => <Input {...controlProps} value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} />}
       </FormField>
       <FormField label="Tipo de recurso" error={errors.type}>
         {(controlProps) => (

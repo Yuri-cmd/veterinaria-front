@@ -51,8 +51,23 @@ describe('AdminPage', () => {
     setup(['catalogs.catalog.view', 'staff.staff.view'])
 
     expect(await screen.findByRole('tab', { name: 'Catálogos' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Personal' })).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Sedes y áreas' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Equipo' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Mi clínica' })).not.toBeInTheDocument()
+  })
+
+  it('agrupa las vistas de una sección en subpestañas y muestra una a la vez', async () => {
+    setup(['admin.branches.view'])
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('tab', { name: 'Horario' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Áreas' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Recursos' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Feriados' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Horario' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Feriados' }))
+    expect(screen.getByRole('region', { name: 'Feriados' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Horario' })).not.toBeInTheDocument()
   })
 
   it('quien solo consulta ve los elementos sin acciones de edición', async () => {
