@@ -53,6 +53,7 @@ export interface StaffCredential {
   id: string
   type: string
   number: string
+  status: 'pending' | 'verified' | 'rejected'
   expires_at: string | null
   expired: boolean
   valid: boolean
@@ -61,10 +62,13 @@ export interface StaffCredential {
 
 export interface StaffMember {
   id: string
+  lock_version: number
   full_name: string
   document_type: string
   document_number: string
   job_title: string | null
+  hired_at: string | null
+  terminated_at: string | null
   status: string
   specialties: string[]
   professional_credential_valid: boolean
@@ -250,9 +254,88 @@ export function useSetBranchHours(branchId: string) {
   })
 }
 
-export function useStaff() {
+export type StaffStatus = 'active' | 'offboarded'
+
+export function useStaff(status: StaffStatus) {
   return useQuery({
-    queryKey: [...adminKey, 'staff'],
-    queryFn: async ({ signal }) => (await apiFetch<{ data: StaffMember[] }>('/staff', { signal })).data,
+    queryKey: [...adminKey, 'staff', status],
+    queryFn: async ({ signal }) =>
+      (await apiFetch<{ data: StaffMember[] }>(`/staff${status === 'offboarded' ? '?status=offboarded' : ''}`, { signal })).data,
   })
+}
+
+export interface StaffInput {
+  full_name: string
+  document_type: string
+  document_number: string
+  job_title: string | null
+  hired_at: string | null
+  specialties: string[]
+}
+
+/** Editar y dar de baja envían la versión vista; todo cambio recarga las listas de personal. */
+export function useStaffMutations() {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'staff'] })
+
+  return {
+    create: useMutation({
+      mutationFn: (input: StaffInput) => apiFetch('/staff', { method: 'POST', body: input }),
+      onSettled: refresh,
+    }),
+    update: useMutation({
+      mutationFn: ({ member, changes }: { member: StaffMember; changes: StaffInput }) =>
+        apiFetch(`/staff/${member.id}`, { method: 'PUT', body: { ...changes, lock_version: member.lock_version } }),
+      onSettled: refresh,
+    }),
+    offboard: useMutation({
+      mutationFn: ({ member, note }: { member: StaffMember; note: string }) =>
+        apiFetch(`/staff/${member.id}/offboard`, { method: 'POST', body: { note } }),
+      onSettled: refresh,
+    }),
+    addCredential: useMutation({
+      mutationFn: ({ member, number, expiresAt }: { member: StaffMember; number: string; expiresAt: string | null }) =>
+        apiFetch(`/staff/${member.id}/credentials`, { method: 'POST', body: { number, expires_at: expiresAt } }),
+      onSettled: refresh,
+    }),
+    verifyCredential: useMutation({
+      mutationFn: ({ member, credential, decision, note }: { member: StaffMember; credential: StaffCredential; decision: 'verified' | 'rejected'; note: string }) =>
+        apiFetch(`/staff/${member.id}/credentials/${credential.id}/verify`, {
+          method: 'POST',
+          body: { decision, ...(note ? { note } : {}) },
+        }),
+      onSettled: refresh,
+    }),
+  }
+}
+
+export interface Holiday {
+  id: string | null
+  date: string
+  name: string
+  branch_id: string | null
+  national: boolean
+}
+
+export function useHolidays(year: number) {
+  return useQuery({
+    queryKey: [...adminKey, 'holidays', year],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: Holiday[] }>(`/holidays?year=${year}`, { signal })).data,
+  })
+}
+
+export function useHolidayMutations() {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'holidays'] })
+
+  return {
+    create: useMutation({
+      mutationFn: (input: { date: string; name: string; branch_id: string | null }) => apiFetch('/holidays', { method: 'POST', body: input }),
+      onSettled: refresh,
+    }),
+    remove: useMutation({
+      mutationFn: (holiday: Holiday) => apiFetch(`/holidays/${holiday.id}`, { method: 'DELETE' }),
+      onSettled: refresh,
+    }),
+  }
 }
