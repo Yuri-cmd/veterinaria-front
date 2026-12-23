@@ -644,6 +644,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organization/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["organization.plan.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organization/security": {
         parameters: {
             query?: never;
@@ -686,6 +702,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["auth.pin.remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform.organizations.index"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2937,6 +2969,52 @@ export interface operations {
             };
         };
     };
+    "organization.plan.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            plan: string;
+                            plan_label: string;
+                            limits: {
+                                branches: {
+                                    used: number;
+                                    limit: unknown;
+                                };
+                                users: {
+                                    used: number;
+                                    limit: unknown;
+                                };
+                                storage_mb: {
+                                    used: null;
+                                    limit: unknown;
+                                };
+                            };
+                            modules: {
+                                key: string;
+                                label: string;
+                                /** @enum {string} */
+                                status: "active" | "read_only" | "none";
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
     "organization.security.update": {
         parameters: {
             query?: never;
@@ -3069,6 +3147,48 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "platform.organizations.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: unknown;
+                            ruc: unknown;
+                            status: unknown;
+                            plan: string;
+                            plan_label: string;
+                            branches: {
+                                used: number;
+                                limit: unknown;
+                            };
+                            users: {
+                                used: number;
+                                limit: unknown;
+                            };
+                            modules_enabled: number;
+                        }[];
+                        meta: {
+                            modules_total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "platform.plans.index": {

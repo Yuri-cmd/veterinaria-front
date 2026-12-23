@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 // Solo lectura: recorre Administración con datos sembrados y no modifica nada, para que pueda repetirse.
-test('el administrador recorre las tres secciones de Administración', async ({ page }) => {
+test('el administrador recorre las secciones de Administración', async ({ page }) => {
   await page.goto('/login')
   await page.getByLabel('Correo').fill('dev@vms.test')
   await page.getByLabel('Contraseña', { exact: true }).fill('secreto-123')
@@ -11,7 +11,16 @@ test('el administrador recorre las tres secciones de Administración', async ({ 
   await page.getByRole('link', { name: 'Administración' }).click()
   await expect(page.getByRole('heading', { name: 'Administración' })).toBeVisible()
 
-  // Mi clínica es la sección inicial: horario, áreas, recursos y feriados, una vista a la vez.
+  // Mi clínica es la sección inicial: datos, seguridad y plan, una vista a la vez.
+  await expect(page.getByRole('region', { name: 'Datos' }).getByText('Veterinaria Demo')).toBeVisible()
+  await page.getByRole('tab', { name: 'Seguridad' }).click()
+  await expect(page.getByRole('radiogroup', { name: 'Bloquear la pantalla después de' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Plan' }).click()
+  await expect(page.getByRole('heading', { name: /^Plan / })).toBeVisible()
+  await expect(page.getByRole('progressbar', { name: /Sedes/ }).or(page.getByText('de ilimitado').first())).toBeVisible()
+
+  // Sedes: horario, áreas, recursos y feriados, una vista a la vez.
+  await page.getByRole('tab', { name: 'Sedes' }).click()
   await expect(page.getByRole('heading', { name: 'Horario de atención' })).toBeVisible()
   await expect(page.getByRole('switch', { name: 'Lunes: abierto' })).toBeVisible()
   await page.getByRole('tab', { name: 'Áreas' }).click()

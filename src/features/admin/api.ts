@@ -431,3 +431,35 @@ export function useUpdateRole() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'roles'] }),
   })
 }
+
+export type ModuleStatus = 'active' | 'read_only' | 'none'
+
+export interface UsageLimit {
+  used: number | null
+  limit: number | null
+}
+
+/** Plan de la clínica activa: lo que incluye, cuánto usa y qué módulos tiene. */
+export interface ClinicPlan {
+  plan: string
+  plan_label: string
+  limits: { branches: UsageLimit; users: UsageLimit; storage_mb: UsageLimit }
+  modules: { key: string; label: string; status: ModuleStatus }[]
+}
+
+export function useClinicPlan() {
+  return useQuery({
+    queryKey: [...adminKey, 'plan'],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: ClinicPlan }>('/organization/plan', { signal })).data,
+  })
+}
+
+/** Tiempo de inactividad antes de bloquear la pantalla (0 = nunca). La sesión se vuelve a pedir para que lo aplique ya. */
+export function useIdleLockMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (minutes: number) => apiFetch('/organization/security', { method: 'PUT', body: { idle_lock_minutes: minutes } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['session'] }),
+  })
+}

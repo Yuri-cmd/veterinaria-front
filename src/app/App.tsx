@@ -5,6 +5,7 @@ import { AdminPage } from '../features/admin'
 import { AuditPage } from '../features/audit'
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from '../features/auth'
 import { InboxPage } from '../features/inbox'
+import { PlatformPage } from '../features/platform'
 import { SecurityPage } from '../features/security'
 import { RequireAuth, RequirePermission } from '../shared/auth'
 import { ForbiddenPage } from './ForbiddenPage'
@@ -25,6 +26,7 @@ const SCREENS: Record<string, ReactNode> = {
   '/administracion': <AdminPage />,
   '/auditoria': <AuditPage />,
   '/bandeja': <InboxPage />,
+  '/plataforma': <PlatformPage />,
 }
 
 // Cada módulo exige su permiso; mientras su pantalla no exista (H02+) muestra un aviso. Las rutas reales de cada

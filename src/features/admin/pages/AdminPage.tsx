@@ -3,6 +3,7 @@ import { usePermissions } from '../../../shared/auth'
 import { Tabs } from '../../../shared/ui'
 import { BranchesPanel } from '../components/BranchesPanel'
 import { CatalogsPanel } from '../components/CatalogsPanel'
+import { ClinicDataPanel, ClinicPlanPanel, ClinicSecurityPanel } from '../components/ClinicPanels'
 import { HolidaysPanel } from '../components/HolidaysPanel'
 import { RolesPanel } from '../components/RolesPanel'
 import { StaffPanel } from '../components/StaffPanel'
@@ -25,12 +26,23 @@ interface AdminSection {
 }
 
 const BRANCHES = ['admin.branches.view'] as const
+const ORGANIZATION = ['admin.organization.view'] as const
 
-/** Tres secciones en vez de seis pestañas sueltas: cada una agrupa lo que se administra junto. */
+/** Cuatro secciones en vez de pestañas sueltas: cada una agrupa lo que se administra junto. */
 const SECTIONS: readonly AdminSection[] = [
   {
     value: 'clinica',
     label: 'Mi clínica',
+    hint: 'Los datos de tu clínica, su seguridad y el plan que tienes contratado.',
+    views: [
+      { value: 'datos', label: 'Datos', anyOf: ORGANIZATION, panel: () => <ClinicDataPanel /> },
+      { value: 'seguridad', label: 'Seguridad', anyOf: ORGANIZATION, panel: () => <ClinicSecurityPanel /> },
+      { value: 'plan', label: 'Plan', anyOf: ORGANIZATION, panel: () => <ClinicPlanPanel /> },
+    ],
+  },
+  {
+    value: 'sedes',
+    label: 'Sedes',
     hint: 'Cuándo atiende cada sede y con qué espacios cuenta.',
     views: [
       { value: 'horario', label: 'Horario', anyOf: BRANCHES, panel: () => <BranchesPanel view="horario" /> },

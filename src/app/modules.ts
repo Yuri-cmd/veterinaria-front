@@ -91,6 +91,15 @@ export const APP_MODULES: readonly AppModule[] = [
     placement: 'main',
   },
   {
+    path: '/plataforma',
+    label: 'Clínicas',
+    icon: 'admin_panel_settings',
+    anyOf: ['platform.plans.manage'],
+    milestone: 'H01',
+    description: 'Planes y módulos contratados por cada clínica.',
+    placement: 'main',
+  },
+  {
     path: '/configuracion',
     label: 'Configuración',
     icon: 'settings',
