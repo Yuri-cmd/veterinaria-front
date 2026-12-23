@@ -71,3 +71,29 @@ export function groupPermissions(permissions: readonly string[]): { module: stri
     .map(([module, items]) => ({ module, label: MODULES[module] ?? module, permissions: [...items].sort() }))
     .sort((a, b) => a.label.localeCompare(b.label, 'es'))
 }
+
+/** Nivel de acceso de un rol a un módulo, para elegirlo de un vistazo sin marcar permiso por permiso. */
+export type AccessLevel = 'none' | 'view' | 'all'
+
+const isView = (permission: string) => permission.split('.').at(-1) === 'view'
+
+/** Permisos de solo consulta de un módulo (los que terminan en `.view`). */
+export function viewPermissions(permissions: readonly string[]): string[] {
+  return permissions.filter(isView)
+}
+
+/** Nivel que describe lo marcado en el módulo, o `null` si es una combinación personalizada. */
+export function levelOf(modulePermissions: readonly string[], chosen: readonly string[]): AccessLevel | null {
+  const marked = modulePermissions.filter((permission) => chosen.includes(permission))
+  if (marked.length === 0) return 'none'
+  if (marked.length === modulePermissions.length) return 'all'
+  const views = viewPermissions(modulePermissions)
+  return views.length > 0 && marked.length === views.length && views.every((permission) => marked.includes(permission)) ? 'view' : null
+}
+
+/** Marca o desmarca los permisos de un módulo para que queden en el nivel pedido; el resto no cambia. */
+export function applyLevel(modulePermissions: readonly string[], chosen: readonly string[], level: AccessLevel): string[] {
+  const others = chosen.filter((permission) => !modulePermissions.includes(permission))
+  if (level === 'none') return others
+  return [...others, ...(level === 'all' ? modulePermissions : viewPermissions(modulePermissions))]
+}

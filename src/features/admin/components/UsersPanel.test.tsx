@@ -71,9 +71,13 @@ describe('UsersPanel', () => {
     expect(within(form).queryByLabelText(/contraseña/i)).not.toBeInTheDocument()
     await user.type(within(form).getByLabelText('Nombre'), 'Marco Vargas')
     await user.type(within(form).getByLabelText('Correo'), 'marco@clinica.test')
+    expect(within(form).getByRole('button', { name: 'Siguiente' })).toBeEnabled()
+    await user.click(within(form).getByRole('button', { name: 'Siguiente' }))
     await user.click(within(form).getByLabelText('Laboratorio'))
+    await user.click(within(form).getByRole('button', { name: 'Siguiente' }))
     await user.click(within(form).getByLabelText('Sede Central'))
-    await user.click(within(form).getByRole('button', { name: 'Guardar' }))
+    expect(within(form).getByText(/Vas a crear a/)).toHaveTextContent('Marco Vargas')
+    await user.click(within(form).getByRole('button', { name: 'Crear usuario' }))
 
     const [url, init] = callsTo(mock, 'POST')[0]!
     expect(url).toContain('/users')
@@ -88,10 +92,29 @@ describe('UsersPanel', () => {
     const form = screen.getByRole('form', { name: 'Nuevo usuario' })
     await user.type(within(form).getByLabelText('Nombre'), 'Marco Vargas')
     await user.type(within(form).getByLabelText('Correo'), 'vet@clinica.test')
+    await user.click(within(form).getByRole('button', { name: 'Siguiente' }))
     await user.click(within(form).getByLabelText('Laboratorio'))
-    await user.click(within(form).getByRole('button', { name: 'Guardar' }))
+    await user.click(within(form).getByRole('button', { name: 'Siguiente' }))
+    await user.click(within(form).getByRole('button', { name: 'Crear usuario' }))
 
+    // El correo repetido es del primer paso: el formulario vuelve a él y muestra el error bajo el campo.
     expect(await screen.findByText('Ya existe un usuario con ese correo.')).toBeInTheDocument()
+    expect(within(form).getByLabelText('Correo')).toBeInTheDocument()
+  })
+
+  it('no deja avanzar de paso mientras el actual esté incompleto', async () => {
+    setup()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Nuevo usuario' }))
+    const form = screen.getByRole('form', { name: 'Nuevo usuario' })
+    expect(within(form).getByRole('button', { name: 'Siguiente' })).toBeDisabled()
+    await user.type(within(form).getByLabelText('Nombre'), 'Ana')
+    await user.type(within(form).getByLabelText('Correo'), 'ana@clinica.test')
+    await user.click(within(form).getByRole('button', { name: 'Siguiente' }))
+    expect(within(form).getByRole('button', { name: 'Siguiente' })).toBeDisabled()
+    await user.click(within(form).getByRole('button', { name: 'Atrás' }))
+    expect(within(form).getByLabelText('Nombre')).toHaveValue('Ana')
   })
 
   it('al editarse a sí mismo solo envía el nombre y bloquea roles y sedes', async () => {

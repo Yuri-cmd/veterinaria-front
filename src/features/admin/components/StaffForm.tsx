@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Alert, Button, CheckboxField, FormField, Input, Select } from '../../../shared/ui'
+import { Alert, Button, CheckboxField, FormField, Input, Select, StepForm } from '../../../shared/ui'
 import type { CatalogItem, StaffInput, StaffMember } from '../api'
 import { fieldErrors, formMessage } from '../errors'
 
@@ -13,7 +13,7 @@ interface StaffFormProps {
   onCancel: () => void
 }
 
-/** Alta o edición de una persona del personal. La colegiatura se registra después, desde su detalle. */
+/** Alta (en dos pasos: datos de la persona → puesto) o edición (una página). La colegiatura se registra después, desde su detalle. */
 export function StaffForm({ member, documentTypes, specialties, pending, error, onSubmit, onCancel }: StaffFormProps) {
   const [fullName, setFullName] = useState(member?.full_name ?? '')
   const [documentType, setDocumentType] = useState(member?.document_type ?? '')
@@ -23,57 +23,51 @@ export function StaffForm({ member, documentTypes, specialties, pending, error, 
   const [chosen, setChosen] = useState<string[]>(member?.specialties ?? [])
   const errors = fieldErrors(error)
   const message = formMessage(error)
-  const valid = fullName.trim().length >= 3 && documentType !== '' && documentNumber.trim().length >= 1
+  const identityValid = fullName.trim().length >= 3 && documentType !== '' && documentNumber.trim().length >= 1
 
   const toggle = (code: string) => setChosen((current) => (current.includes(code) ? current.filter((entry) => entry !== code) : [...current, code]))
+  const input = (): StaffInput => ({
+    full_name: fullName.trim(),
+    document_type: documentType,
+    document_number: documentNumber.trim(),
+    job_title: jobTitle.trim() === '' ? null : jobTitle.trim(),
+    hired_at: hiredAt === '' ? null : hiredAt,
+    specialties: chosen,
+  })
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (!valid || pending) return
-    onSubmit({
-      full_name: fullName.trim(),
-      document_type: documentType,
-      document_number: documentNumber.trim(),
-      job_title: jobTitle.trim() === '' ? null : jobTitle.trim(),
-      hired_at: hiredAt === '' ? null : hiredAt,
-      specialties: chosen,
-    })
-  }
+  const identityFields = (
+    <div className="grid items-start gap-gutter-md sm:grid-cols-2">
+      <FormField label="Nombre completo" error={errors.full_name}>
+        {(controlProps) => <Input {...controlProps} value={fullName} onChange={(event) => setFullName(event.target.value)} />}
+      </FormField>
+      <div className="hidden sm:block" aria-hidden="true" />
+      <FormField label="Tipo de documento" error={errors.document_type}>
+        {(controlProps) => (
+          <Select
+            {...controlProps}
+            value={documentType}
+            onChange={setDocumentType}
+            placeholder="Elige un tipo"
+            options={documentTypes.map((item) => ({ value: item.code, label: item.name }))}
+          />
+        )}
+      </FormField>
+      <FormField label="Número de documento" error={errors.document_number}>
+        {(controlProps) => <Input {...controlProps} value={documentNumber} onChange={(event) => setDocumentNumber(event.target.value)} />}
+      </FormField>
+    </div>
+  )
 
-  return (
-    <form
-      onSubmit={submit}
-      aria-label={member ? `Editar a ${member.full_name}` : 'Nuevo personal'}
-      className="flex flex-col gap-gutter-md rounded-lg border border-primary bg-surface-container-lowest p-gutter-md"
-    >
-      <h3 className="font-title text-title-md text-on-surface">{member ? `Editar a ${member.full_name}` : 'Nuevo personal'}</h3>
-      {message && <Alert tone="error">{message}</Alert>}
-      <div className="grid gap-gutter-md sm:grid-cols-2">
-        <FormField label="Nombre completo" error={errors.full_name}>
-          {(controlProps) => <Input {...controlProps} value={fullName} onChange={(event) => setFullName(event.target.value)} />}
-        </FormField>
+  const jobFields = (
+    <>
+      <div className="grid items-start gap-gutter-md sm:grid-cols-2">
         <FormField label="Cargo" error={errors.job_title}>
           {(controlProps) => <Input {...controlProps} value={jobTitle} onChange={(event) => setJobTitle(event.target.value)} />}
-        </FormField>
-        <FormField label="Tipo de documento" error={errors.document_type}>
-          {(controlProps) => (
-            <Select
-              {...controlProps}
-              value={documentType}
-              onChange={setDocumentType}
-              placeholder="Elige un tipo"
-              options={documentTypes.map((item) => ({ value: item.code, label: item.name }))}
-            />
-          )}
-        </FormField>
-        <FormField label="Número de documento" error={errors.document_number}>
-          {(controlProps) => <Input {...controlProps} value={documentNumber} onChange={(event) => setDocumentNumber(event.target.value)} />}
         </FormField>
         <FormField label="Fecha de ingreso" error={errors.hired_at}>
           {(controlProps) => <Input {...controlProps} type="date" value={hiredAt} onChange={(event) => setHiredAt(event.target.value)} />}
         </FormField>
       </div>
-
       {specialties.length > 0 && (
         <fieldset className="flex flex-col gap-gutter-sm">
           <legend className="font-label text-label-lg text-on-surface">Especialidades</legend>
@@ -85,13 +79,46 @@ export function StaffForm({ member, documentTypes, specialties, pending, error, 
           {errors.specialties && <p className="font-label text-label-md text-error">{errors.specialties}</p>}
         </fieldset>
       )}
+    </>
+  )
 
-      <div className="flex gap-gutter-sm">
-        <Button type="submit" disabled={!valid || pending}>
-          Guardar
-        </Button>
+  if (!member) {
+    return (
+      <StepForm
+        title="Nuevo personal"
+        submitLabel="Registrar persona"
+        pending={pending}
+        message={message}
+        errors={errors}
+        onCancel={onCancel}
+        onSubmit={() => onSubmit(input())}
+        steps={[
+          { label: 'Persona', valid: identityValid, errorFields: ['full_name', 'document_type', 'document_number'], content: identityFields },
+          { label: 'Puesto', valid: true, errorFields: ['job_title', 'hired_at', 'specialties'], content: jobFields },
+        ]}
+      />
+    )
+  }
+
+  return (
+    <form
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault()
+        if (identityValid && !pending) onSubmit(input())
+      }}
+      aria-label={`Editar a ${member.full_name}`}
+      className="flex flex-col gap-gutter-lg rounded-lg border border-primary bg-surface-container-lowest p-gutter-md"
+    >
+      <h3 className="font-title text-title-md text-on-surface">{`Editar a ${member.full_name}`}</h3>
+      {message && <Alert tone="error">{message}</Alert>}
+      {identityFields}
+      {jobFields}
+      <div className="flex flex-wrap justify-end gap-gutter-sm">
         <Button variant="secondary" onClick={onCancel}>
           Cancelar
+        </Button>
+        <Button type="submit" disabled={!identityValid || pending}>
+          Guardar
         </Button>
       </div>
     </form>

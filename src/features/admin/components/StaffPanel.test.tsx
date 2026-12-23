@@ -73,8 +73,9 @@ describe('StaffPanel', () => {
     await user.click(within(form).getByRole('combobox', { name: /tipo de documento/i }))
     await user.click(await screen.findByRole('option', { name: 'DNI' }))
     await user.type(within(form).getByLabelText('Número de documento'), '71234567')
+    await user.click(within(form).getByRole('button', { name: 'Siguiente' }))
     await user.click(await within(form).findByLabelText('Dermatología'))
-    await user.click(within(form).getByRole('button', { name: 'Guardar' }))
+    await user.click(within(form).getByRole('button', { name: 'Registrar persona' }))
 
     expect(bodyOf(callsTo(mock, 'POST')[0] as [string, RequestInit])).toEqual({
       full_name: 'Marco Vargas', document_type: 'dni', document_number: '71234567', job_title: null, hired_at: null, specialties: ['dermatology'],
