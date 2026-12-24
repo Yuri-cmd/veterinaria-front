@@ -95,4 +95,15 @@ describe('PlatformPage', () => {
     const put = fetchMock.mock.calls.find(([url, init]) => String(url).endsWith('/features') && init?.method === 'PUT')
     expect(JSON.parse(String(put?.[1]?.body))).toEqual({ feature: 'laboratory', enabled: false })
   })
+
+  it('Nueva clínica abre el alta en pasos y Cancelar vuelve a la lista', async () => {
+    setup()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva clínica' }))
+    expect(screen.getByLabelText('Razón social')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Clínicas' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(await screen.findByRole('table', { name: 'Clínicas' })).toBeInTheDocument()
+  })
 })

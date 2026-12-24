@@ -81,6 +81,39 @@ export function platformMessage(error: unknown): string | null {
   return error instanceof ApiError ? error.message : 'No se pudo guardar. Inténtalo de nuevo.'
 }
 
+/** Errores de validación (422) por campo; vacío para cualquier otro error. */
+export function platformFieldErrors(error: unknown): Record<string, string> {
+  if (!(error instanceof ApiError) || error.status !== 422) return {}
+  return Object.fromEntries(Object.entries(error.errors).map(([field, messages]) => [field, messages[0] ?? '']))
+}
+
+export interface NewClinicInput {
+  legal_name: string
+  trade_name: string | null
+  ruc: string
+  branch_name: string
+  admin_name: string
+  admin_email: string
+  plan: string
+}
+
+export interface CreatedClinic {
+  id: string
+  name: string
+  ruc: string
+  admin_email: string
+}
+
+/** Da de alta una clínica con su primera sede y su administrador, que recibe un enlace para crear su contraseña. */
+export function useCreateClinic() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: NewClinicInput) => (await apiFetch<{ data: CreatedClinic }>('/platform/organizations', { method: 'POST', body: input })).data,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: platformKey }),
+  })
+}
+
 export interface OpenSupportAccessInput {
   organization_id: string
   reason: string

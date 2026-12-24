@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Alert, Badge, Spinner, Button } from '../../../shared/ui'
-import { usePlatformClinics, type PlatformClinic, type UsageLimit } from '../api'
+import { usePlatformClinics, type CreatedClinic, type PlatformClinic, type UsageLimit } from '../api'
 import { ClinicPlanEditor } from '../components/ClinicPlanEditor'
+import { ClinicCreated, NewClinicForm } from '../components/NewClinicForm'
 
 function usage(value: UsageLimit): string {
   return `${value.used ?? 0} de ${value.limit ?? 'ilimitado'}`
@@ -11,21 +12,37 @@ function usage(value: UsageLimit): string {
 export function PlatformPage() {
   const clinics = usePlatformClinics()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [created, setCreated] = useState<CreatedClinic | null>(null)
   const selected: PlatformClinic | undefined = clinics.data?.data.find((clinic) => clinic.id === selectedId)
 
   return (
     <section className="flex flex-col gap-gutter-lg">
-      <header className="flex flex-col gap-gutter-xs">
-        <h1 className="font-headline text-headline-lg text-on-surface">Clínicas</h1>
-        <p className="font-body text-body-md text-on-surface-variant">Planes y módulos contratados por cada clínica.</p>
+      <header className="flex flex-wrap items-end justify-between gap-gutter-md">
+        <span className="flex flex-col gap-gutter-xs">
+          <h1 className="font-headline text-headline-lg text-on-surface">Clínicas</h1>
+          <p className="font-body text-body-md text-on-surface-variant">Planes y módulos contratados por cada clínica.</p>
+        </span>
+        {!creating && !created && !selected && <Button onClick={() => setCreating(true)}>Nueva clínica</Button>}
       </header>
+
+      {creating && (
+        <NewClinicForm
+          onCancel={() => setCreating(false)}
+          onCreated={(clinic) => {
+            setCreating(false)
+            setCreated(clinic)
+          }}
+        />
+      )}
+      {created && <ClinicCreated clinic={created} onDone={() => setCreated(null)} />}
 
       {clinics.isPending && <Spinner label="Cargando clínicas" />}
       {clinics.isError && <Alert tone="error">No se pudieron cargar las clínicas. Inténtalo de nuevo.</Alert>}
 
       {clinics.data && selected && <ClinicPlanEditor clinic={selected} onBack={() => setSelectedId(null)} />}
 
-      {clinics.data && !selected && (
+      {clinics.data && !selected && !creating && !created && (
         <div className="overflow-x-auto rounded-lg border border-outline-variant bg-surface-container-lowest">
           <table aria-label="Clínicas" className="w-full text-left">
             <thead>

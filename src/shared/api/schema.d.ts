@@ -736,7 +736,11 @@ export interface paths {
         };
         get: operations["platform.organizations.index"];
         put?: never;
-        post?: never;
+        /**
+         * Alta de una clínica desde la plataforma: organización, primera sede, administrador y roles base.
+         *     El administrador no recibe contraseña: le llega un enlace para crear la suya
+         */
+        post: operations["platform.organizations.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1322,6 +1326,18 @@ export interface components {
         /** OffboardStaffRequest */
         OffboardStaffRequest: {
             note: string;
+        };
+        /** OnboardOrganizationRequest */
+        OnboardOrganizationRequest: {
+            legal_name: string;
+            trade_name?: string | null;
+            ruc: string;
+            branch_name: string;
+            admin_name: string;
+            /** Format: email */
+            admin_email: string;
+            /** @enum {string} */
+            plan: "essential" | "professional" | "complete";
         };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
@@ -3324,6 +3340,39 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "platform.organizations.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardOrganizationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: unknown;
+                            ruc: string;
+                            admin_email: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "platform.plans.index": {
