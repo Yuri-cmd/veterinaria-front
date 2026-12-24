@@ -818,7 +818,8 @@ export interface paths {
         /** Roles de la clínica con sus permisos y cuántas personas los tienen, más el catálogo de permisos asignables */
         get: operations["roles.index"];
         put?: never;
-        post?: never;
+        /** Crea un perfil propio de la clínica, vacío o copiando los permisos de otro */
+        post: operations["roles.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -833,9 +834,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** Cambia los permisos de un perfil y, si es propio de la clínica, también su nombre */
         put: operations["roles.update"];
         post?: never;
-        delete?: never;
+        /** Borra un perfil propio. Solo si nadie lo tiene: quitarlo en silencio dejaría a esas personas sin accesos */
+        delete: operations["roles.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1433,6 +1436,11 @@ export interface components {
             name: string;
             branch_id?: string | null;
         };
+        /** StoreRoleRequest */
+        StoreRoleRequest: {
+            name: string;
+            copy_from?: string | null;
+        };
         /** StoreStaffRequest */
         StoreStaffRequest: {
             full_name: string;
@@ -1507,7 +1515,9 @@ export interface components {
         };
         /** UpdateRoleRequest */
         UpdateRoleRequest: {
-            permissions: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "catalogs.catalog.view")[];
+            /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
+            name?: string;
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -3531,6 +3541,7 @@ export interface operations {
                             permissions: unknown[];
                             users_count: number;
                             locked: boolean;
+                            custom: boolean;
                         }[];
                         meta: {
                             permissions: unknown[];
@@ -3542,6 +3553,41 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
         };
     };
+    "roles.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreRoleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            name: string;
+                            permissions: unknown[];
+                            /** @constant */
+                            users_count: 0;
+                            locked: boolean;
+                            custom: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "roles.update": {
         parameters: {
             query?: never;
@@ -3551,7 +3597,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateRoleRequest"];
             };
@@ -3568,6 +3614,7 @@ export interface operations {
                             permissions: unknown[];
                             users_count: number;
                             locked: boolean;
+                            custom: boolean;
                         };
                     };
                 };
@@ -3575,6 +3622,28 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "roles.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "auth.sessions.index": {

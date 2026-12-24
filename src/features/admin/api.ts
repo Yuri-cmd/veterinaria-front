@@ -410,6 +410,8 @@ export interface RoleInfo {
   permissions: string[]
   users_count: number
   locked: boolean
+  /** Perfil creado por la clínica (los base los crea el sistema y no se renombran ni se borran). */
+  custom: boolean
 }
 
 export function useUsers() {
@@ -475,8 +477,31 @@ export function useUpdateRole() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ role, permissions }: { role: string; permissions: string[] }) =>
-      apiFetch(`/roles/${role}`, { method: 'PUT', body: { permissions } }),
+    mutationFn: ({ role, permissions, name }: { role: string; permissions?: string[]; name?: string }) =>
+      apiFetch<{ data: RoleInfo }>(`/roles/${encodeURIComponent(role)}`, {
+        method: 'PUT',
+        body: { ...(permissions ? { permissions } : {}), ...(name ? { name } : {}) },
+      }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'roles'] }),
+  })
+}
+
+/** Crea un perfil propio de la clínica, vacío o partiendo de otro. */
+export function useCreateRole() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: { name: string; copy_from?: string }) => apiFetch<{ data: RoleInfo }>('/roles', { method: 'POST', body: input }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'roles'] }),
+  })
+}
+
+/** Elimina un perfil propio; el servidor lo rechaza si alguien todavía lo tiene. */
+export function useDeleteRole() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (role: string) => apiFetch(`/roles/${encodeURIComponent(role)}`, { method: 'DELETE' }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'roles'] }),
   })
 }
