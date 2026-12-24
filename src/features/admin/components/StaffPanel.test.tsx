@@ -14,7 +14,9 @@ const MEMBER = {
   id: 'S1', lock_version: 2, full_name: 'Sofía Martínez', document_type: 'dni', document_number: '40123456', job_title: 'Veterinaria',
   hired_at: '2024-03-01', terminated_at: null, status: 'active', specialties: ['surgery'], professional_credential_valid: false,
   credentials: [{ id: 'C1', type: 'cmvp', number: 'CMVP-1234', status: 'pending', expires_at: '2027-12-31', expired: false, valid: false, verified_at: null }],
+  user: { id: 'U1', name: 'Sofía Martínez', email: 'sofia@clinica.test', status: 'active' },
 }
+const LINKABLE = [{ id: 'U2', name: 'Rosa Quispe', email: 'rosa@clinica.test' }]
 const item = (code: string, name: string) => ({ code, name, parent_code: null, is_active: true, is_system: true, sort_order: 1, lock_version: 0 })
 
 interface Overrides {
@@ -28,6 +30,7 @@ function setup(permissions: string[], overrides: Overrides = {}) {
     if (method === 'POST') return overrides.onPost?.(url) ?? json({ data: MEMBER }, 201)
     if (url.includes('/catalogs/document_type')) return json({ data: [item('dni', 'DNI'), item('ce', 'Carné de extranjería')] })
     if (url.includes('/catalogs/specialty')) return json({ data: [item('surgery', 'Cirugía'), item('dermatology', 'Dermatología')] })
+    if (url.endsWith('/staff/linkable-users')) return json({ data: LINKABLE })
     if (url.includes('/staff')) return json({ data: url.includes('offboarded') ? [] : [MEMBER] })
     return json({}, 404)
   })
@@ -80,6 +83,56 @@ describe('StaffPanel', () => {
     expect(bodyOf(callsTo(mock, 'POST')[0] as [string, RequestInit])).toEqual({
       full_name: 'Marco Vargas', document_type: 'dni', document_number: '71234567', job_title: null, hired_at: null, specialties: ['dermatology'],
     })
+  })
+
+  it('muestra con qué cuenta entra cada persona, o que no tiene acceso', async () => {
+    setup(['staff.staff.view'])
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('sofia@clinica.test')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ver detalle de Sofía Martínez' }))
+    expect(within(screen.getByRole('region', { name: 'Detalle de Sofía Martínez' })).getByText('Entra al sistema como sofia@clinica.test')).toBeInTheDocument()
+  })
+
+  it('al dar de alta se puede vincular una cuenta de acceso sin ficha', async () => {
+    const mock = setup(['staff.staff.view', 'staff.staff.manage'])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Nuevo personal' }))
+    const form = screen.getByRole('form', { name: 'Nuevo personal' })
+    await user.type(within(form).getByLabelText('Nombre completo'), 'Rosa Quispe')
+    await user.click(within(form).getByRole('combobox', { name: /tipo de documento/i }))
+    await user.click(await screen.findByRole('option', { name: 'DNI' }))
+    await user.type(within(form).getByLabelText('Número de documento'), '71234568')
+    await user.click(within(form).getByRole('button', { name: 'Siguiente' }))
+    await user.click(await within(form).findByRole('combobox', { name: 'Acceso al sistema' }))
+    await user.click(await screen.findByRole('option', { name: 'Rosa Quispe (rosa@clinica.test)' }))
+    await user.click(within(form).getByRole('button', { name: 'Registrar persona' }))
+
+    expect(bodyOf(callsTo(mock, 'POST')[0] as [string, RequestInit])).toMatchObject({ full_name: 'Rosa Quispe', user_id: 'U2' })
+  })
+
+  it('al editar se puede desvincular la cuenta', async () => {
+    const mock = setup(['staff.staff.view', 'staff.staff.manage'])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Ver detalle de Sofía Martínez' }))
+    await user.click(screen.getByRole('button', { name: 'Editar' }))
+    const form = screen.getByRole('form', { name: 'Editar a Sofía Martínez' })
+    expect(within(form).getByRole('combobox', { name: 'Acceso al sistema' })).toHaveTextContent('Sofía Martínez (sofia@clinica.test)')
+    await user.click(within(form).getByRole('combobox', { name: 'Acceso al sistema' }))
+    await user.click(await screen.findByRole('option', { name: 'Sin acceso al sistema' }))
+    await user.click(within(form).getByRole('button', { name: 'Guardar' }))
+
+    const put = callsTo(mock, 'PUT')[0] as [string, RequestInit]
+    expect(bodyOf(put)).toMatchObject({ user_id: null, lock_version: 2 })
+  })
+
+  it('quien no administra el personal no consulta las cuentas vinculables', async () => {
+    const mock = setup(['staff.staff.view'])
+
+    await screen.findByText('Sofía Martínez')
+    expect(mock.mock.calls.some(([url]) => String(url).endsWith('/staff/linkable-users'))).toBe(false)
   })
 
   it('verifica una colegiatura y exige motivo para rechazarla', async () => {

@@ -938,6 +938,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/linkable-users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usuarios de acceso que aún no están vinculados a ninguna ficha: lo que se ofrece al vincular. Solo nombre y correo */
+        get: operations["staff.linkable-users"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/{staff}": {
         parameters: {
             query?: never;
@@ -1382,6 +1399,12 @@ export interface components {
             document_number: string;
             job_title: string | null;
             user_id: string | null;
+            user: {
+                id: string;
+                name: string;
+                email: string;
+                status: string;
+            } | null;
             status: string;
             hired_at: string | null;
             terminated_at: string | null;
@@ -3767,6 +3790,29 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "staff.linkable-users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["User"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "staff.show": {

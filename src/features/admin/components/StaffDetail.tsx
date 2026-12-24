@@ -35,6 +35,9 @@ export function StaffDetail({ member, specialties, onEdit, onClose }: StaffDetai
             {member.job_title ?? 'Sin cargo'}
             {specialtyNames.length > 0 ? ` · ${specialtyNames.join(', ')}` : ''}
           </p>
+          <p className="font-body text-body-md text-on-surface-variant">
+            {member.user ? `Entra al sistema como ${member.user.email}` : 'Sin acceso al sistema'}
+          </p>
           {member.terminated_at && <Badge tone="neutral">Dado de baja</Badge>}
         </div>
         <div className="flex gap-gutter-sm">

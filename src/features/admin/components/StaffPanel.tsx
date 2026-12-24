@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { usePermissions } from '../../../shared/auth'
 import { Badge, Button, Spinner } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
-import { useCatalogItems, useStaff, useStaffMutations, type StaffMember, type StaffStatus } from '../api'
+import { useCatalogItems, useLinkableUsers, useStaff, useStaffMutations, type StaffMember, type StaffStatus } from '../api'
 import { StaffDetail } from './StaffDetail'
 import { StaffForm } from './StaffForm'
 
@@ -37,6 +37,7 @@ export function StaffPanel() {
   const documentTypes = useCatalogItems('document_type', '', false).data ?? []
   const specialties = useCatalogItems('specialty', '', false).data ?? []
   const mutations = useStaffMutations()
+  const linkableUsers = useLinkableUsers(canManage).data ?? []
 
   const rows = staff.data ?? []
   const selected = mode.kind === 'edit' || mode.kind === 'detail' ? rows.find((member) => member.id === mode.id) : undefined
@@ -80,6 +81,7 @@ export function StaffPanel() {
         <StaffForm
           documentTypes={documentTypes}
           specialties={specialties}
+          linkableUsers={linkableUsers}
           pending={mutations.create.isPending}
           error={mutations.create.error}
           onCancel={close}
@@ -92,6 +94,7 @@ export function StaffPanel() {
           member={selected}
           documentTypes={documentTypes}
           specialties={specialties}
+          linkableUsers={linkableUsers}
           pending={mutations.update.isPending}
           error={mutations.update.error}
           onCancel={() => setMode({ kind: 'detail', id: selected.id })}
@@ -136,7 +139,12 @@ export function StaffPanel() {
                 const state = STATUS[member.status] ?? { label: member.status, tone: 'neutral' as const }
                 return (
                   <tr key={member.id}>
-                    <td className="px-gutter-md py-gutter-sm">{member.full_name}</td>
+                    <td className="px-gutter-md py-gutter-sm">
+                      <div className="flex flex-col">
+                        <span>{member.full_name}</span>
+                        {member.user && <span className="font-label text-label-md text-on-surface-variant">{member.user.email}</span>}
+                      </div>
+                    </td>
                     <td className="px-gutter-md py-gutter-sm">{member.job_title ?? '—'}</td>
                     <td className="px-gutter-md py-gutter-sm font-mono text-mono-md">{member.document_number}</td>
                     <td className="px-gutter-md py-gutter-sm"><CredentialBadge member={member} /></td>

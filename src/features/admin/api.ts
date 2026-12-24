@@ -81,6 +81,8 @@ export interface StaffMember {
   specialties: string[]
   professional_credential_valid: boolean
   credentials: StaffCredential[]
+  /** Usuario de acceso vinculado a la ficha, si lo tiene. */
+  user: { id: string; name: string; email: string; status: string } | null
 }
 
 const adminKey = ['admin'] as const
@@ -301,6 +303,23 @@ export interface StaffInput {
   job_title: string | null
   hired_at: string | null
   specialties: string[]
+  /** `null` desvincula; sin la clave, la ficha conserva su vínculo. */
+  user_id?: string | null
+}
+
+export interface LinkableUser {
+  id: string
+  name: string
+  email: string
+}
+
+/** Usuarios de acceso activos que aún no tienen ficha de personal. */
+export function useLinkableUsers(enabled: boolean) {
+  return useQuery({
+    queryKey: [...adminKey, 'staff', 'linkable-users'],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: LinkableUser[] }>('/staff/linkable-users', { signal })).data,
+    enabled,
+  })
 }
 
 /** Editar y dar de baja envían la versión vista; todo cambio recarga las listas de personal. */
