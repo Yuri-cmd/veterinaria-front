@@ -43,6 +43,14 @@ test('recepción registra un paciente con su titular nuevo en el mismo flujo, an
   await expect(detail.getByText(/PAC-\d+/)).toBeVisible()
   await expect(detail.getByText(/aprox\./)).toBeVisible()
 
+  // El buscador global de la barra superior lo encuentra por nombre y abre su ficha.
+  await detail.getByRole('button', { name: 'Cerrar detalle' }).click()
+  await expect(detail).toBeHidden()
+  await page.getByRole('combobox', { name: 'Buscar paciente o cliente' }).fill(pet)
+  await page.getByRole('option', { name: new RegExp(`${pet}.*PAC-`) }).click()
+  await expect(page).toHaveURL(/\/pacientes\?ficha=/)
+  await expect(detail).toBeVisible()
+
   await detail.getByLabel('Peso (kg)').fill('12.5')
   await detail.getByRole('button', { name: 'Agregar peso' }).click()
   await expect(detail.getByText(/12[.,]5 kg/)).toBeVisible()

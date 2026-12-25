@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearActiveBranch } from '../../../shared/branch/activeBranch'
 import { makeSession } from '../../../test/session'
@@ -28,7 +29,7 @@ interface Overrides {
   duplicates?: unknown[]
 }
 
-function setup(permissions: string[], overrides: Overrides = {}) {
+function setup(permissions: string[], overrides: Overrides = {}, route = '/') {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (url.includes('/auth/me')) return json({ data: makeSession({ permissions }) })
@@ -44,7 +45,9 @@ function setup(permissions: string[], overrides: Overrides = {}) {
   vi.stubGlobal('fetch', fetchMock)
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <ClientsPage />
+      <MemoryRouter initialEntries={[route]}>
+        <ClientsPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
   return fetchMock
@@ -180,5 +183,11 @@ describe('ClientsPage', () => {
     expect(screen.getByRole('dialog', { name: 'Nuevo cliente' })).toBeInTheDocument()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('abre la ficha directamente cuando llega desde el buscador global (?ficha=ID)', async () => {
+    setup(['clients.client.view'], {}, '/clientes?ficha=C1')
+
+    expect(await screen.findByRole('dialog', { name: 'Ficha de José Pérez' })).toBeInTheDocument()
   })
 })

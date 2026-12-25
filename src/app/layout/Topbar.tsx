@@ -1,4 +1,5 @@
 import { InboxBell } from '../../features/inbox'
+import { GlobalSearch } from '../../features/search'
 import { usePermissions } from '../../shared/auth'
 import { Avatar, Icon } from '../../shared/ui'
 import { roleLabel } from './roleLabels'
@@ -10,8 +11,8 @@ interface TopbarProps {
 }
 
 /**
- * Organismo: barra superior. La campana lleva a la bandeja de trabajo. La búsqueda global llega con H02: hasta
- * entonces se muestra desactivada para no simular una función que no existe.
+ * Organismo: barra superior. El buscador global encuentra clientes y pacientes y lleva a su ficha; la campana abre el
+ * resumen de la bandeja de trabajo.
  */
 export function Topbar({ onOpenMenu, menuOpen, onLock }: TopbarProps) {
   const { user, can } = usePermissions()
@@ -30,16 +31,7 @@ export function Topbar({ onOpenMenu, menuOpen, onLock }: TopbarProps) {
           <Icon name="menu" className="text-[22px]" />
         </button>
 
-        <div className="relative flex w-full max-w-md items-center">
-          <Icon name="search" className="pointer-events-none absolute left-3 text-[20px] text-on-surface-variant" />
-          <input
-            type="search"
-            disabled
-            aria-label="Buscar paciente, tutor o historia clínica (disponible desde H02)"
-            placeholder="Buscar paciente, tutor o historia..."
-            className="min-h-[40px] w-full rounded-base border border-outline-variant bg-surface-container-low py-gutter-xs pl-10 pr-gutter-md font-body text-body-md text-on-surface placeholder:text-on-surface-variant disabled:cursor-not-allowed disabled:opacity-70"
-          />
-        </div>
+        <GlobalSearch />
       </div>
 
       <div className="flex shrink-0 items-center gap-gutter-sm sm:gap-gutter-md">

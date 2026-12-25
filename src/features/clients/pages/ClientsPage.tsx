@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
 import { useCatalog, useUbigeoDepartments } from '../../../shared/catalogs'
 import { Badge, Button, IconInput, Modal, Spinner } from '../../../shared/ui'
@@ -23,7 +24,15 @@ export function ClientsPage() {
   const [debounced, setDebounced] = useState('')
   const [status, setStatus] = useState<ClientStatus | 'all'>('active')
   const [page, setPage] = useState(1)
-  const [mode, setMode] = useState<Mode>({ kind: 'none' })
+  // Si se llega desde el buscador global (?ficha=ID), la ficha se abre directamente.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const linked = searchParams.get('ficha')
+  const [mode, setMode] = useState<Mode>(linked ? { kind: 'detail', id: linked } : { kind: 'none' })
+  const [seenLink, setSeenLink] = useState(linked)
+  if (linked !== seenLink) {
+    setSeenLink(linked)
+    if (linked) setMode({ kind: 'detail', id: linked })
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -39,7 +48,10 @@ export function ClientsPage() {
   const documentTypes = useCatalog('document_type').data ?? []
   const departments = useUbigeoDepartments().data ?? []
   const mutations = useClientMutations()
-  const close = () => setMode({ kind: 'none' })
+  const close = () => {
+    setMode({ kind: 'none' })
+    if (searchParams.has('ficha')) setSearchParams({}, { replace: true })
+  }
   const rows = list.data?.data ?? []
 
   return (
