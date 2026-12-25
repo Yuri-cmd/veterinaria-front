@@ -101,7 +101,7 @@ describe('marco de la aplicación', () => {
 
     await screen.findByRole('heading', { name: 'Panel clínico' })
 
-    expect(menuLabels()).toEqual(['Inicio', 'Agenda y citas', 'Pacientes'])
+    expect(menuLabels()).toEqual(['Inicio', 'Agenda y citas', 'Clientes', 'Pacientes'])
     expect(screen.queryByRole('link', { name: 'Laboratorio' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Auditoría' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Configuración' })).not.toBeInTheDocument()
@@ -113,7 +113,7 @@ describe('marco de la aplicación', () => {
 
     await screen.findByRole('heading', { name: 'Panel clínico' })
 
-    expect(menuLabels()).toEqual(['Inicio', 'Agenda y citas', 'Pacientes', 'Historias clínicas', 'Laboratorio', 'Farmacia'])
+    expect(menuLabels()).toEqual(['Inicio', 'Agenda y citas', 'Clientes', 'Pacientes', 'Historias clínicas', 'Laboratorio', 'Farmacia'])
   })
 
   it('auditoría ve su bitácora y administración, pero no la agenda', async () => {

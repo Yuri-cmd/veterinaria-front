@@ -240,6 +240,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista y búsqueda unificada (`q`): activos por defecto; `status=inactive|all` para los demás */
+        get: operations["clients.index"];
+        put?: never;
+        post: operations["clients.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/duplicate-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Antes de crear: ¿hay alguien que podría ser el mismo cliente? Devuelve hasta 5 coincidencias con su motivo */
+        post: operations["clients.duplicates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clients.show"];
+        put: operations["clients.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/{staff}/credentials": {
         parameters: {
             query?: never;
@@ -1283,6 +1333,50 @@ export interface components {
             sort_order: number;
             lock_version: number;
         };
+        /** ClientResource */
+        ClientResource: {
+            id: string;
+            kind: string;
+            full_name: string;
+            trade_name: string | null;
+            document_type: string;
+            document_number: string;
+            status: string;
+            preferred_channel: string | null;
+            preferred_schedule: string | null;
+            operational_opt_in: boolean;
+            marketing_opt_in: boolean;
+            marketing_opt_in_at: string | null;
+            contacts: {
+                id: string;
+                type: string;
+                value: string;
+                normalized_value: string;
+                label: string | null;
+                is_primary: boolean;
+            }[];
+            addresses: {
+                id: string;
+                label: string | null;
+                line: string;
+                ubigeo_code: string | null;
+                reference: string | null;
+                is_primary: boolean;
+            }[];
+            lock_version: number;
+        };
+        /** ClientSummaryResource */
+        ClientSummaryResource: {
+            id: string;
+            kind: string;
+            full_name: string;
+            trade_name: string | null;
+            document_type: string;
+            document_number: string;
+            status: string;
+            primary_phone: string | null;
+            primary_email: string | null;
+        };
         /** ConfirmPasswordRequest */
         ConfirmPasswordRequest: {
             password: string;
@@ -1297,6 +1391,18 @@ export interface components {
             expired: boolean;
             valid: boolean;
             verified_at: string | null;
+        };
+        /** DuplicateCheckRequest */
+        DuplicateCheckRequest: {
+            full_name: string;
+            document_type?: string | null;
+            document_number?: string | null;
+            contacts?: {
+                /** @enum {string} */
+                type: "phone" | "whatsapp" | "email";
+                value: string;
+            }[];
+            ignore_id?: string | null;
         };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
@@ -1439,6 +1545,36 @@ export interface components {
             parent_code?: string | null;
             sort_order?: number;
         };
+        /** StoreClientRequest */
+        StoreClientRequest: {
+            /** @enum {string} */
+            kind: "person" | "company";
+            full_name: string;
+            trade_name?: string | null;
+            document_type: string;
+            document_number: string;
+            /** @description La persona que registra confirma que, pese a las coincidencias, es un cliente distinto. */
+            acknowledge_duplicates?: boolean;
+            /** @enum {string|null} */
+            preferred_channel?: "phone" | "whatsapp" | "email" | "sms" | null;
+            preferred_schedule?: string | null;
+            operational_opt_in?: boolean;
+            marketing_opt_in?: boolean;
+            contacts?: {
+                /** @enum {string} */
+                type: "phone" | "whatsapp" | "email";
+                value: string;
+                label?: string | null;
+                is_primary?: boolean;
+            }[];
+            addresses?: {
+                label?: string | null;
+                line: string;
+                ubigeo_code?: string | null;
+                reference?: string | null;
+                is_primary?: boolean;
+            }[];
+        };
         /** StoreCredentialRequest */
         StoreCredentialRequest: {
             number: string;
@@ -1524,6 +1660,37 @@ export interface components {
             lock_version?: number | null;
             name?: string;
             sort_order?: number;
+        };
+        /** UpdateClientRequest */
+        UpdateClientRequest: {
+            lock_version: number;
+            /** @enum {string} */
+            kind?: "person" | "company";
+            full_name?: string;
+            trade_name?: string | null;
+            document_type?: string;
+            document_number?: string;
+            /** @enum {string} */
+            status?: "active" | "inactive";
+            /** @enum {string|null} */
+            preferred_channel?: "phone" | "whatsapp" | "email" | "sms" | null;
+            preferred_schedule?: string | null;
+            operational_opt_in?: boolean;
+            marketing_opt_in?: boolean;
+            contacts?: {
+                /** @enum {string} */
+                type: "phone" | "whatsapp" | "email";
+                value: string;
+                label?: string | null;
+                is_primary?: boolean;
+            }[];
+            addresses?: {
+                label?: string | null;
+                line: string;
+                ubigeo_code?: string | null;
+                reference?: string | null;
+                is_primary?: boolean;
+            }[];
         };
         /** UpdateOrganizationSecurityRequest */
         UpdateOrganizationSecurityRequest: {
@@ -2235,6 +2402,170 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["CatalogItemResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clients.index": {
+        parameters: {
+            query?: {
+                per_page?: number;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `ClientSummaryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClientSummaryResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "clients.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreClientRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClientResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClientResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clients.duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateCheckRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            full_name: string;
+                            document_type: string;
+                            document_number: string;
+                            status: string;
+                            reasons: unknown[];
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clients.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ClientResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClientResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "clients.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateClientRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClientResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClientResource"];
                     };
                 };
             };

@@ -4,6 +4,7 @@ import { RouterProvider, createBrowserRouter } from 'react-router'
 import { AdminPage } from '../features/admin'
 import { AuditPage } from '../features/audit'
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from '../features/auth'
+import { ClientsPage } from '../features/clients'
 import { InboxPage } from '../features/inbox'
 import { PlatformPage } from '../features/platform'
 import { SecurityPage } from '../features/security'
@@ -26,6 +27,7 @@ const SCREENS: Record<string, ReactNode> = {
   '/administracion': <AdminPage />,
   '/auditoria': <AuditPage />,
   '/bandeja': <InboxPage />,
+  '/clientes': <ClientsPage />,
   '/plataforma': <PlatformPage />,
 }
 

@@ -37,6 +37,15 @@ export const APP_MODULES: readonly AppModule[] = [
     placement: 'main',
   },
   {
+    path: '/clientes',
+    label: 'Clientes',
+    icon: 'person_add',
+    anyOf: ['clients.client.view'],
+    milestone: 'H02',
+    description: 'Tutores y empresas: búsqueda, contacto, preferencias y detección de duplicados.',
+    placement: 'main',
+  },
+  {
     path: '/pacientes',
     label: 'Pacientes',
     icon: 'pets',

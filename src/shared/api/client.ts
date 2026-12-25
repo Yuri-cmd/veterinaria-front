@@ -10,6 +10,8 @@ export class ApiError extends Error {
   readonly code?: string
   /** Segundos de espera indicados por el servidor (cabecera Retry-After), si los hay. */
   readonly retryAfter?: number
+  /** Campos adicionales del problema (p. ej. `candidates` en `possible_duplicates`). */
+  readonly extensions: Record<string, unknown>
 
   constructor(init: {
     status: number
@@ -18,6 +20,7 @@ export class ApiError extends Error {
     errors?: Record<string, string[]>
     code?: string
     retryAfter?: number
+    extensions?: Record<string, unknown>
   }) {
     super(init.detail)
     this.name = 'ApiError'
@@ -26,6 +29,7 @@ export class ApiError extends Error {
     this.errors = init.errors ?? {}
     this.code = init.code
     this.retryAfter = init.retryAfter
+    this.extensions = init.extensions ?? {}
   }
 }
 
@@ -62,6 +66,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     errors: body.errors,
     code: body.code,
     retryAfter: Number.isNaN(retryAfter) ? undefined : retryAfter,
+    extensions: body as Record<string, unknown>,
   })
 }
 

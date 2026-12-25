@@ -1,0 +1,158 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { clearActiveBranch } from '../../../shared/branch/activeBranch'
+import { makeSession } from '../../../test/session'
+import { ClientsPage } from './ClientsPage'
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+const problem = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify({ title: 'Error', status, ...body }), { status, headers: { 'Content-Type': 'application/problem+json' } })
+
+const SUMMARY = {
+  id: 'C1', kind: 'person', full_name: 'José Pérez', trade_name: null, document_type: 'dni', document_number: '45678912', status: 'active',
+  primary_phone: '+51987654321', primary_email: 'jose@correo.test',
+}
+const DETAIL = {
+  ...SUMMARY, preferred_channel: 'whatsapp', preferred_schedule: 'en las tardes', operational_opt_in: true, marketing_opt_in: false, marketing_opt_in_at: null,
+  contacts: [{ id: 'K1', type: 'phone', value: '+51987654321', normalized_value: '+51987654321', is_primary: true, label: null }],
+  addresses: [{ id: 'A1', line: 'Av. Los Olivos 123', ubigeo_code: '150000', reference: null, is_primary: true, label: null }],
+  lock_version: 3,
+}
+const CANDIDATE = { id: 'C9', full_name: 'Jose Perez', document_type: 'dni', document_number: '45678912', status: 'active', reasons: ['document', 'name'] }
+
+interface Overrides {
+  onPost?: (url: string, body: Record<string, unknown>) => Response
+  onPut?: (body: Record<string, unknown>) => Response
+  duplicates?: unknown[]
+}
+
+function setup(permissions: string[], overrides: Overrides = {}) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET'
+    if (url.includes('/auth/me')) return json({ data: makeSession({ permissions }) })
+    if (method === 'POST' && url.endsWith('/clients/duplicate-check')) return json({ data: overrides.duplicates ?? [] })
+    if (method === 'POST') return overrides.onPost?.(url, JSON.parse(String(init?.body))) ?? json({ data: DETAIL }, 201)
+    if (method === 'PUT') return overrides.onPut?.(JSON.parse(String(init?.body))) ?? json({ data: DETAIL })
+    if (url.includes('/catalogs/document_type')) return json({ data: [{ code: 'dni', name: 'DNI' }, { code: 'ce', name: 'Carné de extranjería' }, { code: 'ruc', name: 'RUC' }] })
+    if (url.endsWith('/ubigeo')) return json({ data: [{ code: '150000', name: 'Lima' }] })
+    if (/\/clients\/C1$/.test(url)) return json({ data: DETAIL })
+    if (url.includes('/clients?')) return json({ data: [SUMMARY], links: { next: null, prev: null } })
+    return json({}, 404)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ClientsPage />
+    </QueryClientProvider>,
+  )
+  return fetchMock
+}
+
+const callsTo = (mock: ReturnType<typeof setup>, method: string) => mock.mock.calls.filter(([url, init]) => init?.method === method && !String(url).endsWith('/duplicate-check'))
+const bodyOf = (call: [string, RequestInit?]) => JSON.parse(String(call[1]?.body))
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  clearActiveBranch()
+})
+
+describe('ClientsPage', () => {
+  it('quien solo consulta ve la lista y la ficha, sin acciones', async () => {
+    setup(['clients.client.view'])
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('José Pérez')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nuevo cliente' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ver ficha de José Pérez' }))
+
+    const detail = await screen.findByRole('region', { name: 'Detalle de José Pérez' })
+    expect(within(detail).getByText('Av. Los Olivos 123')).toBeInTheDocument()
+    expect(within(detail).queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument()
+    expect(within(detail).queryByRole('button', { name: 'Desactivar' })).not.toBeInTheDocument()
+  })
+
+  it('busca con una pequeña espera y manda el texto al servidor', async () => {
+    const mock = setup(['clients.client.view'])
+    const user = userEvent.setup()
+    await screen.findByText('José Pérez')
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar cliente' }), 'jose perez')
+
+    await waitFor(() => expect(mock.mock.calls.some(([url]) => String(url).includes('q=jose+perez'))).toBe(true))
+  })
+
+  it('da de alta a un cliente en tres pasos y abre su ficha', async () => {
+    const mock = setup(['clients.client.view', 'clients.client.create'])
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+
+    await user.type(screen.getByLabelText('Nombre completo'), 'María López')
+    await user.type(screen.getByLabelText('Número de documento'), '45678912')
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await user.type(screen.getByLabelText('Teléfono 1'), '987654321')
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await user.click(screen.getByRole('button', { name: 'Registrar cliente' }))
+
+    await waitFor(() => expect(callsTo(mock, 'POST')).toHaveLength(1))
+    expect(bodyOf(callsTo(mock, 'POST')[0] as [string, RequestInit])).toMatchObject({
+      kind: 'person', full_name: 'María López', document_type: 'dni', document_number: '45678912',
+      contacts: [{ type: 'phone', value: '987654321', is_primary: true }], operational_opt_in: true, marketing_opt_in: false,
+    })
+    expect(await screen.findByRole('region', { name: 'Detalle de José Pérez' })).toBeInTheDocument()
+  })
+
+  it('avisa de clientes parecidos y permite crear de todos modos', async () => {
+    let attempts = 0
+    const mock = setup(['clients.client.view', 'clients.client.create'], {
+      onPost: () => {
+        attempts += 1
+        return attempts === 1 ? problem(409, { detail: 'Posibles duplicados.', code: 'possible_duplicates', candidates: [CANDIDATE] }) : json({ data: DETAIL }, 201)
+      },
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+    await user.type(screen.getByLabelText('Nombre completo'), 'Jose Perez')
+    await user.type(screen.getByLabelText('Número de documento'), '45678912')
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await user.click(screen.getByRole('button', { name: 'Registrar cliente' }))
+
+    expect(await screen.findByText('Este cliente se parece a uno ya registrado.')).toBeInTheDocument()
+    expect(screen.getByText(/mismo documento, mismo nombre/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Es otro cliente, crear de todos modos' }))
+
+    await waitFor(() => expect(callsTo(mock, 'POST')).toHaveLength(2))
+    expect(bodyOf(callsTo(mock, 'POST')[1] as [string, RequestInit])).toMatchObject({ acknowledge_duplicates: true })
+  })
+
+  it('muestra el aviso de parecidos mientras se escribe', async () => {
+    setup(['clients.client.view', 'clients.client.create'], { duplicates: [CANDIDATE] })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+    await user.type(screen.getByLabelText('Nombre completo'), 'Jose Perez')
+
+    expect(await screen.findByText('Ya hay clientes parecidos. Revisa antes de crear uno nuevo:')).toBeInTheDocument()
+  })
+
+  it('edita con la versión y desactiva desde la ficha', async () => {
+    const mock = setup(['clients.client.view', 'clients.client.update'])
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Ver ficha de José Pérez' }))
+    await user.click(await screen.findByRole('button', { name: 'Desactivar' }))
+
+    await waitFor(() => expect(callsTo(mock, 'PUT')).toHaveLength(1))
+    expect(bodyOf(callsTo(mock, 'PUT')[0] as [string, RequestInit])).toEqual({ status: 'inactive', lock_version: 3 })
+  })
+
+  it('un conflicto de versión al editar avisa y no pierde la pantalla', async () => {
+    setup(['clients.client.view', 'clients.client.update'], { onPut: () => problem(409, { detail: 'stale', code: 'stale_record' }) })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Ver ficha de José Pérez' }))
+    await user.click(await screen.findByRole('button', { name: 'Editar' }))
+    await user.click(await screen.findByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByText(/Otra persona cambió este cliente/)).toBeInTheDocument()
+  })
+})
