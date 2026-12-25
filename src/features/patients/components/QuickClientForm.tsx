@@ -30,6 +30,9 @@ export function QuickClientForm({ initialName, onCreated, onCancel }: QuickClien
   return (
     <div role="group" aria-label="Registrar titular nuevo" className="flex flex-col gap-gutter-md rounded border border-primary bg-surface-container-low p-gutter-md">
       <h4 className="font-title text-title-md text-on-surface">Registrar al titular</h4>
+      <p className="font-label text-label-md text-on-surface-variant">
+        Aquí se registran personas. Si el titular es una empresa con RUC, regístrala antes en Clientes.
+      </p>
       {message && <Alert tone="error">{message}</Alert>}
       {candidates.length > 0 && (
         <Alert tone="info">
