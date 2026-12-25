@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useClientLookup } from '../../../shared/clients'
 import { Button, CheckboxField, IconInput, Select } from '../../../shared/ui'
+import { QuickClientForm } from './QuickClientForm'
 import type { OwnerInput, Relationship } from '../api'
 import { RELATIONSHIP_LABEL } from '../labels'
 
@@ -19,6 +20,7 @@ const NON_PRIMARY: Relationship[] = ['family', 'caretaker', 'breeder', 'other']
 /** Elige a los titulares del paciente: se busca al cliente por nombre, documento o teléfono. El primero es el titular principal. */
 export function OwnerPicker({ owners, onChange, error }: OwnerPickerProps) {
   const [text, setText] = useState('')
+  const [creating, setCreating] = useState(false)
   const lookup = useClientLookup(text)
   const results = (lookup.data ?? []).filter((client) => !owners.some((owner) => owner.client_id === client.id))
 
@@ -31,6 +33,7 @@ export function OwnerPicker({ owners, onChange, error }: OwnerPickerProps) {
       },
     ])
     setText('')
+    setCreating(false)
   }
   const patch = (id: string, changes: Partial<ChosenOwner>) => onChange(owners.map((owner) => (owner.client_id === id ? { ...owner, ...changes } : owner)))
   const makePrimary = (id: string) => onChange(owners.map((owner) => ({ ...owner, is_primary: owner.client_id === id, relationship: owner.client_id === id ? 'owner' : owner.relationship === 'owner' ? 'family' : owner.relationship })))
@@ -56,9 +59,15 @@ export function OwnerPicker({ owners, onChange, error }: OwnerPickerProps) {
             ))}
           </ul>
         )}
-        {text.trim().length >= 2 && !lookup.isFetching && results.length === 0 && (
-          <p className="font-label text-label-md text-on-surface-variant">No se encontró ningún cliente. Regístralo primero en Clientes.</p>
+        {text.trim().length >= 2 && !lookup.isFetching && !creating && (
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <p className="font-label text-label-md text-on-surface-variant">{results.length === 0 ? 'No se encontró ningún cliente con esa búsqueda.' : '¿No está en la lista?'}</p>
+            <Button variant="secondary" size="sm" onClick={() => setCreating(true)}>
+              Registrar al titular ahora
+            </Button>
+          </div>
         )}
+        {creating && <QuickClientForm initialName={text.trim()} onCreated={add} onCancel={() => setCreating(false)} />}
         {error && <p className="font-label text-label-md text-error">{error}</p>}
       </div>
 

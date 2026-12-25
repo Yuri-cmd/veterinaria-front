@@ -8,6 +8,9 @@ import { PatientsPage } from './PatientsPage'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
+const problem = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify({ title: 'Error', status, ...body }), { status, headers: { 'Content-Type': 'application/problem+json' } })
+
 const SUMMARY = { id: 'P1', code: 'PAC-000001', name: 'Max', species: 'dog', breed: 'dog_labrador_retriever', sex: 'male', age: '3 años', status: 'active', microchip: '900123456789012', primary_owner: { id: 'C1', full_name: 'José Pérez' } }
 const DETAIL = {
   ...SUMMARY, reproductive_status: null, birth_date: '2023-05-10', birth_precision: 'day', birth_estimated: false, color: 'Dorado', tattoo: null, notes: null, death: null,
@@ -23,6 +26,7 @@ const item = (code: string, name: string) => ({ code, name })
 
 interface Overrides {
   detail?: unknown
+  noClients?: boolean
   onPost?: (url: string, body: Record<string, unknown>) => Response
 }
 
@@ -30,11 +34,13 @@ function setup(permissions: string[], overrides: Overrides = {}) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (url.includes('/auth/me')) return json({ data: makeSession({ permissions }) })
+    if (method === 'POST' && url.endsWith('/clients')) return overrides.onPost?.(url, JSON.parse(String(init?.body))) ?? json({ data: { id: 'C9', full_name: 'Yuri Nuevo' } }, 201)
     if (method === 'POST') return overrides.onPost?.(url, JSON.parse(String(init?.body))) ?? json({ data: DETAIL }, 201)
     if (url.includes('/catalogs/species')) return json({ data: [item('dog', 'Perro'), item('cat', 'Gato')] })
     if (url.includes('/catalogs/breed')) return json({ data: [item('dog_labrador_retriever', 'Labrador retriever')] })
     if (url.includes('/catalogs/sex')) return json({ data: [item('male', 'Macho'), item('female', 'Hembra')] })
     if (url.includes('/catalogs/reproductive_status')) return json({ data: [item('intact', 'Entero/a')] })
+    if (url.includes('/clients?') && overrides.noClients) return json({ data: [] })
     if (url.includes('/clients?')) return json({ data: [{ id: 'C1', full_name: 'José Pérez', document_type: 'dni', document_number: '45678912', primary_phone: '+51987654321' }] })
     if (/\/patients\/P1$/.test(url)) return json({ data: overrides.detail ?? DETAIL })
     if (url.includes('/patients?')) return json({ data: [SUMMARY], links: { next: null, prev: null } })
@@ -168,5 +174,59 @@ describe('PatientsPage', () => {
 
     await waitFor(() => expect(callsTo(mock, 'POST', '/reverse-death')).toHaveLength(1))
     expect(bodyOf(callsTo(mock, 'POST', '/reverse-death')[0] as [string, RequestInit])).toEqual({ reason: 'Se registró al paciente equivocado.', lock_version: 4 })
+  })
+
+  it('si el titular no existe, lo registra sin salir del alta y lo usa como titular', async () => {
+    const mock = setup(['patients.patient.view', 'patients.patient.create', 'clients.client.create'], { noClients: true })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    await user.type(screen.getByLabelText('Nombre'), 'Luna')
+    await user.click(screen.getByRole('combobox', { name: 'Especie' }))
+    await user.click(await screen.findByRole('option', { name: 'Perro' }))
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+
+    await user.type(screen.getByLabelText('Titular'), 'yuri')
+    await user.click(await screen.findByRole('button', { name: 'Registrar al titular ahora' }))
+    expect(screen.getByLabelText('Nombre completo del titular')).toHaveValue('yuri')
+    await user.clear(screen.getByLabelText('Nombre completo del titular'))
+    await user.type(screen.getByLabelText('Nombre completo del titular'), 'Yuri Nuevo')
+    await user.type(screen.getByLabelText('Número de documento'), '45678912')
+    await user.type(screen.getByLabelText('Teléfono (opcional)'), '987654321')
+    await user.click(screen.getByRole('button', { name: 'Registrar y usar como titular' }))
+
+    expect(await screen.findByText('Titular principal')).toBeInTheDocument()
+    expect(callsTo(mock, 'POST', '/clients')).toHaveLength(1)
+    expect(bodyOf(callsTo(mock, 'POST', '/clients')[0] as [string, RequestInit])).toMatchObject({
+      kind: 'person', full_name: 'Yuri Nuevo', document_type: 'dni', document_number: '45678912', contacts: [{ type: 'phone', value: '987654321' }],
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Registrar paciente' }))
+    await waitFor(() => expect(callsTo(mock, 'POST', '/patients')).toHaveLength(1))
+    expect(bodyOf(callsTo(mock, 'POST', '/patients')[0] as [string, RequestInit])).toMatchObject({ name: 'Luna', owners: [{ client_id: 'C9', is_primary: true }] })
+  })
+
+  it('si el titular se parece a uno registrado, ofrece usar al existente', async () => {
+    const candidate = { id: 'C1', full_name: 'José Pérez', document_type: 'dni', document_number: '45678912' }
+    setup(['patients.patient.view', 'patients.patient.create', 'clients.client.create'], {
+      noClients: true,
+      onPost: (url) => (url.endsWith('/clients') ? problem(409, { detail: 'dup', code: 'possible_duplicates', candidates: [candidate] }) : json({ data: DETAIL }, 201)),
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    await user.type(screen.getByLabelText('Nombre'), 'Luna')
+    await user.click(screen.getByRole('combobox', { name: 'Especie' }))
+    await user.click(await screen.findByRole('option', { name: 'Perro' }))
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await user.type(screen.getByLabelText('Titular'), 'jose')
+    await user.click(await screen.findByRole('button', { name: 'Registrar al titular ahora' }))
+    await user.type(screen.getByLabelText('Nombre completo del titular'), 'Jose Perez')
+    await user.type(screen.getByLabelText('Número de documento'), '45678912')
+    await user.click(screen.getByRole('button', { name: 'Registrar y usar como titular' }))
+
+    expect(await screen.findByText('Este titular se parece a uno ya registrado.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Usar a José Pérez' }))
+    expect(await screen.findByText('Titular principal')).toBeInTheDocument()
   })
 })

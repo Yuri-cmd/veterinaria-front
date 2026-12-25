@@ -8,7 +8,7 @@ function randomDni(): string {
   return String(Math.floor(10_000_000 + Math.random() * 89_999_999))
 }
 
-test('recepción registra un cliente y su paciente, anota el peso y registra el fallecimiento', async ({ page }) => {
+test('recepción registra un paciente con su titular nuevo en el mismo flujo, anota el peso y registra el fallecimiento', async ({ page }) => {
   const dni = randomDni()
   const owner = `${randomWord()} ${randomWord()}`
   const pet = randomWord()
@@ -18,17 +18,6 @@ test('recepción registra un cliente y su paciente, anota el peso y registra el 
   await page.getByLabel('Contraseña', { exact: true }).fill('secreto-123')
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expect(page.getByRole('heading', { name: 'Panel clínico' })).toBeVisible()
-
-  // El titular debe existir: se registra primero como cliente.
-  await page.getByRole('link', { name: 'Clientes' }).click()
-  await page.getByRole('button', { name: 'Nuevo cliente' }).click()
-  await page.getByLabel('Nombre completo').fill(owner)
-  await page.getByLabel('Número de documento').fill(dni)
-  await page.getByRole('button', { name: 'Siguiente' }).click()
-  await page.getByLabel('Teléfono 1').fill(`9${dni}`)
-  await page.getByRole('button', { name: 'Siguiente' }).click()
-  await page.getByRole('button', { name: 'Registrar cliente' }).click()
-  await expect(page.getByRole('region', { name: `Detalle de ${owner}` })).toBeVisible()
 
   await page.getByRole('link', { name: 'Pacientes' }).click()
   await expect(page.getByRole('heading', { name: 'Pacientes', exact: true })).toBeVisible()
@@ -40,8 +29,13 @@ test('recepción registra un cliente y su paciente, anota el peso y registra el 
   await page.getByRole('radio', { name: 'Solo el año' }).click()
   await page.getByLabel('Año de nacimiento').fill('2021')
   await page.getByRole('button', { name: 'Siguiente' }).click()
-  await page.getByLabel('Titular').fill(owner.split(' ')[0] ?? owner)
-  await page.getByRole('button', { name: new RegExp(owner) }).click()
+  // El titular no existe: se registra sin salir del alta del paciente.
+  await page.getByLabel('Titular').fill(owner)
+  await page.getByRole('button', { name: 'Registrar al titular ahora' }).click()
+  await page.getByLabel('Número de documento').fill(dni)
+  await page.getByLabel('Teléfono (opcional)').fill(`9${dni}`)
+  await page.getByRole('button', { name: 'Registrar y usar como titular' }).click()
+  await expect(page.getByText('Titular principal')).toBeVisible()
   await page.getByRole('button', { name: 'Registrar paciente' }).click()
 
   const detail = page.getByRole('region', { name: `Detalle de ${pet}` })
