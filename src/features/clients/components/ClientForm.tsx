@@ -92,8 +92,11 @@ export function ClientForm({ client, documentTypes, departments, pending, error,
         label="Tipo de cliente"
         value={kind}
         onChange={(value) => {
+          if (value === kind) return
           setKind(value as ClientKind)
           setDocumentType(value === 'company' ? 'ruc' : 'dni')
+          // Un DNI no es un RUC (ni al revés): se vacía para no guardar un documento que no corresponde.
+          setDocumentNumber('')
         }}
         options={(Object.keys(KIND_LABEL) as ClientKind[]).map((value) => ({ value, label: KIND_LABEL[value] }))}
       />
@@ -131,12 +134,16 @@ export function ClientForm({ client, documentTypes, departments, pending, error,
       <div className="flex flex-col gap-gutter-sm">
         {contacts.map((row, index) => (
           <div key={index} className="grid items-start gap-gutter-sm sm:grid-cols-[10rem_1fr_auto]">
-            <Select
-              aria-label={`Tipo de contacto ${index + 1}`}
-              value={row.type}
-              onChange={(value) => setContact(index, { type: value as ContactType })}
-              options={CONTACT_TYPES.map((value) => ({ value, label: CONTACT_LABEL[value] }))}
-            />
+            <FormField label="Tipo">
+              {(controlProps) => (
+                <Select
+                  {...controlProps}
+                  value={row.type}
+                  onChange={(value) => setContact(index, { type: value as ContactType })}
+                  options={CONTACT_TYPES.map((value) => ({ value, label: CONTACT_LABEL[value] }))}
+                />
+              )}
+            </FormField>
             <FormField label={`${CONTACT_LABEL[row.type]} ${index + 1}`} error={errors[`contacts.${index}.value`]}>
               {(controlProps) => (
                 <Input
@@ -148,9 +155,11 @@ export function ClientForm({ client, documentTypes, departments, pending, error,
               )}
             </FormField>
             {contacts.length > 1 && (
-              <Button variant="danger-ghost" size="sm" onClick={() => setContacts((rows) => rows.filter((_, position) => position !== index))}>
-                Quitar
-              </Button>
+              <div className="sm:mt-[1.75rem]">
+                <Button variant="danger-ghost" size="sm" onClick={() => setContacts((rows) => rows.filter((_, position) => position !== index))}>
+                  Quitar
+                </Button>
+              </div>
             )}
           </div>
         ))}

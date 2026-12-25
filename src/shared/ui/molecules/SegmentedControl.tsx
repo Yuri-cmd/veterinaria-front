@@ -31,7 +31,7 @@ export function SegmentedControl({ options, value, onChange, label, disabled }: 
   }
 
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex overflow-hidden rounded-base border border-outline-variant">
+    <div role="radiogroup" aria-label={label} className="inline-flex self-start overflow-hidden rounded-base border border-outline-variant">
       {options.map((option, index) => {
         const selected = option.value === value
         return (
