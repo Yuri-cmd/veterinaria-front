@@ -6,6 +6,7 @@ import { AuditPage } from '../features/audit'
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from '../features/auth'
 import { ClientsPage } from '../features/clients'
 import { InboxPage } from '../features/inbox'
+import { PatientsPage } from '../features/patients'
 import { PlatformPage } from '../features/platform'
 import { SecurityPage } from '../features/security'
 import { RequireAuth, RequirePermission } from '../shared/auth'
@@ -28,6 +29,7 @@ const SCREENS: Record<string, ReactNode> = {
   '/auditoria': <AuditPage />,
   '/bandeja': <InboxPage />,
   '/clientes': <ClientsPage />,
+  '/pacientes': <PatientsPage />,
   '/plataforma': <PlatformPage />,
 }
 

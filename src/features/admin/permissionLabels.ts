@@ -47,6 +47,7 @@ const ACTIONS: Record<string, string> = {
   verify: 'Verificar',
   view_restricted: 'Ver notas restringidas',
   all_access: 'Ver todas las sedes',
+  reverse_death: 'Revertir un fallecimiento',
 }
 
 export function moduleLabel(permission: string): string {

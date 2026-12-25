@@ -745,6 +745,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista y búsqueda (`q`): nombre, código, microchip o titular. Activos por defecto; `status=inactive|deceased|all` */
+        get: operations["patients.index"];
+        put?: never;
+        post: operations["patients.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["patients.show"];
+        put: operations["patients.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/weights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agrega un pesaje; no se edita ni se borra (un error se corrige con otro pesaje) */
+        post: operations["patients.weights.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/death": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["patients.death.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/reverse-death": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["patients.death.reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/pin": {
         parameters: {
             query?: never;
@@ -1216,6 +1298,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddWeightRequest */
+        AddWeightRequest: {
+            weight_kg: number;
+            /** Format: date-time */
+            measured_at?: string | null;
+            note?: string | null;
+        };
         /** AlertResource */
         AlertResource: {
             id: string;
@@ -1445,6 +1534,76 @@ export interface components {
             /** @enum {string} */
             plan: "essential" | "professional" | "complete";
         };
+        /** PatientResource */
+        PatientResource: {
+            id: string;
+            code: string;
+            name: string;
+            species: string;
+            breed: string | null;
+            sex: string | null;
+            reproductive_status: string | null;
+            birth_date: string | null;
+            birth_precision: string;
+            birth_estimated: boolean;
+            age: string | null;
+            color: string | null;
+            microchip: string | null;
+            tattoo: string | null;
+            notes: string | null;
+            status: string;
+            death: {
+                deceased_at: string | null;
+                type: string | null;
+                cause: string | null;
+                place: string | null;
+            } | null;
+            owners: {
+                client_id: string;
+                full_name: string;
+                is_primary: boolean;
+                relationship: string;
+                can_pick_up: boolean;
+                can_receive_info: boolean;
+                can_receive_results: boolean;
+                can_authorize_procedures: boolean;
+                starts_at: string | null;
+                ends_at: string | null;
+            }[];
+            weights: {
+                id: string;
+                weight_kg: string;
+                measured_at: string;
+                note: string | null;
+            }[];
+            lock_version: number;
+        };
+        /** PatientSummaryResource */
+        PatientSummaryResource: {
+            id: string;
+            code: string;
+            name: string;
+            species: string;
+            breed: string | null;
+            sex: string | null;
+            age: string | null;
+            status: string;
+            microchip: string | null;
+            primary_owner: {
+                id: string;
+                full_name: string;
+            } | null;
+        };
+        /** RegisterDeathRequest */
+        RegisterDeathRequest: {
+            lock_version: number;
+            /** Format: date-time */
+            deceased_at: string;
+            /** @enum {string} */
+            death_type: "natural" | "euthanasia" | "accident" | "unknown";
+            death_cause?: string | null;
+            death_place?: string | null;
+        };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
             token: string;
@@ -1474,6 +1633,11 @@ export interface components {
          * @enum {string}
          */
         ResourceType: "consulting_room" | "operating_room" | "procedure_room" | "bed" | "kennel" | "cage" | "grooming_table" | "equipment" | "vehicle" | "other";
+        /** ReverseDeathRequest */
+        ReverseDeathRequest: {
+            lock_version: number;
+            reason: string;
+        };
         /** SaveAreaRequest */
         SaveAreaRequest: {
             lock_version?: number;
@@ -1588,6 +1752,37 @@ export interface components {
             name: string;
             branch_id?: string | null;
         };
+        /** StorePatientRequest */
+        StorePatientRequest: {
+            name: string;
+            species: string;
+            breed?: string | null;
+            sex?: string | null;
+            reproductive_status?: string | null;
+            /** Format: date */
+            birth_date?: string | null;
+            /** @enum {string} */
+            birth_precision?: "day" | "month" | "year" | "unknown";
+            birth_estimated?: boolean;
+            color?: string | null;
+            microchip?: string | null;
+            tattoo?: string | null;
+            notes?: string | null;
+            owners: {
+                client_id: string;
+                is_primary?: boolean;
+                /** @enum {string} */
+                relationship?: "owner" | "family" | "caretaker" | "breeder" | "other";
+                can_pick_up?: boolean;
+                can_receive_info?: boolean;
+                can_receive_results?: boolean;
+                can_authorize_procedures?: boolean;
+                /** Format: date */
+                starts_at?: string | null;
+                /** Format: date */
+                ends_at?: string | null;
+            }[];
+        };
         /** StoreRoleRequest */
         StoreRoleRequest: {
             name: string;
@@ -1696,11 +1891,45 @@ export interface components {
         UpdateOrganizationSecurityRequest: {
             idle_lock_minutes: number;
         };
+        /** UpdatePatientRequest */
+        UpdatePatientRequest: {
+            lock_version: number;
+            name?: string;
+            species?: string;
+            /** @enum {string} */
+            status?: "active" | "inactive";
+            breed?: string | null;
+            sex?: string | null;
+            reproductive_status?: string | null;
+            /** Format: date */
+            birth_date?: string | null;
+            /** @enum {string} */
+            birth_precision?: "day" | "month" | "year" | "unknown";
+            birth_estimated?: boolean;
+            color?: string | null;
+            microchip?: string | null;
+            tattoo?: string | null;
+            notes?: string | null;
+            owners?: {
+                client_id: string;
+                is_primary?: boolean;
+                /** @enum {string} */
+                relationship?: "owner" | "family" | "caretaker" | "breeder" | "other";
+                can_pick_up?: boolean;
+                can_receive_info?: boolean;
+                can_receive_results?: boolean;
+                can_authorize_procedures?: boolean;
+                /** Format: date */
+                starts_at?: string | null;
+                /** Format: date */
+                ends_at?: string | null;
+            }[];
+        };
         /** UpdateRoleRequest */
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -3525,6 +3754,228 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.index": {
+        parameters: {
+            query?: {
+                per_page?: number;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `PatientSummaryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PatientSummaryResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "patients.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePatientRequest"];
+            };
+        };
+        responses: {
+            /** @description `PatientResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PatientResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PatientResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PatientResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "patients.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePatientRequest"];
+            };
+        };
+        responses: {
+            /** @description `PatientResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PatientResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.weights.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddWeightRequest"];
+            };
+        };
+        responses: {
+            /** @description `PatientResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PatientResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.death.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterDeathRequest"];
+            };
+        };
+        responses: {
+            /** @description `PatientResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PatientResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.death.reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseDeathRequest"];
+            };
+        };
+        responses: {
+            /** @description `PatientResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PatientResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
         };
     };
