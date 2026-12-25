@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { usePermissions } from '../../../shared/auth'
 import { useCatalog } from '../../../shared/catalogs'
-import { Alert, Badge, Button, FormField, Input, Select } from '../../../shared/ui'
-import { patientFieldErrors, patientMessage, usePatientMutations, type DeathType, type Patient } from '../api'
-import { DEATH_LABEL, RELATIONSHIP_LABEL, STATUS_LABEL, nameOf } from '../labels'
+import { Alert, Badge, Button, FormField, Input, Select, Tabs } from '../../../shared/ui'
+import { patientFieldErrors, patientMessage, usePatientBackground, usePatientMutations, type DeathType, type Patient } from '../api'
+import { BackgroundPanel } from './BackgroundPanel'
+import { DEATH_LABEL, RELATIONSHIP_LABEL, SEVERITY_LABEL, STATUS_LABEL, nameOf } from '../labels'
 
 interface PatientDetailProps {
   patient: Patient
@@ -164,7 +165,7 @@ function DeathPanel({ patient, canEdit, canReverse }: { patient: Patient; canEdi
   )
 }
 
-/** Ficha del paciente: datos, titulares con sus permisos, peso y fallecimiento. */
+/** Ficha del paciente: datos, titulares con sus permisos, peso y fallecimiento; con permiso, una pestaña de antecedentes y alergias. */
 export function PatientDetail({ patient, onEdit, onClose }: PatientDetailProps) {
   const { can } = usePermissions()
   const canEdit = can('patients.patient.update')
@@ -172,6 +173,10 @@ export function PatientDetail({ patient, onEdit, onClose }: PatientDetailProps) 
   const breeds = useCatalog('breed', patient.species).data ?? []
   const sexes = useCatalog('sex').data ?? []
   const deceased = patient.status === 'deceased'
+  const canBackground = can('patients.background.view')
+  const [tab, setTab] = useState<'summary' | 'background'>('summary')
+  const background = usePatientBackground(patient.id, canBackground)
+  const activeAllergies = (background.data?.allergies ?? []).filter((allergy) => allergy.status === 'active')
 
   return (
     <section aria-label={`Detalle de ${patient.name}`} className="flex flex-col gap-gutter-lg rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
@@ -198,6 +203,25 @@ export function PatientDetail({ patient, onEdit, onClose }: PatientDetailProps) 
         </div>
       </header>
 
+      {canBackground && (
+        <Tabs
+          label="Secciones de la ficha"
+          variant="pill"
+          value={tab}
+          onChange={(value) => setTab(value as 'summary' | 'background')}
+          items={[{ value: 'summary', label: 'Resumen' }, { value: 'background', label: 'Antecedentes y alergias' }]}
+        />
+      )}
+
+      {canBackground && tab === 'background' ? (
+        <BackgroundPanel patient={patient} />
+      ) : (
+        <>
+      {activeAllergies.length > 0 && (
+        <Alert tone="error">
+          <p className="font-label text-label-lg">Alergias: {activeAllergies.map((allergy) => `${allergy.substance} (${SEVERITY_LABEL[allergy.severity].toLowerCase()})`).join(', ')}</p>
+        </Alert>
+      )}
       <div className="grid gap-gutter-lg sm:grid-cols-2">
         <section aria-labelledby="patient-owners" className="flex flex-col gap-gutter-xs">
           <h4 id="patient-owners" className="font-title text-title-md text-on-surface">Titulares</h4>
@@ -225,6 +249,8 @@ export function PatientDetail({ patient, onEdit, onClose }: PatientDetailProps) 
 
       <WeightPanel patient={patient} canEdit={canEdit} />
       <DeathPanel patient={patient} canEdit={canEdit} canReverse={can('patients.patient.reverse_death')} />
+        </>
+      )}
     </section>
   )
 }

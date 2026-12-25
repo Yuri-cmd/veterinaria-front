@@ -128,3 +128,116 @@ export function patientMessage(error: unknown): string | null {
   if (error.status === 409 && error.code === 'stale_record') return 'Otra persona cambió este paciente. Se actualizó la ficha; revisa y vuelve a intentarlo.'
   return error.message
 }
+
+// ── Antecedentes y alergias (información clínica, con permisos propios) ──────────────────────────────────────────
+
+export type BackgroundSource = 'owner' | 'previous_vet' | 'document' | 'own_clinic'
+export type BackgroundStatus = 'active' | 'resolved' | 'entered_in_error'
+export type HistoryKind = 'medical' | 'surgical' | 'chronic' | 'behavior' | 'nutrition' | 'other'
+export type AllergyCategory = 'drug' | 'food' | 'environmental' | 'other'
+export type AllergySeverity = 'mild' | 'moderate' | 'severe' | 'life_threatening'
+
+interface BackgroundRecord {
+  id: string
+  source: BackgroundSource
+  status: BackgroundStatus
+  status_reason: string | null
+  confirmed_at: string | null
+  confirmed_by: { id: string; name: string | null } | null
+  created_by: { id: string; name: string | null } | null
+  created_at: string
+  lock_version: number
+}
+
+export interface HistoryItem extends BackgroundRecord {
+  kind: HistoryKind
+  title: string
+  detail: string | null
+  occurred_on: string | null
+}
+
+export interface Allergy extends BackgroundRecord {
+  category: AllergyCategory
+  substance: string
+  severity: AllergySeverity
+  reaction: string | null
+}
+
+export interface PatientBackground {
+  history: HistoryItem[]
+  allergies: Allergy[]
+}
+
+export interface HistoryInput {
+  kind: HistoryKind
+  title: string
+  detail: string | null
+  occurred_on: string | null
+  source: BackgroundSource
+}
+
+export interface AllergyInput {
+  category: AllergyCategory
+  substance: string
+  severity: AllergySeverity
+  reaction: string | null
+  source: BackgroundSource
+}
+
+/** Cambio de estado de un registro: resolverlo, reactivarlo o marcarlo como error (con motivo). */
+export interface StatusChange {
+  status: BackgroundStatus
+  status_reason?: string
+}
+
+const backgroundKey = (patientId: string) => ['patients', 'background', patientId] as const
+
+export function usePatientBackground(patientId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: backgroundKey(patientId),
+    queryFn: async ({ signal }) => (await apiFetch<{ data: PatientBackground }>(`/patients/${patientId}/background`, { signal })).data,
+    enabled,
+  })
+}
+
+/** Alta, edición, cambio de estado y confirmación de antecedentes y alergias de un paciente. */
+export function useBackgroundMutations(patientId: string) {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: backgroundKey(patientId) })
+  const base = `/patients/${patientId}`
+  const send = async (method: 'POST' | 'PUT', path: string, body: unknown) => (await apiFetch<{ data: unknown }>(`${base}/${path}`, { method, body })).data
+
+  return {
+    saveHistory: useMutation({
+      mutationFn: ({ item, input, confirm, change }: { item?: HistoryItem; input: HistoryInput; confirm?: boolean; change?: StatusChange }) =>
+        item
+          ? send('PUT', `history/${item.id}`, { ...input, ...change, confirm, lock_version: item.lock_version })
+          : send('POST', 'history', { ...input, confirm }),
+      onSettled: refresh,
+    }),
+    confirmHistory: useMutation({
+      mutationFn: (item: HistoryItem) => send('POST', `history/${item.id}/confirm`, { lock_version: item.lock_version }),
+      onSettled: refresh,
+    }),
+    saveAllergy: useMutation({
+      mutationFn: ({ item, input, confirm, change }: { item?: Allergy; input: AllergyInput; confirm?: boolean; change?: StatusChange }) =>
+        item
+          ? send('PUT', `allergies/${item.id}`, { ...input, ...change, confirm, lock_version: item.lock_version })
+          : send('POST', 'allergies', { ...input, confirm }),
+      onSettled: refresh,
+    }),
+    confirmAllergy: useMutation({
+      mutationFn: (item: Allergy) => send('POST', `allergies/${item.id}/confirm`, { lock_version: item.lock_version }),
+      onSettled: refresh,
+    }),
+  }
+}
+
+/** Mensaje general de un error de antecedentes o alergias; los 422 se muestran bajo cada campo. */
+export function backgroundMessage(error: unknown): string | null {
+  if (!error) return null
+  if (!(error instanceof ApiError)) return 'No se pudo guardar. Inténtalo de nuevo.'
+  if (error.status === 422) return null
+  if (error.status === 409 && error.code === 'stale_record') return 'Otra persona cambió este registro. Se actualizó la lista; revisa y vuelve a intentarlo.'
+  return error.message
+}

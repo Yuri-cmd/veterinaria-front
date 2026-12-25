@@ -50,12 +50,21 @@ const ACTIONS: Record<string, string> = {
   reverse_death: 'Revertir un fallecimiento',
 }
 
+/** Permisos cuya acción sola sería ambigua dentro de su módulo (p. ej. dos «Ver» en Pacientes). */
+const FULL_LABELS: Record<string, string> = {
+  'patients.background.view': 'Ver antecedentes y alergias',
+  'patients.background.manage': 'Registrar antecedentes y alergias',
+  'patients.background.confirm': 'Confirmar antecedentes y alergias',
+}
+
 export function moduleLabel(permission: string): string {
   const key = permission.split('.')[0] ?? permission
   return MODULES[key] ?? key
 }
 
 export function actionLabel(permission: string): string {
+  const full = FULL_LABELS[permission]
+  if (full) return full
   const parts = permission.split('.')
   const action = parts.slice(2).join('.') || (parts[1] ?? permission)
   return ACTIONS[action] ?? action

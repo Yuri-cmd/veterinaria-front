@@ -113,3 +113,68 @@ test('recepción registra a una empresa como titular desde el alta del paciente'
   await expect(detail).toBeVisible()
   await expect(detail.getByText(company)).toBeVisible()
 })
+
+test('el veterinario registra una alergia y un antecedente, los confirma y corrige un error', async ({ page }) => {
+  const dni = randomDni()
+  const owner = `${randomWord()} ${randomWord()}`
+  const pet = randomWord()
+
+  await page.goto('/login')
+  await page.getByLabel('Correo').fill('vet@vms.test')
+  await page.getByLabel('Contraseña', { exact: true }).fill('secreto-123')
+  await page.getByRole('button', { name: 'Ingresar' }).click()
+  await expect(page.getByRole('heading', { name: 'Panel clínico' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Pacientes' }).click()
+  await page.getByRole('button', { name: 'Nuevo paciente' }).click()
+  await page.getByLabel('Nombre', { exact: true }).fill(pet)
+  await page.getByRole('combobox', { name: 'Especie' }).click()
+  await page.getByRole('option', { name: 'Perro' }).click()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await page.getByLabel('Titular').fill(owner)
+  await page.getByRole('button', { name: 'Registrar al titular ahora' }).click()
+  await page.getByLabel('Número de documento').fill(dni)
+  await page.getByLabel('Teléfono (opcional)').fill(`9${dni}`)
+  await page.getByRole('button', { name: 'Registrar y usar como titular' }).click()
+  await page.getByRole('button', { name: 'Registrar paciente' }).click()
+
+  const detail = page.getByRole('region', { name: `Detalle de ${pet}` })
+  await expect(detail).toBeVisible()
+  await detail.getByRole('tab', { name: 'Antecedentes y alergias' }).click()
+  await expect(detail.getByText('Sin alergias registradas.', { exact: false })).toBeVisible()
+
+  // Alergia a un medicamento, verificada por el propio veterinario.
+  await detail.getByRole('button', { name: 'Agregar alergia' }).click()
+  const alergia = detail.getByRole('form', { name: 'Nueva alergia' })
+  await alergia.getByLabel('Medicamento o principio activo').fill('Penicilina')
+  await alergia.getByRole('radio', { name: 'Grave' }).click()
+  await alergia.getByLabel('¿Qué reacción tuvo? (opcional)').fill('Urticaria y vómitos')
+  await alergia.getByRole('switch', { name: 'Ya lo verifiqué' }).click()
+  await alergia.getByRole('button', { name: 'Guardar alergia' }).click()
+  await expect(detail.getByText('Penicilina')).toBeVisible()
+  await expect(detail.getByText(/Confirmado por .* el /)).toBeVisible()
+
+  // Antecedente sin verificar: queda «sin confirmar» y luego se confirma.
+  await detail.getByRole('button', { name: 'Agregar antecedente' }).click()
+  const antecedente = detail.getByRole('form', { name: 'Nuevo antecedente' })
+  await antecedente.getByLabel('¿De qué se trata?').fill('Cirugía de cadera')
+  await antecedente.getByRole('button', { name: 'Guardar antecedente' }).click()
+  const tarjeta = detail.getByRole('listitem').filter({ hasText: 'Cirugía de cadera' })
+  await expect(tarjeta.getByText(/Sin confirmar/)).toBeVisible()
+  await tarjeta.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(tarjeta.getByText(/Confirmado por/)).toBeVisible()
+
+  // Un error de registro no se borra: se marca con su motivo y se puede ver aparte.
+  await tarjeta.getByRole('button', { name: 'Fue un error' }).click()
+  await tarjeta.getByLabel('¿Por qué se marca como error?').fill('Era de otro paciente')
+  await tarjeta.getByRole('button', { name: 'Marcar como error' }).click()
+  await expect(detail.getByText('Cirugía de cadera')).toBeHidden()
+  await detail.getByRole('button', { name: /Ver resueltos y corregidos/ }).click()
+  await expect(detail.getByText('Registrado por error')).toBeVisible()
+  await expect(detail.getByText('Motivo: Era de otro paciente')).toBeVisible()
+
+  // El resumen de la ficha avisa de la alergia vigente.
+  await detail.getByRole('tab', { name: 'Resumen' }).click()
+  await expect(detail.getByText('Alergias: Penicilina (grave)')).toBeVisible()
+})
