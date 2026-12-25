@@ -209,6 +209,39 @@ describe('PatientsPage', () => {
     expect(bodyOf(callsTo(mock, 'POST', '/patients')[0] as [string, RequestInit])).toMatchObject({ name: 'Luna', owners: [{ client_id: 'C9', is_primary: true }] })
   })
 
+  it('permite registrar como titular a una empresa con su RUC y cada tipo conserva su número', async () => {
+    const mock = setup(['patients.patient.view', 'patients.patient.create', 'clients.client.create'], { noClients: true })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paciente' }))
+    await user.type(screen.getByLabelText('Nombre'), 'Luna')
+    await user.click(screen.getByRole('combobox', { name: 'Especie' }))
+    await user.click(await screen.findByRole('option', { name: 'Perro' }))
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+
+    await user.type(screen.getByLabelText('Titular'), 'Agro')
+    await user.click(await screen.findByRole('button', { name: 'Registrar al titular ahora' }))
+    await user.type(screen.getByLabelText('Número de documento'), '45678912')
+
+    await user.click(screen.getByRole('radio', { name: 'Empresa' }))
+    expect(screen.getByLabelText('Razón social')).toHaveValue('Agro')
+    expect(screen.queryByLabelText('Tipo de documento')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('RUC'), '20100070970')
+
+    // Al volver a Persona, el DNI sigue ahí.
+    await user.click(screen.getByRole('radio', { name: 'Persona' }))
+    expect(screen.getByLabelText('Número de documento')).toHaveValue('45678912')
+    await user.click(screen.getByRole('radio', { name: 'Empresa' }))
+    expect(screen.getByLabelText('RUC')).toHaveValue('20100070970')
+
+    await user.click(screen.getByRole('button', { name: 'Registrar y usar como titular' }))
+
+    expect(await screen.findByText('Titular principal')).toBeInTheDocument()
+    expect(bodyOf(callsTo(mock, 'POST', '/clients')[0] as [string, RequestInit])).toMatchObject({
+      kind: 'company', full_name: 'Agro', document_type: 'ruc', document_number: '20100070970',
+    })
+  })
+
   it('si el titular se parece a uno registrado, ofrece usar al existente', async () => {
     const candidate = { id: 'C1', full_name: 'José Pérez', document_type: 'dni', document_number: '45678912' }
     setup(['patients.patient.view', 'patients.patient.create', 'clients.client.create'], {

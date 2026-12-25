@@ -22,6 +22,8 @@ export function useClientLookup(text: string) {
 }
 
 export interface NewClientInput {
+  /** Persona (DNI, C.E. o pasaporte) o empresa (RUC). */
+  kind: 'person' | 'company'
   full_name: string
   document_type: string
   document_number: string
@@ -36,8 +38,8 @@ export interface ClientCandidate {
 }
 
 /**
- * Alta rápida de un cliente desde otra pantalla (p. ej. al registrar un paciente cuyo titular aún no existe): solo
- * nombre, documento y teléfono. Si se parece a alguien ya registrado el servidor responde 409 `possible_duplicates`.
+ * Alta rápida de un cliente (persona o empresa) desde otra pantalla (p. ej. al registrar un paciente cuyo titular aún
+ * no existe): solo nombre, documento y teléfono. Si se parece a alguien ya registrado el servidor responde 409 `possible_duplicates`.
  */
 export function useQuickClient() {
   const queryClient = useQueryClient()
@@ -47,7 +49,7 @@ export function useQuickClient() {
         await apiFetch<{ data: { id: string; full_name: string } }>('/clients', {
           method: 'POST',
           body: {
-            kind: 'person',
+            kind: input.kind,
             full_name: input.full_name,
             document_type: input.document_type,
             document_number: input.document_number,
