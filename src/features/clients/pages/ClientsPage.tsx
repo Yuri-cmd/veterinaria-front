@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { usePermissions } from '../../../shared/auth'
 import { useCatalog, useUbigeoDepartments } from '../../../shared/catalogs'
-import { Badge, Button, IconInput, Spinner } from '../../../shared/ui'
+import { Badge, Button, IconInput, Modal, Spinner } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
 import { useClient, useClientMutations, useClients, type ClientStatus } from '../api'
 import { ClientDetail } from '../components/ClientDetail'
@@ -87,41 +87,47 @@ export function ClientsPage() {
       </div>
 
       {mode.kind === 'create' && (
-        <ClientForm
-          documentTypes={documentTypes}
-          departments={departments}
-          pending={mutations.create.isPending}
-          error={mutations.create.error}
-          onCancel={close}
-          onSubmit={(input, acknowledgeDuplicates) =>
-            mutations.create.mutate({ input, acknowledgeDuplicates }, { onSuccess: (created) => setMode({ kind: 'detail', id: created.id }) })
-          }
-        />
+        <Modal label="Nuevo cliente" onClose={close}>
+          <ClientForm
+            documentTypes={documentTypes}
+            departments={departments}
+            pending={mutations.create.isPending}
+            error={mutations.create.error}
+            onCancel={close}
+            onSubmit={(input, acknowledgeDuplicates) =>
+              mutations.create.mutate({ input, acknowledgeDuplicates }, { onSuccess: (created) => setMode({ kind: 'detail', id: created.id }) })
+            }
+          />
+        </Modal>
       )}
       {mode.kind === 'edit' && selected.data && (
-        <ClientForm
-          key={`${selected.data.id}-${selected.data.lock_version}`}
-          client={selected.data}
-          documentTypes={documentTypes}
-          departments={departments}
-          pending={mutations.update.isPending}
-          error={mutations.update.error}
-          onCancel={() => setMode({ kind: 'detail', id: selected.data.id })}
-          onSubmit={(input) =>
-            mutations.update.mutate({ id: selected.data.id, input, lockVersion: selected.data.lock_version }, { onSuccess: () => setMode({ kind: 'detail', id: selected.data.id }) })
-          }
-        />
+        <Modal label={`Editar a ${selected.data.full_name}`} onClose={() => setMode({ kind: 'detail', id: selected.data.id })}>
+          <ClientForm
+            key={`${selected.data.id}-${selected.data.lock_version}`}
+            client={selected.data}
+            documentTypes={documentTypes}
+            departments={departments}
+            pending={mutations.update.isPending}
+            error={mutations.update.error}
+            onCancel={() => setMode({ kind: 'detail', id: selected.data.id })}
+            onSubmit={(input) =>
+              mutations.update.mutate({ id: selected.data.id, input, lockVersion: selected.data.lock_version }, { onSuccess: () => setMode({ kind: 'detail', id: selected.data.id }) })
+            }
+          />
+        </Modal>
       )}
       {mode.kind === 'detail' && selected.data && (
-        <ClientDetail
-          key={`${selected.data.id}-${selected.data.lock_version}`}
-          client={selected.data}
-          onClose={close}
-          onEdit={() => {
-            mutations.update.reset()
-            setMode({ kind: 'edit', id: selected.data.id })
-          }}
-        />
+        <Modal label={`Ficha de ${selected.data.full_name}`} onClose={close}>
+          <ClientDetail
+            key={`${selected.data.id}-${selected.data.lock_version}`}
+            client={selected.data}
+            onClose={close}
+            onEdit={() => {
+              mutations.update.reset()
+              setMode({ kind: 'edit', id: selected.data.id })
+            }}
+          />
+        </Modal>
       )}
 
       {list.isLoading ? (

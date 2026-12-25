@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { usePermissions } from '../../../shared/auth'
 import { useCatalog } from '../../../shared/catalogs'
-import { Badge, Button, IconInput, Spinner } from '../../../shared/ui'
+import { Badge, Button, IconInput, Modal, Spinner } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
 import { usePatient, usePatientMutations, usePatients, type PatientStatus } from '../api'
 import { PatientDetail } from '../components/PatientDetail'
@@ -87,35 +87,41 @@ export function PatientsPage() {
       </div>
 
       {mode.kind === 'create' && (
-        <PatientForm
-          pending={mutations.create.isPending}
-          error={mutations.create.error}
-          onCancel={close}
-          onSubmit={(input) => mutations.create.mutate(input, { onSuccess: (created) => setMode({ kind: 'detail', id: created.id }) })}
-        />
+        <Modal label="Nuevo paciente" onClose={close}>
+          <PatientForm
+            pending={mutations.create.isPending}
+            error={mutations.create.error}
+            onCancel={close}
+            onSubmit={(input) => mutations.create.mutate(input, { onSuccess: (created) => setMode({ kind: 'detail', id: created.id }) })}
+          />
+        </Modal>
       )}
       {mode.kind === 'edit' && selected.data && (
-        <PatientForm
-          key={`${selected.data.id}-${selected.data.lock_version}`}
-          patient={selected.data}
-          pending={mutations.update.isPending}
-          error={mutations.update.error}
-          onCancel={() => setMode({ kind: 'detail', id: selected.data.id })}
-          onSubmit={(input) =>
-            mutations.update.mutate({ id: selected.data.id, input, lockVersion: selected.data.lock_version }, { onSuccess: () => setMode({ kind: 'detail', id: selected.data.id }) })
-          }
-        />
+        <Modal label={`Editar a ${selected.data.name}`} onClose={() => setMode({ kind: 'detail', id: selected.data.id })}>
+          <PatientForm
+            key={`${selected.data.id}-${selected.data.lock_version}`}
+            patient={selected.data}
+            pending={mutations.update.isPending}
+            error={mutations.update.error}
+            onCancel={() => setMode({ kind: 'detail', id: selected.data.id })}
+            onSubmit={(input) =>
+              mutations.update.mutate({ id: selected.data.id, input, lockVersion: selected.data.lock_version }, { onSuccess: () => setMode({ kind: 'detail', id: selected.data.id }) })
+            }
+          />
+        </Modal>
       )}
       {mode.kind === 'detail' && selected.data && (
-        <PatientDetail
-          key={`${selected.data.id}-${selected.data.lock_version}`}
-          patient={selected.data}
-          onClose={close}
-          onEdit={() => {
-            mutations.update.reset()
-            setMode({ kind: 'edit', id: selected.data.id })
-          }}
-        />
+        <Modal label={`Ficha de ${selected.data.name}`} onClose={close}>
+          <PatientDetail
+            key={`${selected.data.id}-${selected.data.lock_version}`}
+            patient={selected.data}
+            onClose={close}
+            onEdit={() => {
+              mutations.update.reset()
+              setMode({ kind: 'edit', id: selected.data.id })
+            }}
+          />
+        </Modal>
       )}
 
       {list.isLoading ? (

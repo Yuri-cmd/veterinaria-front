@@ -39,8 +39,14 @@ export function ClientForm({ client, documentTypes, departments, pending, error,
   const [kind, setKind] = useState<ClientKind>(client?.kind ?? 'person')
   const [fullName, setFullName] = useState(client?.full_name ?? '')
   const [tradeName, setTradeName] = useState(client?.trade_name ?? '')
-  const [documentType, setDocumentType] = useState(client?.document_type ?? 'dni')
-  const [documentNumber, setDocumentNumber] = useState(client?.document_number ?? '')
+  // Cada tipo conserva su propio documento: pasar de Persona a Empresa y volver no borra lo escrito.
+  const [personDocumentType, setPersonDocumentType] = useState(client && client.kind === 'person' ? client.document_type : 'dni')
+  const [personNumber, setPersonNumber] = useState(client && client.kind === 'person' ? client.document_number : '')
+  const [companyNumber, setCompanyNumber] = useState(client && client.kind === 'company' ? client.document_number : '')
+  const documentType = kind === 'company' ? 'ruc' : personDocumentType
+  const documentNumber = kind === 'company' ? companyNumber : personNumber
+  const setDocumentType = setPersonDocumentType
+  const setDocumentNumber = kind === 'company' ? setCompanyNumber : setPersonNumber
   const [contacts, setContacts] = useState<ContactRow[]>(
     client && client.contacts.length > 0 ? client.contacts.map((contact) => ({ type: contact.type, value: contact.value })) : [{ type: 'phone', value: '' }],
   )
@@ -91,13 +97,7 @@ export function ClientForm({ client, documentTypes, departments, pending, error,
       <SegmentedControl
         label="Tipo de cliente"
         value={kind}
-        onChange={(value) => {
-          if (value === kind) return
-          setKind(value as ClientKind)
-          setDocumentType(value === 'company' ? 'ruc' : 'dni')
-          // Un DNI no es un RUC (ni al revés): se vacía para no guardar un documento que no corresponde.
-          setDocumentNumber('')
-        }}
+        onChange={(value) => setKind(value as ClientKind)}
         options={(Object.keys(KIND_LABEL) as ClientKind[]).map((value) => ({ value, label: KIND_LABEL[value] }))}
       />
       <div className="grid items-start gap-gutter-md sm:grid-cols-2">

@@ -156,18 +156,29 @@ describe('ClientsPage', () => {
     expect(await screen.findByText(/Otra persona cambió este cliente/)).toBeInTheDocument()
   })
 
-  it('al cambiar entre persona y empresa se vacía el número de documento', async () => {
+  it('cada tipo conserva su documento al alternar entre persona y empresa', async () => {
     setup(['clients.client.view', 'clients.client.create'])
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
     await user.type(screen.getByLabelText('Número de documento'), '45678912')
 
     await user.click(screen.getByRole('radio', { name: 'Empresa' }))
-
     expect(screen.getByLabelText('RUC')).toHaveValue('')
     await user.type(screen.getByLabelText('RUC'), '20123456786')
+
+    await user.click(screen.getByRole('radio', { name: 'Persona' }))
+    expect(screen.getByLabelText('Número de documento')).toHaveValue('45678912')
     await user.click(screen.getByRole('radio', { name: 'Empresa' }))
     expect(screen.getByLabelText('RUC')).toHaveValue('20123456786')
   })
-})
 
+  it('el formulario se abre en una ventana modal y Escape la cierra', async () => {
+    setup(['clients.client.view', 'clients.client.create'])
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Nuevo cliente' }))
+
+    expect(screen.getByRole('dialog', { name: 'Nuevo cliente' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
