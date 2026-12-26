@@ -4,6 +4,135 @@
  */
 
 export interface paths {
+    "/admission/scales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admission.scales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admission/admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cola del día en la sede activa, más lo que sigue abierto de días anteriores */
+        get: operations["admission.admissions.index"];
+        put?: never;
+        post: operations["admission.admissions.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admission/admissions/{admission}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admission.admissions.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admission/admissions/{admission}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admission.admissions.triage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admission/admissions/{admission}/vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admission.admissions.vitals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admission/admissions/{admission}/priority": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admission.admissions.priority"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admission/admissions/{admission}/destination": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admission.admissions.destination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admission/admissions/{admission}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admission.admissions.transition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scheduling/appointments": {
         parameters: {
             query?: never;
@@ -1725,6 +1854,18 @@ export interface components {
             measured_at?: string | null;
             note?: string | null;
         };
+        /**
+         * AdmissionPriority
+         * @description Clasificación de prioridad bajo el protocolo de la clínica. El número más bajo se atiende primero.
+         * @enum {string}
+         */
+        AdmissionPriority: "critical" | "emergency" | "urgent" | "priority" | "scheduled";
+        /**
+         * AdmissionStatus
+         * @description Estados de una admisión (§7). Las transiciones permitidas están aquí y nada más las cambia.
+         * @enum {string}
+         */
+        AdmissionStatus: "waiting" | "in_triage" | "waiting_care" | "in_care" | "done" | "cancelled";
         /** AlertResource */
         AlertResource: {
             id: string;
@@ -1764,6 +1905,14 @@ export interface components {
             kind_label: "Recepción" | "Consulta" | "Emergencias" | "Hospitalización" | "Cirugía" | "Laboratorio" | "Imágenes" | "Farmacia" | "Peluquería" | "Hospedaje" | "Aislamiento" | "Otra";
             is_active: boolean;
             lock_version: number;
+        };
+        /** ArriveRequest */
+        ArriveRequest: {
+            appointment_id?: string | null;
+            patient_id?: string | null;
+            client_id?: string | null;
+            priority?: components["schemas"]["AdmissionPriority"] | null;
+            visit_reason?: string | null;
         };
         /** AuthUserResource */
         AuthUserResource: {
@@ -1929,6 +2078,17 @@ export interface components {
             valid: boolean;
             verified_at: string | null;
         };
+        /**
+         * Destination
+         * @description A dónde va el paciente después de la admisión. Quién lo decide y cuándo queda registrado.
+         * @enum {string}
+         */
+        Destination: "wait" | "consult" | "emergency" | "hospitalization" | "referral";
+        /** DestinationRequest */
+        DestinationRequest: {
+            destination: components["schemas"]["Destination"];
+            note?: string | null;
+        };
         /** DuplicateCheckRequest */
         DuplicateCheckRequest: {
             full_name: string;
@@ -2085,6 +2245,11 @@ export interface components {
                 id: string;
                 full_name: string;
             } | null;
+        };
+        /** PriorityRequest */
+        PriorityRequest: {
+            priority: components["schemas"]["AdmissionPriority"];
+            note?: string | null;
         };
         /** RegisterDeathRequest */
         RegisterDeathRequest: {
@@ -2379,12 +2544,49 @@ export interface components {
             created_at: string | null;
             lock_version: number;
         };
+        /** TransitionAdmissionRequest */
+        TransitionAdmissionRequest: {
+            to: components["schemas"]["AdmissionStatus"];
+            reason_code?: string | null;
+            reason_note?: string | null;
+            lock_version: number;
+        };
         /** TransitionAppointmentRequest */
         TransitionAppointmentRequest: {
             to: components["schemas"]["AppointmentStatus"];
             reason_code?: string | null;
             reason_note?: string | null;
             lock_version: number;
+        };
+        /** TriageRequest */
+        TriageRequest: {
+            pain?: number | null;
+            flags?: ("bleeding" | "seizures" | "respiratory_distress" | "trauma" | "vomiting" | "poisoning" | "other")[] | null;
+            observation?: string | null;
+            priority?: components["schemas"]["AdmissionPriority"] | null;
+            priority_note?: string | null;
+            vitals?: {
+                weight_kg?: number | null;
+                temperature_c?: number | null;
+                heart_rate?: number | null;
+                respiratory_rate?: number | null;
+                bp_systolic?: number | null;
+                bp_diastolic?: number | null;
+                spo2?: number | null;
+                note?: string | null;
+            } | null;
+            /** @enum {string|null} */
+            consciousness?: "alert" | "depressed" | "stupor" | "comatose" | null;
+            /** @enum {string|null} */
+            hydration?: "normal" | "mild" | "moderate" | "severe" | null;
+            /** @enum {string|null} */
+            mucous?: "pink" | "pale" | "cyanotic" | "icteric" | "injected" | null;
+            /** @enum {string|null} */
+            capillary_refill?: "lt2" | "2to3" | "gt3" | null;
+            /** @enum {string|null} */
+            mobility?: "normal" | "limited" | "unable" | null;
+            /** @enum {string|null} */
+            breathing?: "normal" | "labored" | "distress" | null;
         };
         /** Ubigeo */
         Ubigeo: {
@@ -2477,7 +2679,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -2536,6 +2738,17 @@ export interface components {
         /** VersionedCatalogRequest */
         VersionedCatalogRequest: {
             lock_version?: number | null;
+        };
+        /** VitalsRequest */
+        VitalsRequest: {
+            weight_kg?: number | null;
+            temperature_c?: number | null;
+            heart_rate?: number | null;
+            respiratory_rate?: number | null;
+            bp_systolic?: number | null;
+            bp_diastolic?: number | null;
+            spo2?: number | null;
+            note?: string | null;
         };
     };
     responses: {
@@ -2599,6 +2812,626 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "admission.scales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            scales: string;
+                            flags: unknown[];
+                            priorities: unknown[];
+                            destinations: unknown[];
+                            vital_units: {
+                                /** @constant */
+                                weight_kg: "kg";
+                                /** @constant */
+                                temperature_c: "°C";
+                                /** @constant */
+                                heart_rate: "lpm";
+                                /** @constant */
+                                respiratory_rate: "rpm";
+                                /** @constant */
+                                blood_pressure: "mmHg";
+                                /** @constant */
+                                spo2: "%";
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "admission.admissions.index": {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: {
+                                id: string;
+                                code: string;
+                                /** @enum {string} */
+                                status: "waiting" | "in_triage" | "waiting_care" | "in_care" | "done" | "cancelled";
+                                /** @enum {string} */
+                                status_label: "En espera" | "En triaje" | "Esperando atención" | "En atención" | "Finalizada" | "Cancelada";
+                                allowed_next: unknown[];
+                                /** @enum {string} */
+                                priority: "critical" | "emergency" | "urgent" | "priority" | "scheduled";
+                                /** @enum {string} */
+                                priority_label: "Crítico" | "Emergencia" | "Urgente" | "Prioritario" | "Programado";
+                                patient: {
+                                    id: string;
+                                    name: string;
+                                    code: string;
+                                    alert_level: string | null;
+                                };
+                                client: {
+                                    id: string;
+                                    name: string;
+                                };
+                                appointment: {
+                                    id: string | null;
+                                    code: string | null;
+                                } | null;
+                                staff: {
+                                    id: string | null;
+                                    name: string | null;
+                                } | null;
+                                visit_reason: string | null;
+                                /** @enum {string|null} */
+                                destination: "wait" | "consult" | "emergency" | "hospitalization" | "referral" | null;
+                                /** @enum {string|null} */
+                                destination_label: "Espera" | "Consulta" | "Emergencia" | "Hospitalización" | "Derivación" | null;
+                                destination_note: string | null;
+                                status_reason: string | null;
+                                triaged: string | boolean;
+                                flags: string | string[];
+                                arrived_at: string;
+                                arrived_time: string;
+                                waiting_minutes: unknown;
+                                lock_version: number;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admission.admissions.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ArriveRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            /** @enum {string} */
+                            status: "waiting" | "in_triage" | "waiting_care" | "in_care" | "done" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "En espera" | "En triaje" | "Esperando atención" | "En atención" | "Finalizada" | "Cancelada";
+                            allowed_next: unknown[];
+                            /** @enum {string} */
+                            priority: "critical" | "emergency" | "urgent" | "priority" | "scheduled";
+                            /** @enum {string} */
+                            priority_label: "Crítico" | "Emergencia" | "Urgente" | "Prioritario" | "Programado";
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            appointment: {
+                                id: string | null;
+                                code: string | null;
+                            } | null;
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            visit_reason: string | null;
+                            /** @enum {string|null} */
+                            destination: "wait" | "consult" | "emergency" | "hospitalization" | "referral" | null;
+                            /** @enum {string|null} */
+                            destination_label: "Espera" | "Consulta" | "Emergencia" | "Hospitalización" | "Derivación" | null;
+                            destination_note: string | null;
+                            status_reason: string | null;
+                            triaged: string | boolean;
+                            flags: string | string[];
+                            arrived_at: string;
+                            arrived_time: string;
+                            waiting_minutes: unknown;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admission.admissions.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            /** @enum {string} */
+                            status: "waiting" | "in_triage" | "waiting_care" | "in_care" | "done" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "En espera" | "En triaje" | "Esperando atención" | "En atención" | "Finalizada" | "Cancelada";
+                            allowed_next: unknown[];
+                            /** @enum {string} */
+                            priority: "critical" | "emergency" | "urgent" | "priority" | "scheduled";
+                            /** @enum {string} */
+                            priority_label: "Crítico" | "Emergencia" | "Urgente" | "Prioritario" | "Programado";
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            appointment: {
+                                id: string | null;
+                                code: string | null;
+                            } | null;
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            visit_reason: string | null;
+                            /** @enum {string|null} */
+                            destination: "wait" | "consult" | "emergency" | "hospitalization" | "referral" | null;
+                            /** @enum {string|null} */
+                            destination_label: "Espera" | "Consulta" | "Emergencia" | "Hospitalización" | "Derivación" | null;
+                            destination_note: string | null;
+                            status_reason: string | null;
+                            triaged: string | boolean;
+                            flags: string | string[];
+                            arrived_at: string;
+                            arrived_time: string;
+                            waiting_minutes: unknown;
+                            lock_version: number;
+                            priority_history: {
+                                from: string | null;
+                                to: string;
+                                note: string | null;
+                                at: string;
+                                at_time: string;
+                            }[];
+                            vitals: {
+                                id: string;
+                                time: string;
+                                weight_kg: string | null;
+                                temperature_c: string | null;
+                                heart_rate: number | null;
+                                respiratory_rate: number | null;
+                                bp_systolic: number | null;
+                                bp_diastolic: number | null;
+                                spo2: number | null;
+                                note: string | null;
+                                measured_by: unknown;
+                            }[];
+                            triage: {
+                                id: string;
+                                consciousness: string | null;
+                                hydration: string | null;
+                                mucous: string | null;
+                                capillary_refill: string | null;
+                                pain: number | null;
+                                mobility: string | null;
+                                breathing: string | null;
+                                flags: string[];
+                                observation: string | null;
+                                assessed_by: unknown;
+                                assessed_time: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "admission.admissions.triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TriageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            /** @enum {string} */
+                            status: "waiting" | "in_triage" | "waiting_care" | "in_care" | "done" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "En espera" | "En triaje" | "Esperando atención" | "En atención" | "Finalizada" | "Cancelada";
+                            allowed_next: unknown[];
+                            /** @enum {string} */
+                            priority: "critical" | "emergency" | "urgent" | "priority" | "scheduled";
+                            /** @enum {string} */
+                            priority_label: "Crítico" | "Emergencia" | "Urgente" | "Prioritario" | "Programado";
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            appointment: {
+                                id: string | null;
+                                code: string | null;
+                            } | null;
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            visit_reason: string | null;
+                            /** @enum {string|null} */
+                            destination: "wait" | "consult" | "emergency" | "hospitalization" | "referral" | null;
+                            /** @enum {string|null} */
+                            destination_label: "Espera" | "Consulta" | "Emergencia" | "Hospitalización" | "Derivación" | null;
+                            destination_note: string | null;
+                            status_reason: string | null;
+                            triaged: string | boolean;
+                            flags: string | string[];
+                            arrived_at: string;
+                            arrived_time: string;
+                            waiting_minutes: unknown;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admission.admissions.vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VitalsRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            time: string;
+                            weight_kg: string | null;
+                            temperature_c: string | null;
+                            heart_rate: number | null;
+                            respiratory_rate: number | null;
+                            bp_systolic: number | null;
+                            bp_diastolic: number | null;
+                            spo2: number | null;
+                            note: string | null;
+                            measured_by: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admission.admissions.priority": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriorityRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            /** @enum {string} */
+                            status: "waiting" | "in_triage" | "waiting_care" | "in_care" | "done" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "En espera" | "En triaje" | "Esperando atención" | "En atención" | "Finalizada" | "Cancelada";
+                            allowed_next: unknown[];
+                            /** @enum {string} */
+                            priority: "critical" | "emergency" | "urgent" | "priority" | "scheduled";
+                            /** @enum {string} */
+                            priority_label: "Crítico" | "Emergencia" | "Urgente" | "Prioritario" | "Programado";
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            appointment: {
+                                id: string | null;
+                                code: string | null;
+                            } | null;
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            visit_reason: string | null;
+                            /** @enum {string|null} */
+                            destination: "wait" | "consult" | "emergency" | "hospitalization" | "referral" | null;
+                            /** @enum {string|null} */
+                            destination_label: "Espera" | "Consulta" | "Emergencia" | "Hospitalización" | "Derivación" | null;
+                            destination_note: string | null;
+                            status_reason: string | null;
+                            triaged: string | boolean;
+                            flags: string | string[];
+                            arrived_at: string;
+                            arrived_time: string;
+                            waiting_minutes: unknown;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admission.admissions.destination": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            /** @enum {string} */
+                            status: "waiting" | "in_triage" | "waiting_care" | "in_care" | "done" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "En espera" | "En triaje" | "Esperando atención" | "En atención" | "Finalizada" | "Cancelada";
+                            allowed_next: unknown[];
+                            /** @enum {string} */
+                            priority: "critical" | "emergency" | "urgent" | "priority" | "scheduled";
+                            /** @enum {string} */
+                            priority_label: "Crítico" | "Emergencia" | "Urgente" | "Prioritario" | "Programado";
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            appointment: {
+                                id: string | null;
+                                code: string | null;
+                            } | null;
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            visit_reason: string | null;
+                            /** @enum {string|null} */
+                            destination: "wait" | "consult" | "emergency" | "hospitalization" | "referral" | null;
+                            /** @enum {string|null} */
+                            destination_label: "Espera" | "Consulta" | "Emergencia" | "Hospitalización" | "Derivación" | null;
+                            destination_note: string | null;
+                            status_reason: string | null;
+                            triaged: string | boolean;
+                            flags: string | string[];
+                            arrived_at: string;
+                            arrived_time: string;
+                            waiting_minutes: unknown;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admission.admissions.transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionAdmissionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            /** @enum {string} */
+                            status: "waiting" | "in_triage" | "waiting_care" | "in_care" | "done" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "En espera" | "En triaje" | "Esperando atención" | "En atención" | "Finalizada" | "Cancelada";
+                            allowed_next: unknown[];
+                            /** @enum {string} */
+                            priority: "critical" | "emergency" | "urgent" | "priority" | "scheduled";
+                            /** @enum {string} */
+                            priority_label: "Crítico" | "Emergencia" | "Urgente" | "Prioritario" | "Programado";
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            appointment: {
+                                id: string | null;
+                                code: string | null;
+                            } | null;
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            visit_reason: string | null;
+                            /** @enum {string|null} */
+                            destination: "wait" | "consult" | "emergency" | "hospitalization" | "referral" | null;
+                            /** @enum {string|null} */
+                            destination_label: "Espera" | "Consulta" | "Emergencia" | "Hospitalización" | "Derivación" | null;
+                            destination_note: string | null;
+                            status_reason: string | null;
+                            triaged: string | boolean;
+                            flags: string | string[];
+                            arrived_at: string;
+                            arrived_time: string;
+                            waiting_minutes: unknown;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "scheduling.appointments.index": {
         parameters: {
             query: {
@@ -5938,7 +6771,7 @@ export interface operations {
     "reasons.index": {
         parameters: {
             query: {
-                category: "appointment_cancellation" | "appointment_no_show";
+                category: "appointment_cancellation" | "appointment_no_show" | "admission_cancellation";
             };
             header?: never;
             path?: never;

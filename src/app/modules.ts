@@ -37,6 +37,15 @@ export const APP_MODULES: readonly AppModule[] = [
     placement: 'main',
   },
   {
+    path: '/admision',
+    label: 'Admisión',
+    icon: 'schedule',
+    anyOf: ['admission.admission.view'],
+    milestone: 'H02',
+    description: 'Llegada del paciente, triaje, prioridad y cola de atención de la sede.',
+    placement: 'main',
+  },
+  {
     path: '/clientes',
     label: 'Clientes',
     icon: 'person_add',

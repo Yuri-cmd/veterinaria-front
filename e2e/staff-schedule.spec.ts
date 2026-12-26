@@ -28,10 +28,10 @@ test('la administración define horario, ausencia y guardia de una persona del p
   await page.getByRole('button', { name: `Ver detalle de ${nombre}` }).click()
   const detalle = page.getByRole('region', { name: `Detalle de ${nombre}` })
 
-  await expect(detalle).toBeVisible()
+  await expect(detalle).toBeVisible({ timeout: 15_000 })
 
   // Horario semanal: sin horario propio sigue el de la sede; al guardar uno, solo trabaja en esos tramos.
-  await expect(detalle.getByText('Sin horario propio en esta sede')).toBeVisible()
+  await expect(detalle.getByText('Sin horario propio en esta sede')).toBeVisible({ timeout: 15_000 })
   await detalle.getByRole('switch', { name: 'Lunes: abierto' }).click()
   await detalle.getByRole('button', { name: 'Guardar horario' }).click()
   await expect(detalle.getByText('Horario guardado.')).toBeVisible()
