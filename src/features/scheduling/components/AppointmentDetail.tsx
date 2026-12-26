@@ -5,7 +5,7 @@ import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
 import { Alert, Badge, Button, FormField, Input, Select, Spinner, Textarea } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
 import { bookingMessage, useAppointmentMutations, useReasons, useSlots, type Appointment } from '../api'
-import { formatLong } from '../dates'
+import { formatLong, todayIso } from '../dates'
 import { ACTION_LABEL, CHANNEL_LABEL, REASON_STATES, STATUS_TONE } from '../labels'
 
 interface AppointmentDetailProps {
@@ -17,17 +17,23 @@ type Step = 'view' | 'cancel' | 'no_show' | 'reschedule'
 
 /** Detalle de una cita y lo que se puede hacer con ella según su estado; cancelar, inasistencia y reprogramar piden su motivo. */
 export function AppointmentDetail({ appointment, onClose }: AppointmentDetailProps) {
-  const canManage = usePermissions().can('scheduling.appointment.manage')
-  const { transition, reschedule } = useAppointmentMutations()
+  const permissions = usePermissions()
+  const canManage = permissions.can('scheduling.appointment.manage')
+  const { transition, reschedule, arrive } = useAppointmentMutations()
   const alerts = usePatientAlerts(appointment.patient.id)
   const [step, setStep] = useState<Step>('view')
   const direct = appointment.allowed_next.filter((next) => !REASON_STATES.includes(next.value))
   const canCancel = appointment.allowed_next.some((next) => next.value === 'cancelled')
   const canNoShow = appointment.allowed_next.some((next) => next.value === 'no_show')
   const canReschedule = appointment.allowed_next.some((next) => next.value === 'rescheduled')
+  const canArrive =
+    permissions.can('admission.admission.manage') &&
+    appointment.date === todayIso() &&
+    ['requested', 'pending', 'confirmed'].includes(appointment.status)
   const back = () => {
     transition.reset()
     reschedule.reset()
+    arrive.reset()
     setStep('view')
   }
 
@@ -60,6 +66,16 @@ export function AppointmentDetail({ appointment, onClose }: AppointmentDetailPro
           </dl>
 
           {transition.error && <Alert tone="error">{bookingMessage(transition.error)}</Alert>}
+          {arrive.error && <Alert tone="error">{bookingMessage(arrive.error)}</Alert>}
+
+          {canArrive && (
+            <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-lg bg-surface-container-low p-gutter-md">
+              <p className="font-body text-body-md text-on-surface-variant">¿Ya llegó el paciente? Pasa a la cola de espera de Admisión.</p>
+              <Button disabled={arrive.isPending} onClick={() => arrive.mutate(appointment.id, { onSuccess: onClose })}>
+                Registrar llegada
+              </Button>
+            </div>
+          )}
 
           {canManage && appointment.allowed_next.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-gutter-md border-t border-outline-variant pt-gutter-md">

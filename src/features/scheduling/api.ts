@@ -168,7 +168,20 @@ export function useAppointmentMutations() {
     },
   })
 
-  return { book, transition, reschedule }
+  // La llegada se registra en Admisión; esta feature solo llama a la API y refresca la cola. El backend ya mueve la cita a «en espera».
+  const arrive = useMutation({
+    mutationFn: (appointmentId: string) =>
+      apiFetch<{ data: { code: string } }>('/admission/admissions', { method: 'POST', body: { appointment_id: appointmentId } }).then((response) => response.data),
+    onSuccess: () => {
+      void refresh()
+      void client.invalidateQueries({ queryKey: ['admission'] })
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) void refresh()
+    },
+  })
+
+  return { book, transition, reschedule, arrive }
 }
 
 /** Mensaje claro para el formulario: los choques de horario y de estado traen su propia explicación. */

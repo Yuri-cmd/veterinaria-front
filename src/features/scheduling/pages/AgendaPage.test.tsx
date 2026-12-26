@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearActiveBranch } from '../../../shared/branch/activeBranch'
 import { makeSession } from '../../../test/session'
+import { todayIso } from '../dates'
 import { AgendaPage } from './AgendaPage'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
@@ -119,6 +120,33 @@ describe('AgendaPage', () => {
 
     expect(await within(form).findByText('El consultorio o recurso ya está ocupado en ese horario.')).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Nueva cita' })).toBeInTheDocument()
+  })
+
+  it('registrar la llegada de una cita de hoy la manda a la cola de Admisión', async () => {
+    const mock = setup(['scheduling.appointment.view', 'admission.admission.manage'], { appointments: [{ ...APPOINTMENT, date: todayIso() }] })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: /Cita de Max/ }))
+    await user.click(await screen.findByRole('button', { name: 'Registrar llegada' }))
+
+    await waitFor(() => expect(callsTo(mock, 'POST', '/admission/admissions')).toHaveLength(1))
+    expect(bodyOf(callsTo(mock, 'POST', '/admission/admissions')[0] as [string, RequestInit])).toEqual({ appointment_id: 'A1' })
+  })
+
+  it('no ofrece registrar la llegada si la cita es de otro día o la persona no atiende la recepción', async () => {
+    setup(['scheduling.appointment.view', 'admission.admission.manage'])
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Cita de Max/ }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Registrar llegada' })).not.toBeInTheDocument()
+  })
+
+  it('sin permiso de admisión tampoco aparece el botón, aunque la cita sea de hoy', async () => {
+    setup(['scheduling.appointment.view', 'scheduling.appointment.manage'], { appointments: [{ ...APPOINTMENT, date: todayIso() }] })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Cita de Max/ }))
+    expect(await screen.findByRole('button', { name: 'Confirmar cita' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Registrar llegada' })).not.toBeInTheDocument()
   })
 
   it('confirmar una cita cambia su estado con la versión que se vio', async () => {
