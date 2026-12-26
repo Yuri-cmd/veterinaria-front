@@ -145,6 +145,14 @@ export function useAdmissions(live = false) {
   })
 }
 
+/** Emergencia: crea un paciente provisional (datos mínimos, sin titular) para poder admitirlo ya. Se fusiona después con su expediente. */
+export function useProvisionalPatient() {
+  return useMutation({
+    mutationFn: (input: { species: string; color?: string; notes?: string }) =>
+      apiFetch<{ data: { id: string; name: string; code: string } }>('/patients/provisional', { method: 'POST', body: input }).then((response) => response.data),
+  })
+}
+
 export function useAdmission(id: string) {
   return useQuery({
     queryKey: [...admissionKey, 'detail', id],

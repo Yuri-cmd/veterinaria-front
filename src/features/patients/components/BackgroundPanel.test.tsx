@@ -36,7 +36,7 @@ function setup(permissions: string[], background = { history: [CADERA], allergie
   vi.stubGlobal('fetch', fetchMock)
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <PatientDetail patient={PATIENT} onEdit={() => undefined} onClose={() => undefined} />
+      <PatientDetail patient={PATIENT} onEdit={() => undefined} onMerge={() => undefined} onClose={() => undefined} />
     </QueryClientProvider>,
   )
   return fetchMock

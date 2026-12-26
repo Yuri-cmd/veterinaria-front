@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { usePermissions } from '../../../shared/auth'
 import { useCatalog } from '../../../shared/catalogs'
+import { MergeHistory } from '../../../shared/merge'
 import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
 import { Alert, Badge, Button, FormField, Input, Select, Tabs } from '../../../shared/ui'
 import { patientFieldErrors, patientMessage, usePatientMutations, type DeathType, type Patient } from '../api'
@@ -11,6 +12,7 @@ import { DEATH_LABEL, RELATIONSHIP_LABEL, STATUS_LABEL, nameOf } from '../labels
 interface PatientDetailProps {
   patient: Patient
   onEdit: () => void
+  onMerge: () => void
   onClose: () => void
 }
 
@@ -168,9 +170,11 @@ function DeathPanel({ patient, canEdit, canReverse }: { patient: Patient; canEdi
 }
 
 /** Ficha del paciente: datos, titulares con sus permisos, peso y fallecimiento; con permiso, una pestaña de antecedentes y alergias. */
-export function PatientDetail({ patient, onEdit, onClose }: PatientDetailProps) {
+export function PatientDetail({ patient, onEdit, onMerge, onClose }: PatientDetailProps) {
   const { can } = usePermissions()
-  const canEdit = can('patients.patient.update')
+  const merged = patient.status === 'merged'
+  const canEdit = can('patients.patient.update') && !merged
+  const canMerge = can('patients.patient.merge')
   const species = useCatalog('species').data ?? []
   const breeds = useCatalog('breed', patient.species).data ?? []
   const sexes = useCatalog('sex').data ?? []
@@ -190,9 +194,17 @@ export function PatientDetail({ patient, onEdit, onClose }: PatientDetailProps) 
             {patient.sex ? ` · ${nameOf(sexes, patient.sex)}` : ''}
             {patient.age ? ` · ${patient.age}` : ''}
           </p>
-          <Badge tone={deceased ? 'danger' : patient.status === 'active' ? 'success' : 'neutral'}>{STATUS_LABEL[patient.status]}</Badge>
+          <div className="flex flex-wrap items-center gap-gutter-xs">
+            <Badge tone={deceased ? 'danger' : patient.status === 'active' ? 'success' : 'neutral'}>{STATUS_LABEL[patient.status]}</Badge>
+            {patient.is_provisional && <Badge tone="warning">Provisional</Badge>}
+          </div>
         </div>
         <div className="flex flex-wrap gap-gutter-sm">
+          {canMerge && !merged && !deceased && (
+            <Button variant="secondary" onClick={onMerge}>
+              {patient.is_provisional ? 'Fusionar con su expediente' : 'Fusionar con otro paciente'}
+            </Button>
+          )}
           {canEdit && !deceased && (
             <Button variant="secondary" onClick={onEdit}>
               Editar
@@ -203,6 +215,9 @@ export function PatientDetail({ patient, onEdit, onClose }: PatientDetailProps) 
           </Button>
         </div>
       </header>
+
+      {merged && <Alert tone="info">Este paciente se fusionó con otro expediente: su historial ya está allí. Si fue un error, se puede deshacer desde el historial de fusiones.</Alert>}
+      {patient.is_provisional && !merged && <Alert tone="info">Paciente de emergencia sin titular conocido. Cuando llegue su dueño, fusiónalo con su expediente para unir el historial.</Alert>}
 
       <Tabs
         label="Secciones de la ficha"
@@ -250,6 +265,7 @@ export function PatientDetail({ patient, onEdit, onClose }: PatientDetailProps) 
 
       <WeightPanel patient={patient} canEdit={canEdit} />
       <DeathPanel patient={patient} canEdit={canEdit} canReverse={can('patients.patient.reverse_death')} />
+      <MergeHistory entity="patient" recordId={patient.id} canUndo={canMerge} />
         </>
       )}
     </section>

@@ -1,0 +1,5 @@
+export { mergeMessage, useMergeHistory, useMergeMutations } from './api'
+export type { MergeEntity, MergeLog } from './api'
+export { MergeDialog } from './MergeDialog'
+export type { MergeCandidate } from './MergeDialog'
+export { MergeHistory } from './MergeHistory'

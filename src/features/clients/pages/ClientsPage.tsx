@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
 import { useCatalog, useUbigeoDepartments } from '../../../shared/catalogs'
+import { useClientLookup } from '../../../shared/clients'
+import { MergeDialog, type MergeCandidate } from '../../../shared/merge'
 import { Badge, Button, IconInput, Modal, Spinner } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
 import { useClient, useClientMutations, useClients, type ClientStatus } from '../api'
@@ -15,7 +17,16 @@ const FILTERS: readonly { value: ClientStatus | 'all'; label: string }[] = [
   { value: 'all', label: 'Todos' },
 ]
 
-type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'detail'; id: string } | { kind: 'edit'; id: string }
+type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'detail'; id: string } | { kind: 'edit'; id: string } | { kind: 'merge'; id: string }
+
+/** Candidatos para fusionar: clientes activos que coinciden con lo escrito, en la forma que pide el diálogo de fusión. */
+function useClientCandidates(text: string): { data?: MergeCandidate[]; isFetching: boolean } {
+  const lookup = useClientLookup(text)
+  return {
+    data: lookup.data?.map((option) => ({ id: option.id, title: option.full_name, subtitle: documentText(option.document_type, option.document_number) })),
+    isFetching: lookup.isFetching,
+  }
+}
 
 /** Clientes: búsqueda unificada (nombre, documento, teléfono o correo), alta en pasos, ficha y edición. */
 export function ClientsPage() {
@@ -43,7 +54,7 @@ export function ClientsPage() {
   }, [text])
 
   const list = useClients(debounced, status, page)
-  const selectedId = mode.kind === 'detail' || mode.kind === 'edit' ? mode.id : null
+  const selectedId = mode.kind === 'detail' || mode.kind === 'edit' || mode.kind === 'merge' ? mode.id : null
   const selected = useClient(selectedId)
   const documentTypes = useCatalog('document_type').data ?? []
   const departments = useUbigeoDepartments().data ?? []
@@ -128,12 +139,23 @@ export function ClientsPage() {
           />
         </Modal>
       )}
+      {mode.kind === 'merge' && selected.data && (
+        <Modal label="Fusionar clientes" onClose={() => setMode({ kind: 'detail', id: selected.data.id })}>
+          <MergeDialog
+            entity="client"
+            current={{ id: selected.data.id, title: selected.data.full_name, subtitle: documentText(selected.data.document_type, selected.data.document_number) }}
+            useSearch={useClientCandidates}
+            onClose={() => setMode({ kind: 'detail', id: selected.data.id })}
+          />
+        </Modal>
+      )}
       {mode.kind === 'detail' && selected.data && (
         <Modal label={`Ficha de ${selected.data.full_name}`} onClose={close}>
           <ClientDetail
             key={`${selected.data.id}-${selected.data.lock_version}`}
             client={selected.data}
             onClose={close}
+            onMerge={() => setMode({ kind: 'merge', id: selected.data.id })}
             onEdit={() => {
               mutations.update.reset()
               setMode({ kind: 'edit', id: selected.data.id })
@@ -176,7 +198,7 @@ export function ClientsPage() {
                     </div>
                   </td>
                   <td className="px-gutter-md py-gutter-sm">
-                    <Badge tone={client.status === 'active' ? 'success' : 'neutral'}>{client.status === 'active' ? 'Activo' : 'Inactivo'}</Badge>
+                    <Badge tone={client.status === 'active' ? 'success' : 'neutral'}>{client.status === 'merged' ? 'Fusionado' : client.status === 'active' ? 'Activo' : 'Inactivo'}</Badge>
                   </td>
                   <td className="px-gutter-md py-gutter-xs text-right">
                     <Button variant="ghost" size="sm" aria-label={`Ver ficha de ${client.full_name}`} onClick={() => setMode({ kind: 'detail', id: client.id })}>

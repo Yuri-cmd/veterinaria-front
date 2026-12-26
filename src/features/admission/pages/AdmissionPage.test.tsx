@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearActiveBranch } from '../../../shared/branch/activeBranch'
@@ -32,7 +32,9 @@ function setup(permissions: string[], queue: unknown[] = [WAITING, IN_CARE]) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (url.includes('/auth/me')) return json({ data: makeSession({ permissions }) })
+    if (method === 'POST' && url.endsWith('/patients/provisional')) return json({ data: { id: 'PP1', name: 'Provisional PAC-000009', code: 'PAC-000009' } }, 201)
     if (method === 'POST') return json({ data: WAITING }, 201)
+    if (url.includes('/catalogs/species')) return json({ data: [{ code: 'dog', name: 'Canino' }, { code: 'cat', name: 'Felino' }] })
     if (url.includes('/admission/scales')) return json({ data: SCALES })
     if (url.endsWith('/admission/admissions')) return json({ data: queue })
     if (/\/admission\/admissions\/AD1$/.test(url)) return json({ data: { ...WAITING, priority_history: [{ from: null, to: 'Prioritario', note: 'Llegada sin cita', at: 'a', at_time: '09:00' }] } })
@@ -94,6 +96,43 @@ describe('AdmissionPage', () => {
 
     const call = posts(mock).find(([url]) => String(url).endsWith('/admission/admissions'))
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ patient_id: 'P1', priority: 'priority' })
+  })
+
+  it('registra una emergencia sin dueño: crea el provisional y lo admite como emergencia', async () => {
+    const mock = setup(['admission.admission.view', 'admission.admission.manage', 'patients.patient.create'])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Registrar llegada' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('radio', { name: 'Emergencia sin dueño' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar emergencia' }))
+    expect(await within(dialog).findByText('Elige la especie.')).toBeInTheDocument()
+    expect(posts(mock)).toHaveLength(0)
+
+    await user.click(within(dialog).getByRole('combobox', { name: 'Especie' }))
+    await user.click(await screen.findByRole('option', { name: 'Canino' }))
+    await user.type(within(dialog).getByLabelText('Color o señas'), 'marrón con collar rojo')
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar emergencia' }))
+
+    await waitFor(() => expect(posts(mock).some(([url]) => String(url).endsWith('/admission/admissions'))).toBe(true))
+    const created = posts(mock).find(([url]) => String(url).endsWith('/patients/provisional'))
+    expect(JSON.parse(String(created?.[1]?.body))).toEqual({ species: 'dog', color: 'marrón con collar rojo' })
+    const arrival = posts(mock).find(([url]) => String(url).endsWith('/admission/admissions'))
+    expect(JSON.parse(String(arrival?.[1]?.body))).toEqual({ patient_id: 'PP1', priority: 'emergency' })
+  })
+
+  it('sin permiso para crear pacientes no ofrece la emergencia sin dueño', async () => {
+    setup(['admission.admission.view', 'admission.admission.manage'])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Registrar llegada' }))
+    expect(screen.queryByRole('radio', { name: 'Emergencia sin dueño' })).not.toBeInTheDocument()
+  })
+
+  it('muestra "Sin titular identificado" cuando el paciente es un provisional', async () => {
+    setup(['admission.admission.view'], [{ ...WAITING, client: { id: null, name: null } }])
+
+    expect(await screen.findByText(/Sin titular identificado/)).toBeInTheDocument()
   })
 
   it('el veterinario ve las alertas, inicia el triaje y guarda la hoja', async () => {

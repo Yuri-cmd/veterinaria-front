@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { ApiError, apiFetch } from '../../shared/api'
 
 export type ClientKind = 'person' | 'company'
-export type ClientStatus = 'active' | 'inactive'
+export type ClientStatus = 'active' | 'inactive' | 'merged'
 export type ContactType = 'phone' | 'whatsapp' | 'email'
 export type Channel = 'phone' | 'whatsapp' | 'email' | 'sms'
 

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
 import { useCatalog } from '../../../shared/catalogs'
-import { AlertLevelBadge } from '../../../shared/patients'
+import { MergeDialog, type MergeCandidate } from '../../../shared/merge'
+import { AlertLevelBadge, usePatientLookup } from '../../../shared/patients'
 import { Badge, Button, IconInput, Modal, Spinner } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
 import { usePatient, usePatientMutations, usePatients, type PatientStatus } from '../api'
@@ -17,7 +18,16 @@ const FILTERS: readonly { value: PatientStatus | 'all'; label: string }[] = [
   { value: 'all', label: 'Todos' },
 ]
 
-type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'detail'; id: string } | { kind: 'edit'; id: string }
+type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'detail'; id: string } | { kind: 'edit'; id: string } | { kind: 'merge'; id: string }
+
+/** Candidatos para fusionar: pacientes activos que coinciden con lo escrito, en la forma que pide el diálogo de fusión. */
+function usePatientCandidates(text: string): { data?: MergeCandidate[]; isFetching: boolean } {
+  const lookup = usePatientLookup(text)
+  return {
+    data: lookup.data?.map((option) => ({ id: option.id, title: option.name, subtitle: `${option.code} · Tutor: ${option.primary_owner?.full_name ?? 'sin titular'}` })),
+    isFetching: lookup.isFetching,
+  }
+}
 
 /** Pacientes: búsqueda (nombre, código, microchip o titular), alta en pasos, ficha, peso y fallecimiento. */
 export function PatientsPage() {
@@ -45,7 +55,7 @@ export function PatientsPage() {
   }, [text])
 
   const list = usePatients(debounced, status, page)
-  const selectedId = mode.kind === 'detail' || mode.kind === 'edit' ? mode.id : null
+  const selectedId = mode.kind === 'detail' || mode.kind === 'edit' || mode.kind === 'merge' ? mode.id : null
   const selected = usePatient(selectedId)
   const species = useCatalog('species').data ?? []
   const mutations = usePatientMutations()
@@ -123,12 +133,24 @@ export function PatientsPage() {
           />
         </Modal>
       )}
+      {mode.kind === 'merge' && selected.data && (
+        <Modal label="Fusionar pacientes" onClose={() => setMode({ kind: 'detail', id: selected.data.id })}>
+          <MergeDialog
+            entity="patient"
+            current={{ id: selected.data.id, title: selected.data.name, subtitle: selected.data.code }}
+            defaultKeep={selected.data.is_provisional ? 'other' : 'current'}
+            useSearch={usePatientCandidates}
+            onClose={() => setMode({ kind: 'detail', id: selected.data.id })}
+          />
+        </Modal>
+      )}
       {mode.kind === 'detail' && selected.data && (
         <Modal label={`Ficha de ${selected.data.name}`} onClose={close}>
           <PatientDetail
             key={`${selected.data.id}-${selected.data.lock_version}`}
             patient={selected.data}
             onClose={close}
+            onMerge={() => setMode({ kind: 'merge', id: selected.data.id })}
             onEdit={() => {
               mutations.update.reset()
               setMode({ kind: 'edit', id: selected.data.id })

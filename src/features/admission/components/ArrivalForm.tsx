@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { fieldErrors } from '../../../shared/api'
 import { usePermissions } from '../../../shared/auth'
+import { useCatalog } from '../../../shared/catalogs'
 import { AlertLevelBadge, usePatientLookup, type PatientOption } from '../../../shared/patients'
-import { Alert, Button, FormField, IconInput, SegmentedControl, Select, Spinner, Textarea } from '../../../shared/ui'
-import { admissionMessage, useAdmissionMutations, useReceivableAppointments, type AdmissionPriority } from '../api'
+import { Alert, Button, FormField, IconInput, Input, SegmentedControl, Select, Spinner, Textarea } from '../../../shared/ui'
+import { admissionMessage, useAdmissionMutations, useProvisionalPatient, useReceivableAppointments, type AdmissionPriority } from '../api'
 
 interface ArrivalFormProps {
   onDone: () => void
   onCancel: () => void
 }
 
-type Mode = 'appointment' | 'walk_in'
+type Mode = 'appointment' | 'walk_in' | 'emergency'
 
 const PRIORITIES: { value: AdmissionPriority; label: string }[] = [
   { value: 'priority', label: 'Prioritario' },
@@ -20,7 +21,9 @@ const PRIORITIES: { value: AdmissionPriority; label: string }[] = [
 
 /** Registra la llegada: con la cita de hoy (un clic) o sin cita buscando al paciente. */
 export function ArrivalForm({ onDone, onCancel }: ArrivalFormProps) {
-  const canSeeAgenda = usePermissions().can('scheduling.appointment.view')
+  const permissions = usePermissions()
+  const canSeeAgenda = permissions.can('scheduling.appointment.view')
+  const canEmergency = permissions.can('patients.patient.create')
   const [mode, setMode] = useState<Mode>(canSeeAgenda ? 'appointment' : 'walk_in')
   const { arrive } = useAdmissionMutations()
   const receivable = useReceivableAppointments(canSeeAgenda)
@@ -30,8 +33,31 @@ export function ArrivalForm({ onDone, onCancel }: ArrivalFormProps) {
   const [reason, setReason] = useState('')
   const [missing, setMissing] = useState('')
   const lookup = usePatientLookup(search)
-  const errors = fieldErrors(arrive.error)
-  const general = admissionMessage(arrive.error)
+  const provisional = useProvisionalPatient()
+  const species = useCatalog('species').data ?? []
+  const [speciesCode, setSpeciesCode] = useState('')
+  const [signs, setSigns] = useState('')
+  const [description, setDescription] = useState('')
+  const errors = { ...fieldErrors(provisional.error), ...fieldErrors(arrive.error) }
+  const general = admissionMessage(arrive.error) ?? admissionMessage(provisional.error)
+  const modes = [
+    ...(canSeeAgenda ? [{ value: 'appointment', label: 'Con cita de hoy' }] : []),
+    { value: 'walk_in', label: 'Sin cita' },
+    ...(canEmergency ? [{ value: 'emergency', label: 'Emergencia sin dueño' }] : []),
+  ]
+
+  const submitEmergency = (event: FormEvent) => {
+    event.preventDefault()
+    if (!speciesCode) {
+      setMissing('Elige la especie.')
+      return
+    }
+    setMissing('')
+    provisional.mutate(
+      { species: speciesCode, color: signs.trim() || undefined, notes: description.trim() || undefined },
+      { onSuccess: (created) => arrive.mutate({ patient_id: created.id, priority: 'emergency', visit_reason: reason.trim() || undefined }, { onSuccess: onDone }) },
+    )
+  }
 
   const submitWalkIn = (event: FormEvent) => {
     event.preventDefault()
@@ -50,18 +76,16 @@ export function ArrivalForm({ onDone, onCancel }: ArrivalFormProps) {
         <p className="font-body text-body-md text-on-surface-variant">El paciente entra a la cola de espera de esta sede.</p>
       </header>
 
-      {canSeeAgenda && (
+      {modes.length > 1 && (
         <SegmentedControl
           label="Tipo de llegada"
           value={mode}
           onChange={(value) => {
             arrive.reset()
+            provisional.reset()
             setMode(value as Mode)
           }}
-          options={[
-            { value: 'appointment', label: 'Con cita de hoy' },
-            { value: 'walk_in', label: 'Sin cita' },
-          ]}
+          options={modes}
         />
       )}
 
@@ -95,6 +119,30 @@ export function ArrivalForm({ onDone, onCancel }: ArrivalFormProps) {
             </Button>
           </div>
         </div>
+      ) : mode === 'emergency' ? (
+        <form onSubmit={submitEmergency} noValidate className="flex flex-col gap-gutter-md">
+          <Alert tone="info">Llegó un animal sin dueño conocido. Se registra con lo que se ve y, cuando aparezca su tutor, se fusiona con su expediente.</Alert>
+          <FormField label="Especie" error={missing || errors.species}>
+            {(control) => <Select {...control} value={speciesCode} onChange={setSpeciesCode} placeholder="Elige la especie" options={species.map((option) => ({ value: option.code, label: option.name }))} />}
+          </FormField>
+          <FormField label="Color o señas" hint="Opcional. Por ejemplo: «marrón con collar rojo»." error={errors.color}>
+            {(control) => <Input {...control} value={signs} onChange={(event) => setSigns(event.target.value)} />}
+          </FormField>
+          <FormField label="Qué se sabe" hint="Opcional. Dónde y cómo llegó." error={errors.notes}>
+            {(control) => <Textarea {...control} rows={2} value={description} onChange={(event) => setDescription(event.target.value)} />}
+          </FormField>
+          <FormField label="Motivo de la visita" hint="Opcional." error={errors.visit_reason}>
+            {(control) => <Textarea {...control} rows={2} value={reason} onChange={(event) => setReason(event.target.value)} />}
+          </FormField>
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <Button variant="secondary" onClick={onCancel}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={provisional.isPending || arrive.isPending}>
+              Registrar emergencia
+            </Button>
+          </div>
+        </form>
       ) : (
         <form onSubmit={submitWalkIn} noValidate className="flex flex-col gap-gutter-md">
           <FormField label="Paciente" error={missing || errors.patient_id}>

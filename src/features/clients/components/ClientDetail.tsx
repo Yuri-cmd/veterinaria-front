@@ -1,4 +1,5 @@
 import { usePermissions } from '../../../shared/auth'
+import { MergeHistory } from '../../../shared/merge'
 import { Alert, Badge, Button } from '../../../shared/ui'
 import { clientMessage, useClientMutations, type Client } from '../api'
 import { CHANNEL_LABEL, CONTACT_LABEL, KIND_LABEL, documentText } from '../labels'
@@ -6,12 +7,16 @@ import { CHANNEL_LABEL, CONTACT_LABEL, KIND_LABEL, documentText } from '../label
 interface ClientDetailProps {
   client: Client
   onEdit: () => void
+  onMerge: () => void
   onClose: () => void
 }
 
 /** Ficha del cliente: datos, contactos, direcciones y preferencias; permite editar y activar o desactivar. */
-export function ClientDetail({ client, onEdit, onClose }: ClientDetailProps) {
-  const canUpdate = usePermissions().can('clients.client.update')
+export function ClientDetail({ client, onEdit, onMerge, onClose }: ClientDetailProps) {
+  const permissions = usePermissions()
+  const merged = client.status === 'merged'
+  const canUpdate = permissions.can('clients.client.update') && !merged
+  const canMerge = permissions.can('clients.client.merge')
   const { update } = useClientMutations()
   const active = client.status === 'active'
   const message = clientMessage(update.error)
@@ -25,12 +30,17 @@ export function ClientDetail({ client, onEdit, onClose }: ClientDetailProps) {
             {KIND_LABEL[client.kind]} · {documentText(client.document_type, client.document_number)}
             {client.trade_name ? ` · ${client.trade_name}` : ''}
           </p>
-          <Badge tone={active ? 'success' : 'neutral'}>{active ? 'Activo' : 'Inactivo'}</Badge>
+          <Badge tone={active ? 'success' : 'neutral'}>{merged ? 'Fusionado' : active ? 'Activo' : 'Inactivo'}</Badge>
         </div>
         <div className="flex flex-wrap gap-gutter-sm">
           {canUpdate && (
             <Button variant="secondary" onClick={onEdit}>
               Editar
+            </Button>
+          )}
+          {canMerge && !merged && (
+            <Button variant="secondary" onClick={onMerge}>
+              Fusionar con otro cliente
             </Button>
           )}
           {canUpdate && (
@@ -49,6 +59,7 @@ export function ClientDetail({ client, onEdit, onClose }: ClientDetailProps) {
       </header>
 
       {message && <Alert tone="error">{message}</Alert>}
+      {merged && <Alert tone="info">Este cliente se fusionó con otra ficha: sus pacientes, citas y contactos ya están allí. Si fue un error, se puede deshacer desde el historial de fusiones.</Alert>}
 
       <div className="grid gap-gutter-lg sm:grid-cols-2">
         <section aria-labelledby="client-contacts" className="flex flex-col gap-gutter-xs">
@@ -92,6 +103,8 @@ export function ClientDetail({ client, onEdit, onClose }: ClientDetailProps) {
           {client.marketing_opt_in ? 'Acepta promociones' : 'No acepta promociones'}
         </p>
       </section>
+
+      <MergeHistory entity="client" recordId={client.id} canUndo={canMerge} />
     </section>
   )
 }

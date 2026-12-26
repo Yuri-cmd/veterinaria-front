@@ -45,6 +45,7 @@ const ACTIONS: Record<string, string> = {
   export: 'Exportar',
   sign: 'Firmar',
   verify: 'Verificar',
+  merge: 'Fusionar duplicados',
   view_restricted: 'Ver notas restringidas',
   all_access: 'Ver todas las sedes',
   reverse_death: 'Revertir un fallecimiento',

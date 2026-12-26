@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { ApiError, apiFetch } from '../../shared/api'
 import { patientAlertsKey, type AlertSeverity } from '../../shared/patients'
 
-export type PatientStatus = 'active' | 'inactive' | 'deceased'
+export type PatientStatus = 'active' | 'inactive' | 'deceased' | 'merged'
 export type BirthPrecision = 'day' | 'month' | 'year' | 'unknown'
 export type DeathType = 'natural' | 'euthanasia' | 'accident' | 'unknown'
 export type Relationship = 'owner' | 'family' | 'caretaker' | 'breeder' | 'other'
@@ -16,6 +16,8 @@ export interface PatientSummary {
   sex: string | null
   age: string | null
   status: PatientStatus
+  /** Emergencia: llegó sin titular conocido y espera fusionarse con su expediente. */
+  is_provisional: boolean
   microchip: string | null
   /** Importancia de la alerta más alta del paciente, según lo que quien consulta puede ver. */
   alert_level: AlertSeverity | null

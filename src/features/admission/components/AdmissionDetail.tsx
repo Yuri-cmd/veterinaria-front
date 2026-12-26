@@ -56,7 +56,7 @@ function Content({ admission, step, onStep, onClose }: ContentProps) {
         <div className="flex flex-col gap-gutter-xs">
           <h2 className="font-headline text-headline-md text-on-surface">{admission.patient.name}</h2>
           <p className="font-body text-body-md text-on-surface-variant">
-            {admission.code} · Llegó {admission.arrived_time} · Tutor: {admission.client.name}
+            {admission.code} · Llegó {admission.arrived_time} · Tutor: {admission.client.name ?? 'Sin titular identificado'}
           </p>
         </div>
         <div className="flex items-center gap-gutter-xs">

@@ -1,6 +1,6 @@
 import type { AlertKind, AllergyCategory, AllergySeverity, BackgroundSource, HistoryKind, DeathType, PatientStatus, Relationship } from './api'
 
-export const STATUS_LABEL: Record<PatientStatus, string> = { active: 'Activo', inactive: 'Inactivo', deceased: 'Fallecido' }
+export const STATUS_LABEL: Record<PatientStatus, string> = { active: 'Activo', inactive: 'Inactivo', deceased: 'Fallecido', merged: 'Fusionado' }
 
 export const DEATH_LABEL: Record<DeathType, string> = { natural: 'Natural', euthanasia: 'Eutanasia', accident: 'Accidente', unknown: 'No se sabe' }
 

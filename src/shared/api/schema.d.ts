@@ -364,6 +364,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/broadcasting/auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authenticate the request for channel access */
+        get: operations["broadcast.authenticate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/branches/{branch}/hours": {
         parameters: {
             query?: never;
@@ -888,6 +905,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients/{client}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clients.merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["patients.merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fusiones en las que participó un registro, como el que sobrevive o como el fusionado */
+        get: operations["merges.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/merges/{merge}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["merges.undo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/mfa": {
         parameters: {
             query?: never;
@@ -1047,6 +1129,23 @@ export interface paths {
         get: operations["patients.show"];
         put: operations["patients.update"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/provisional": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Emergencia sin titular conocido: paciente provisional con datos mínimos */
+        post: operations["patients.provisional.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2113,6 +2212,24 @@ export interface components {
             password: string;
             remember?: boolean;
         };
+        /** MergeLogResource */
+        MergeLogResource: {
+            id: string;
+            entity: string;
+            survivor_id: string;
+            merged_id: string;
+            merged_label: unknown;
+            reason: string;
+            moved: string;
+            created_at: string;
+            undone: boolean;
+            undone_at: string | null;
+        };
+        /** MergeRequest */
+        MergeRequest: {
+            source_id: string;
+            reason: string;
+        };
         /** MfaCodeRequest */
         MfaCodeRequest: {
             code: string;
@@ -2202,6 +2319,8 @@ export interface components {
             tattoo: string | null;
             notes: string | null;
             status: string;
+            is_provisional: boolean;
+            merged_into_id: string | null;
             death: {
                 deceased_at: string | null;
                 type: string | null;
@@ -2238,6 +2357,7 @@ export interface components {
             sex: string | null;
             age: string | null;
             status: string;
+            is_provisional: boolean;
             microchip: string | null;
             /** @description Importancia de la alerta más alta del paciente (info, warning o critical); null si no tiene. */
             alert_level: unknown;
@@ -2489,6 +2609,13 @@ export interface components {
                 ends_at?: string | null;
             }[];
         };
+        /** StoreProvisionalPatientRequest */
+        StoreProvisionalPatientRequest: {
+            species: string;
+            sex?: string | null;
+            color?: string | null;
+            notes?: string | null;
+        };
         /** StoreRoleRequest */
         StoreRoleRequest: {
             name: string;
@@ -2561,7 +2688,7 @@ export interface components {
         /** TriageRequest */
         TriageRequest: {
             pain?: number | null;
-            flags?: ("bleeding" | "seizures" | "respiratory_distress" | "trauma" | "vomiting" | "poisoning" | "other")[] | null;
+            flags?: string[] | null;
             observation?: string | null;
             priority?: components["schemas"]["AdmissionPriority"] | null;
             priority_note?: string | null;
@@ -2575,18 +2702,12 @@ export interface components {
                 spo2?: number | null;
                 note?: string | null;
             } | null;
-            /** @enum {string|null} */
-            consciousness?: "alert" | "depressed" | "stupor" | "comatose" | null;
-            /** @enum {string|null} */
-            hydration?: "normal" | "mild" | "moderate" | "severe" | null;
-            /** @enum {string|null} */
-            mucous?: "pink" | "pale" | "cyanotic" | "icteric" | "injected" | null;
-            /** @enum {string|null} */
-            capillary_refill?: "lt2" | "2to3" | "gt3" | null;
-            /** @enum {string|null} */
-            mobility?: "normal" | "limited" | "unable" | null;
-            /** @enum {string|null} */
-            breathing?: "normal" | "labored" | "distress" | null;
+            consciousness?: string | null;
+            hydration?: string | null;
+            mucous?: string | null;
+            capillary_refill?: string | null;
+            mobility?: string | null;
+            breathing?: string | null;
         };
         /** Ubigeo */
         Ubigeo: {
@@ -2679,7 +2800,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -2829,7 +2950,11 @@ export interface operations {
                     "application/json": {
                         data: {
                             scales: string;
-                            flags: unknown[];
+                            labels: string;
+                            flags: {
+                                value: string;
+                                label: string;
+                            }[];
                             priorities: unknown[];
                             destinations: unknown[];
                             vital_units: {
@@ -2892,7 +3017,7 @@ export interface operations {
                                 };
                                 client: {
                                     id: string;
-                                    name: string;
+                                    name: string | null;
                                 };
                                 appointment: {
                                     id: string | null;
@@ -2964,7 +3089,7 @@ export interface operations {
                             };
                             client: {
                                 id: string;
-                                name: string;
+                                name: string | null;
                             };
                             appointment: {
                                 id: string | null;
@@ -3033,7 +3158,7 @@ export interface operations {
                             };
                             client: {
                                 id: string;
-                                name: string;
+                                name: string | null;
                             };
                             appointment: {
                                 id: string | null;
@@ -3139,7 +3264,7 @@ export interface operations {
                             };
                             client: {
                                 id: string;
-                                name: string;
+                                name: string | null;
                             };
                             appointment: {
                                 id: string | null;
@@ -3254,7 +3379,7 @@ export interface operations {
                             };
                             client: {
                                 id: string;
-                                name: string;
+                                name: string | null;
                             };
                             appointment: {
                                 id: string | null;
@@ -3327,7 +3452,7 @@ export interface operations {
                             };
                             client: {
                                 id: string;
-                                name: string;
+                                name: string | null;
                             };
                             appointment: {
                                 id: string | null;
@@ -3400,7 +3525,7 @@ export interface operations {
                             };
                             client: {
                                 id: string;
-                                name: string;
+                                name: string | null;
                             };
                             appointment: {
                                 id: string | null;
@@ -4186,6 +4311,26 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "broadcast.authenticate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "branches.hours.index": {
@@ -5384,6 +5529,118 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "clients.merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeRequest"];
+            };
+        };
+        responses: {
+            /** @description `MergeLogResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MergeLogResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeRequest"];
+            };
+        };
+        responses: {
+            /** @description `MergeLogResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MergeLogResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "merges.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `MergeLogResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MergeLogResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "merges.undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merge: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `MergeLogResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MergeLogResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
     "auth.mfa.show": {
         parameters: {
             query?: never;
@@ -5812,6 +6069,35 @@ export interface operations {
         responses: {
             /** @description `PatientResource` */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PatientResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.provisional.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreProvisionalPatientRequest"];
+            };
+        };
+        responses: {
+            /** @description `PatientResource` */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

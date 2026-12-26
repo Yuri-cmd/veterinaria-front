@@ -29,7 +29,7 @@ export function AdmissionCard({ admission, onOpen }: AdmissionCardProps) {
         </span>
         <Badge tone={PRIORITY_TONE[admission.priority]}>{admission.priority_label}</Badge>
       </span>
-      <span className="font-body text-body-md text-on-surface-variant">Tutor: {admission.client.name}</span>
+      <span className="font-body text-body-md text-on-surface-variant">Tutor: {admission.client.name ?? 'Sin titular identificado'}</span>
       {admission.visit_reason && <span className="font-body text-body-md text-on-surface">{admission.visit_reason}</span>}
       {admission.flags.length > 0 && (
         <span className="flex items-center gap-gutter-xs font-label text-label-md text-error">
