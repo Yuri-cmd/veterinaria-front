@@ -56,6 +56,7 @@ const FULL_LABELS: Record<string, string> = {
   'patients.background.manage': 'Registrar antecedentes y alergias',
   'patients.background.confirm': 'Confirmar antecedentes y alergias',
   'patients.alert.manage': 'Gestionar alertas del paciente',
+  'staff.schedule.manage': 'Gestionar horarios, ausencias y guardias',
 }
 
 export function moduleLabel(permission: string): string {

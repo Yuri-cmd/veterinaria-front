@@ -3,6 +3,7 @@ import { usePermissions } from '../../../shared/auth'
 import { Alert, Badge, Button, FormField, Input } from '../../../shared/ui'
 import { useStaffMutations, type CatalogItem, type StaffCredential, type StaffMember } from '../api'
 import { fieldErrors, formMessage } from '../errors'
+import { StaffSchedulePanel } from './StaffSchedulePanel'
 
 const CREDENTIAL_STATUS: Record<StaffCredential['status'], { label: string; tone: 'success' | 'warning' | 'danger' }> = {
   pending: { label: 'Pendiente de verificar', tone: 'warning' },
@@ -78,6 +79,8 @@ export function StaffDetail({ member, specialties, onEdit, onClose }: StaffDetai
           />
         )}
       </section>
+
+      <StaffSchedulePanel staffId={member.id} active={active} />
 
       {canManage && active && (
         <OffboardSection

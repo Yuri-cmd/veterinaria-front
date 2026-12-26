@@ -358,6 +358,90 @@ export function useStaffMutations() {
   }
 }
 
+export interface StaffAbsence {
+  id: string
+  kind: string
+  kind_label: string
+  starts_on: string
+  ends_on: string
+  starts_time: string | null
+  ends_time: string | null
+  note: string | null
+  status: 'active' | 'cancelled'
+  cancel_reason: string | null
+}
+
+export interface StaffOnCall {
+  id: string
+  branch_id: string
+  on_date: string
+  starts_time: string
+  ends_time: string
+  note: string | null
+  status: 'active' | 'cancelled'
+}
+
+export interface StaffSchedule {
+  branches: { branch_id: string; ranges: HoursRange[] }[]
+  absences: StaffAbsence[]
+  on_call: StaffOnCall[]
+}
+
+export interface AbsenceInput {
+  kind: string
+  starts_on: string
+  ends_on: string
+  starts_time?: string
+  ends_time?: string
+  note?: string
+}
+
+export interface OnCallInput {
+  branch_id: string
+  on_date: string
+  starts_time: string
+  ends_time: string
+  note?: string
+}
+
+/** Horario semanal por sede, ausencias y guardias de una persona del personal. */
+export function useStaffSchedule(staffId: string) {
+  return useQuery({
+    queryKey: [...adminKey, 'staff-schedule', staffId],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: StaffSchedule }>(`/staff/${staffId}/schedule`, { signal })).data,
+  })
+}
+
+export function useStaffScheduleMutations(staffId: string) {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'staff-schedule', staffId] })
+
+  return {
+    setWeekly: useMutation({
+      mutationFn: ({ branchId, ranges }: { branchId: string; ranges: HoursRange[] }) =>
+        apiFetch(`/staff/${staffId}/schedule/${branchId}`, { method: 'PUT', body: { ranges } }),
+      onSettled: refresh,
+    }),
+    addAbsence: useMutation({
+      mutationFn: (input: AbsenceInput) => apiFetch(`/staff/${staffId}/absences`, { method: 'POST', body: input }),
+      onSettled: refresh,
+    }),
+    cancelAbsence: useMutation({
+      mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+        apiFetch(`/staff/${staffId}/absences/${id}/cancel`, { method: 'POST', body: reason ? { reason } : {} }),
+      onSettled: refresh,
+    }),
+    addOnCall: useMutation({
+      mutationFn: (input: OnCallInput) => apiFetch(`/staff/${staffId}/on-call`, { method: 'POST', body: input }),
+      onSettled: refresh,
+    }),
+    cancelOnCall: useMutation({
+      mutationFn: (id: string) => apiFetch(`/staff/${staffId}/on-call/${id}/cancel`, { method: 'POST', body: {} }),
+      onSettled: refresh,
+    }),
+  }
+}
+
 export interface Holiday {
   id: string | null
   date: string
