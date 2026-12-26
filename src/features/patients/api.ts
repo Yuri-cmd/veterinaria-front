@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiFetch } from '../../shared/api'
+import { patientAlertsKey, type AlertSeverity } from '../../shared/patients'
 
 export type PatientStatus = 'active' | 'inactive' | 'deceased'
 export type BirthPrecision = 'day' | 'month' | 'year' | 'unknown'
@@ -16,6 +17,8 @@ export interface PatientSummary {
   age: string | null
   status: PatientStatus
   microchip: string | null
+  /** Importancia de la alerta más alta del paciente, según lo que quien consulta puede ver. */
+  alert_level: AlertSeverity | null
   primary_owner: { id: string; full_name: string } | null
 }
 
@@ -203,7 +206,13 @@ export function usePatientBackground(patientId: string, enabled: boolean) {
 /** Alta, edición, cambio de estado y confirmación de antecedentes y alergias de un paciente. */
 export function useBackgroundMutations(patientId: string) {
   const queryClient = useQueryClient()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: backgroundKey(patientId) })
+  // Las alergias y los antecedentes crónicos también alimentan las alertas y la marca de la lista.
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: backgroundKey(patientId) }),
+      queryClient.invalidateQueries({ queryKey: patientAlertsKey(patientId) }),
+      queryClient.invalidateQueries({ queryKey: [...patientsKey, 'list'] }),
+    ])
   const base = `/patients/${patientId}`
   const send = async (method: 'POST' | 'PUT', path: string, body: unknown) => (await apiFetch<{ data: unknown }>(`${base}/${path}`, { method, body })).data
 
@@ -240,4 +249,63 @@ export function backgroundMessage(error: unknown): string | null {
   if (error.status === 422) return null
   if (error.status === 409 && error.code === 'stale_record') return 'Otra persona cambió este registro. Se actualizó la lista; revisa y vuelve a intentarlo.'
   return error.message
+}
+
+// ── Alertas manuales (riesgo de manejo y restricción) ───────────────────────────────────────────────────────────
+
+export type AlertKind = 'handling_risk' | 'restriction'
+
+export interface ManualAlert {
+  id: string
+  kind: AlertKind
+  severity: AlertSeverity
+  title: string
+  detail: string | null
+  status: BackgroundStatus
+  status_reason: string | null
+  created_by: { id: string; name: string | null } | null
+  created_at: string
+  lock_version: number
+}
+
+export interface AlertInput {
+  kind: AlertKind
+  severity: AlertSeverity
+  title: string
+  detail: string | null
+}
+
+const manageKey = (patientId: string) => ['patients', 'alerts-manage', patientId] as const
+
+/** Todas las alertas manuales (también resueltas y corregidas), para quien las administra. */
+export function useManualAlerts(patientId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: manageKey(patientId),
+    queryFn: async ({ signal }) => (await apiFetch<{ data: ManualAlert[] }>(`/patients/${patientId}/alerts/manage`, { signal })).data,
+    enabled,
+  })
+}
+
+/** Alta, edición y cambio de estado de una alerta manual. */
+export function useAlertMutations(patientId: string) {
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: manageKey(patientId) }),
+      queryClient.invalidateQueries({ queryKey: patientAlertsKey(patientId) }),
+      queryClient.invalidateQueries({ queryKey: [...patientsKey, 'list'] }),
+    ])
+
+  return {
+    saveAlert: useMutation({
+      mutationFn: async ({ item, input, change }: { item?: ManualAlert; input: AlertInput; change?: StatusChange }) =>
+        (
+          await apiFetch<{ data: ManualAlert }>(item ? `/patients/${patientId}/alerts/${item.id}` : `/patients/${patientId}/alerts`, {
+            method: item ? 'PUT' : 'POST',
+            body: item ? { ...input, ...change, lock_version: item.lock_version } : input,
+          })
+        ).data,
+      onSettled: refresh,
+    }),
+  }
 }

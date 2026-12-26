@@ -1,4 +1,4 @@
-import type { AllergyCategory, AllergySeverity, BackgroundSource, HistoryKind, DeathType, PatientStatus, Relationship } from './api'
+import type { AlertKind, AllergyCategory, AllergySeverity, BackgroundSource, HistoryKind, DeathType, PatientStatus, Relationship } from './api'
 
 export const STATUS_LABEL: Record<PatientStatus, string> = { active: 'Activo', inactive: 'Inactivo', deceased: 'Fallecido' }
 
@@ -36,3 +36,5 @@ export const SOURCE_LABEL: Record<BackgroundSource, string> = {
   document: 'Documento o carné',
   own_clinic: 'Esta clínica',
 }
+
+export const ALERT_KIND_LABEL: Record<AlertKind, string> = { handling_risk: 'Riesgo de manejo', restriction: 'Restricción' }

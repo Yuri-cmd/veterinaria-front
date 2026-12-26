@@ -176,5 +176,63 @@ test('el veterinario registra una alergia y un antecedente, los confirma y corri
 
   // El resumen de la ficha avisa de la alergia vigente.
   await detail.getByRole('tab', { name: 'Resumen' }).click()
-  await expect(detail.getByText('Alergias: Penicilina (grave)')).toBeVisible()
+  await expect(detail.getByRole('list', { name: 'Alertas del paciente' }).getByText('Alergia: Penicilina')).toBeVisible()
+})
+
+test('recepción avisa de un riesgo de manejo y todos lo ven en la ficha y en la lista', async ({ page }) => {
+  const dni = randomDni()
+  const owner = `${randomWord()} ${randomWord()}`
+  const pet = randomWord()
+
+  await page.goto('/login')
+  await page.getByLabel('Correo').fill('recepcion@vms.test')
+  await page.getByLabel('Contraseña', { exact: true }).fill('secreto-123')
+  await page.getByRole('button', { name: 'Ingresar' }).click()
+  await expect(page.getByRole('heading', { name: 'Panel clínico' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Pacientes' }).click()
+  await page.getByRole('button', { name: 'Nuevo paciente' }).click()
+  await page.getByLabel('Nombre', { exact: true }).fill(pet)
+  await page.getByRole('combobox', { name: 'Especie' }).click()
+  await page.getByRole('option', { name: 'Perro' }).click()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await page.getByLabel('Titular').fill(owner)
+  await page.getByRole('button', { name: 'Registrar al titular ahora' }).click()
+  await page.getByLabel('Número de documento').fill(dni)
+  await page.getByLabel('Teléfono (opcional)').fill(`9${dni}`)
+  await page.getByRole('button', { name: 'Registrar y usar como titular' }).click()
+  await page.getByRole('button', { name: 'Registrar paciente' }).click()
+
+  const detail = page.getByRole('region', { name: `Detalle de ${pet}` })
+  await expect(detail).toBeVisible()
+  // Recepción no ve información clínica: no tiene la pestaña de antecedentes.
+  await expect(detail.getByRole('tab', { name: 'Antecedentes y alergias' })).toBeHidden()
+
+  await detail.getByRole('tab', { name: 'Alertas' }).click()
+  await detail.getByRole('button', { name: 'Agregar alerta' }).click()
+  const form = detail.getByRole('form', { name: 'Nueva alerta' })
+  await form.getByRole('radio', { name: 'Importante' }).click()
+  await form.getByLabel('¿Qué hay que tener en cuenta?').fill('Muerde al manipular')
+  await form.getByRole('button', { name: 'Guardar alerta' }).click()
+  await expect(detail.getByText('Muerde al manipular')).toBeVisible()
+
+  // El resumen de la ficha lo muestra y la pestaña cuenta las alertas.
+  await detail.getByRole('tab', { name: 'Alertas (1)' }).click()
+  await detail.getByRole('tab', { name: 'Resumen' }).click()
+  await expect(detail.getByRole('list', { name: 'Alertas del paciente' }).getByText('Muerde al manipular')).toBeVisible()
+
+  // La lista de pacientes marca al paciente.
+  await detail.getByRole('button', { name: 'Cerrar detalle' }).click()
+  await page.getByRole('searchbox', { name: 'Buscar paciente', exact: true }).fill(pet)
+  const fila = page.getByRole('row').filter({ hasText: pet })
+  await expect(fila.getByText('Importante')).toBeVisible()
+
+  // Resolverla la quita de las alertas vigentes y de la lista.
+  await fila.getByRole('button', { name: `Ver ficha de ${pet}` }).click()
+  await detail.getByRole('tab', { name: /^Alertas/ }).click()
+  await detail.getByRole('button', { name: 'Marcar resuelta' }).click()
+  await expect(detail.getByText('No hay avisos vigentes.')).toBeVisible()
+  await detail.getByRole('button', { name: 'Cerrar detalle' }).click()
+  await expect(page.getByRole('row').filter({ hasText: pet }).getByText('Importante')).toBeHidden()
 })

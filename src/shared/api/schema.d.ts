@@ -827,6 +827,168 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/patients/{patient}/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["patients.alerts.index"];
+        put?: never;
+        post: operations["patients.alerts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/alerts/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todas las alertas manuales (también las resueltas y las marcadas como error), para quien las administra */
+        get: operations["patients.alerts.manage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/alerts/{alert}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["patients.alerts.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todo lo vigente y lo histórico del paciente; quien consulta queda en el registro de accesos */
+        get: operations["patients.background.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["patients.history.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/history/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["patients.history.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/history/{item}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["patients.history.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/allergies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["patients.allergies.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/allergies/{allergy}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["patients.allergies.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/allergies/{allergy}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["patients.allergies.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/pin": {
         parameters: {
             query?: never;
@@ -1466,6 +1628,10 @@ export interface components {
             primary_phone: string | null;
             primary_email: string | null;
         };
+        /** ConfirmBackgroundRequest */
+        ConfirmBackgroundRequest: {
+            lock_version: number;
+        };
         /** ConfirmPasswordRequest */
         ConfirmPasswordRequest: {
             password: string;
@@ -1534,6 +1700,48 @@ export interface components {
             /** @enum {string} */
             plan: "essential" | "professional" | "complete";
         };
+        /**
+         * PatientAlertRequest
+         * @description Alta (POST) y edición (PUT) de una alerta manual. La edición exige la versión que la persona vio.
+         */
+        PatientAlertRequest: {
+            /** @enum {string} */
+            kind: "handling_risk" | "restriction";
+            /** @enum {string} */
+            severity: "info" | "warning" | "critical";
+            title: string;
+            detail?: string | null;
+        };
+        /**
+         * PatientAllergyRequest
+         * @description Alta (POST) y edición (PUT) de una alergia. La edición exige la versión que la persona vio.
+         */
+        PatientAllergyRequest: {
+            /** @enum {string} */
+            category: "drug" | "food" | "environmental" | "other";
+            substance: string;
+            /** @enum {string} */
+            severity: "mild" | "moderate" | "severe" | "life_threatening";
+            reaction?: string | null;
+            /** @enum {string} */
+            source: "owner" | "previous_vet" | "document" | "own_clinic";
+            confirm?: boolean;
+        };
+        /**
+         * PatientHistoryItemRequest
+         * @description Alta (POST) y edición (PUT) de un antecedente. La edición exige la versión que la persona vio.
+         */
+        PatientHistoryItemRequest: {
+            /** @enum {string} */
+            kind: "medical" | "surgical" | "chronic" | "behavior" | "nutrition" | "other";
+            title: string;
+            detail?: string | null;
+            /** Format: date-time */
+            occurred_on?: string | null;
+            /** @enum {string} */
+            source: "owner" | "previous_vet" | "document" | "own_clinic";
+            confirm?: boolean;
+        };
         /** PatientResource */
         PatientResource: {
             id: string;
@@ -1589,6 +1797,8 @@ export interface components {
             age: string | null;
             status: string;
             microchip: string | null;
+            /** @description Importancia de la alerta más alta del paciente (info, warning o critical); null si no tiene. */
+            alert_level: unknown;
             primary_owner: {
                 id: string;
                 full_name: string;
@@ -1929,7 +2139,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -3971,6 +4181,491 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["PatientResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.alerts.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "patients.alerts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientAlertRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            severity: string;
+                            title: string;
+                            detail: string | null;
+                            status: string;
+                            status_reason: string | null;
+                            created_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_at: string;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.alerts.manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            severity: string;
+                            title: string;
+                            detail: string | null;
+                            status: string;
+                            status_reason: string | null;
+                            created_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_at: string;
+                            lock_version: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "patients.alerts.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+                alert: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientAlertRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            severity: string;
+                            title: string;
+                            detail: string | null;
+                            status: string;
+                            status_reason: string | null;
+                            created_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_at: string;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.background.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            history: string[];
+                            allergies: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "patients.history.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientHistoryItemRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            title: string;
+                            detail: string | null;
+                            occurred_on: string | null;
+                            source: string;
+                            status: string;
+                            status_reason: string | null;
+                            confirmed_at: string | null;
+                            confirmed_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_at: string;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.history.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientHistoryItemRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            title: string;
+                            detail: string | null;
+                            occurred_on: string | null;
+                            source: string;
+                            status: string;
+                            status_reason: string | null;
+                            confirmed_at: string | null;
+                            confirmed_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_at: string;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.history.confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmBackgroundRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            title: string;
+                            detail: string | null;
+                            occurred_on: string | null;
+                            source: string;
+                            status: string;
+                            status_reason: string | null;
+                            confirmed_at: string | null;
+                            confirmed_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_at: string;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.allergies.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientAllergyRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            category: string;
+                            substance: string;
+                            severity: string;
+                            reaction: string | null;
+                            source: string;
+                            status: string;
+                            status_reason: string | null;
+                            confirmed_at: string | null;
+                            confirmed_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_at: string;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.allergies.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+                allergy: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientAllergyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            category: string;
+                            substance: string;
+                            severity: string;
+                            reaction: string | null;
+                            source: string;
+                            status: string;
+                            status_reason: string | null;
+                            confirmed_at: string | null;
+                            confirmed_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_at: string;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.allergies.confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+                allergy: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmBackgroundRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            category: string;
+                            substance: string;
+                            severity: string;
+                            reaction: string | null;
+                            source: string;
+                            status: string;
+                            status_reason: string | null;
+                            confirmed_at: string | null;
+                            confirmed_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_by: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            created_at: string;
+                            lock_version: number;
+                        };
                     };
                 };
             };

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
 import { useCatalog } from '../../../shared/catalogs'
+import { AlertLevelBadge } from '../../../shared/patients'
 import { Badge, Button, IconInput, Modal, Spinner } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
 import { usePatient, usePatientMutations, usePatients, type PatientStatus } from '../api'
@@ -158,7 +159,10 @@ export function PatientsPage() {
                 <tr key={patient.id}>
                   <td className="px-gutter-md py-gutter-sm">
                     <div className="flex flex-col">
-                      <span>{patient.name}</span>
+                      <span className="flex flex-wrap items-center gap-gutter-xs">
+                        {patient.name}
+                        <AlertLevelBadge level={patient.alert_level} />
+                      </span>
                       <span className="font-label text-label-md text-on-surface-variant">{patient.code} · {nameOf(species, patient.species)}</span>
                     </div>
                   </td>

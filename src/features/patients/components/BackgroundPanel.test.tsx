@@ -29,6 +29,7 @@ function setup(permissions: string[], background = { history: [CADERA], allergie
     if (url.includes('/auth/me')) return json({ data: makeSession({ permissions }) })
     if (url.includes('/catalogs/')) return json({ data: [{ code: 'dog', name: 'Perro' }] })
     if (url.endsWith('/background')) return json({ data: background })
+    if (url.endsWith('/alerts')) return json({ data: [{ id: 'A1', origin: 'allergy', kind: 'allergy', severity: 'critical', title: 'Alergia: Penicilina', detail: null, lock_version: null }] })
     if (method !== 'GET') return onWrite?.(url, method, JSON.parse(String(init?.body))) ?? json({ data: {} }, method === 'POST' ? 201 : 200)
     return json({}, 404)
   })
@@ -63,7 +64,7 @@ describe('Antecedentes y alergias', () => {
     setup(VET)
     const user = userEvent.setup()
 
-    expect(await screen.findByText(/Alergias: Penicilina \(grave\)/)).toBeInTheDocument()
+    expect(await screen.findByText('Alergia: Penicilina')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Antecedentes y alergias' }))
 
     expect(await screen.findByText('Urticaria')).toBeInTheDocument()
@@ -163,5 +164,21 @@ describe('Antecedentes y alergias', () => {
     expect(screen.queryByText('Ibuprofeno')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Ver resueltos y corregidos (1)' }))
     expect(screen.getByText('Ibuprofeno')).toBeInTheDocument()
+  })
+
+  it('al guardar una alergia se vuelven a pedir las alertas del paciente', async () => {
+    const mock = setup(VET)
+    const user = userEvent.setup()
+    await screen.findByText('Alergia: Penicilina')
+    const pedidas = () => mock.mock.calls.filter(([url, init]) => String(url).endsWith('/alerts') && (init?.method ?? 'GET') === 'GET').length
+    const antes = pedidas()
+
+    await user.click(screen.getByRole('tab', { name: 'Antecedentes y alergias' }))
+    await user.click(await screen.findByRole('button', { name: 'Agregar alergia' }))
+    const form = screen.getByRole('form', { name: 'Nueva alergia' })
+    await user.type(within(form).getByLabelText('Medicamento o principio activo'), 'Amoxicilina')
+    await user.click(within(form).getByRole('button', { name: 'Guardar alergia' }))
+
+    await waitFor(() => expect(pedidas()).toBeGreaterThan(antes))
   })
 })
