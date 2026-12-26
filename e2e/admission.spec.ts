@@ -41,6 +41,12 @@ test('recepción registra la llegada sin cita y el veterinario hace el triaje y 
   await expect(reception.getByRole('region', { name: `Detalle de ${pet}` })).toBeVisible()
   await reception.getByRole('button', { name: 'Cerrar detalle' }).click()
 
+  // El veterinario ya tiene la cola abierta cuando llega el paciente.
+  const vet = await (await browser.newContext()).newPage()
+  await login(vet, 'vet@vms.test')
+  await vet.getByRole('link', { name: 'Admisión' }).click()
+  await expect(vet.getByRole('heading', { name: 'Admisión', exact: true })).toBeVisible()
+
   // Llegada sin cita: entra a la cola de espera.
   await reception.getByRole('link', { name: 'Admisión' }).click()
   await expect(reception.getByRole('heading', { name: 'Admisión', exact: true })).toBeVisible()
@@ -53,10 +59,10 @@ test('recepción registra la llegada sin cita y el veterinario hace el triaje y 
   await arrival.getByRole('button', { name: 'Registrar llegada' }).click()
   await expect(reception.getByRole('region', { name: 'En espera' }).getByText(pet)).toBeVisible()
 
+  // Tiempo real (Reverb): la cola del veterinario se actualiza sola, mucho antes del sondeo de respaldo (60 s con la conexión viva).
+  await expect(vet.getByRole('region', { name: 'En espera' }).getByText(pet)).toBeVisible({ timeout: 6000 })
+
   // El veterinario abre la admisión, hace el triaje, decide el destino y atiende.
-  const vet = await (await browser.newContext()).newPage()
-  await login(vet, 'vet@vms.test')
-  await vet.getByRole('link', { name: 'Admisión' }).click()
   await vet.getByRole('button', { name: `Abrir admisión de ${pet}` }).click()
   const detail = vet.getByRole('dialog', { name: 'Admisión' })
   await detail.getByRole('button', { name: 'Hoja de triaje' }).click()

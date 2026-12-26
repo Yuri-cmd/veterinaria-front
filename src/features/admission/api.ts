@@ -75,6 +75,8 @@ interface Option {
 
 export interface TriageScales {
   scales: Record<string, Option[]>
+  /** Nombre de cada código (también de opciones desactivadas), para mostrar triajes antiguos. */
+  labels: Record<string, Record<string, string>>
   flags: Option[]
   priorities: { value: AdmissionPriority; label: string }[]
   destinations: { value: DestinationCode; label: string }[]
@@ -130,12 +132,15 @@ export interface TriageInput {
 
 export const admissionKey = ['admission'] as const
 
-/** La cola se refresca sola cada 15 s (el tiempo real con Reverb llega después). */
-export function useAdmissions() {
+/**
+ * La cola se refresca sola: cada 15 s por sondeo y, si el tiempo real está conectado, solo cada minuto como red de
+ * seguridad (los avisos de Reverb la refrescan al instante).
+ */
+export function useAdmissions(live = false) {
   return useQuery({
     queryKey: [...admissionKey, 'queue'],
     queryFn: async ({ signal }) => (await apiFetch<{ data: Admission[] }>('/admission/admissions', { signal })).data,
-    refetchInterval: 15_000,
+    refetchInterval: live ? 60_000 : 15_000,
     placeholderData: keepPreviousData,
   })
 }

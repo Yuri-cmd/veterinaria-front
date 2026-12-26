@@ -21,6 +21,7 @@ const WAITING = {
 const IN_CARE = { ...WAITING, id: 'AD2', code: 'ADM-2027-000002', status: 'in_care', status_label: 'En atención', priority: 'scheduled', priority_label: 'Programado', patient: { id: 'P2', name: 'Luna', code: 'PAC-000002', alert_level: null }, visit_reason: null, allowed_next: [{ value: 'done', label: 'Finalizada' }] }
 const SCALES = {
   scales: { consciousness: [{ value: 'alert', label: 'Alerta' }, { value: 'depressed', label: 'Decaído' }], hydration: [{ value: 'normal', label: 'Normal' }], mucous: [], capillary_refill: [], mobility: [], breathing: [] },
+  labels: { consciousness: { alert: 'Alerta', depressed: 'Decaído' }, hydration: { normal: 'Normal' }, flags: { bleeding: 'Sangrado' } },
   flags: [{ value: 'bleeding', label: 'Sangrado' }],
   priorities: [{ value: 'urgent', label: 'Urgente' }, { value: 'critical', label: 'Crítico' }],
   destinations: [{ value: 'consult', label: 'Consulta' }, { value: 'hospitalization', label: 'Hospitalización' }],

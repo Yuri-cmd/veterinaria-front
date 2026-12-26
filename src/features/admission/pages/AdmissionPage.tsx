@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { usePermissions } from '../../../shared/auth'
 import { Alert, Button, Modal, Spinner } from '../../../shared/ui'
 import { useAdmissions, type Admission } from '../api'
+import { useQueueRealtime } from '../realtime'
 import { AdmissionCard } from '../components/AdmissionCard'
 import { AdmissionDetail } from '../components/AdmissionDetail'
 import { ArrivalForm } from '../components/ArrivalForm'
@@ -19,7 +20,8 @@ const LANES: { key: string; title: string; hint: string; match: (admission: Admi
 export function AdmissionPage() {
   const { can } = usePermissions()
   const canArrive = can('admission.admission.manage')
-  const queue = useAdmissions()
+  const live = useQueueRealtime()
+  const queue = useAdmissions(live)
   const [mode, setMode] = useState<Mode>({ kind: 'none' })
   const close = () => setMode({ kind: 'none' })
   const items = queue.data ?? []

@@ -22,5 +22,7 @@ export default defineConfig({
     globals: false,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Las pruebas unitarias nunca abren una conexión de tiempo real, aunque exista un .env.local de desarrollo.
+    env: { VITE_REVERB_APP_KEY: '' },
   },
 })

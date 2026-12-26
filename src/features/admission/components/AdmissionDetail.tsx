@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { fieldErrors } from '../../../shared/api'
-import { usePermissions } from '../../../shared/auth'
+import { usePermissions, useSession } from '../../../shared/auth'
 import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
 import { Alert, Badge, Button, FormField, Input, Select, Spinner } from '../../../shared/ui'
 import { admissionMessage, useAdmission, useAdmissionMutations, useCancellationReasons, useScales, type AdmissionDetail as AdmissionData, type DestinationCode } from '../api'
 import { PRIORITY_TONE, SCALE_LABEL } from '../labels'
+import { printTicket } from '../ticket'
 import { TriageForm } from './TriageForm'
 
 interface AdmissionDetailProps {
@@ -42,6 +43,8 @@ function Content({ admission, step, onStep, onClose }: ContentProps) {
   const canTriage = can('admission.triage.perform')
   const alerts = usePatientAlerts(admission.patient.id)
   const { transition } = useAdmissionMutations()
+  const session = useSession().data
+  const activeBranch = session?.branches.find((branch) => branch.id === session.active_branch_id)
   const next = (to: string) => admission.allowed_next.some((entry) => entry.value === to)
   const closed = admission.status === 'done' || admission.status === 'cancelled'
   const go = (to: 'in_triage' | 'in_care' | 'done') => transition.mutate({ id: admission.id, to, lockVersion: admission.lock_version }, { onSuccess: to === 'in_triage' ? undefined : onClose })
@@ -130,7 +133,13 @@ function Content({ admission, step, onStep, onClose }: ContentProps) {
               )}
             </div>
           )}
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-gutter-sm">
+            <Button
+              variant="secondary"
+              onClick={() => printTicket(admission, { organization: session?.organization?.name ?? '', ruc: session?.organization?.ruc ?? null, branch: activeBranch?.name ?? null })}
+            >
+              Imprimir ticket
+            </Button>
             <Button variant="secondary" onClick={onClose}>
               Cerrar
             </Button>
@@ -160,8 +169,8 @@ function ClinicalSummary({ admission }: { admission: AdmissionData }) {
   const vitals = admission.vitals?.[0]
   const sheet = admission.triage?.[0]
   if (!vitals && !sheet) return <p className="font-body text-body-md text-on-surface-variant">Aún sin triaje.</p>
-  const label = (scale: string, value: string | null) => scales.data?.scales[scale]?.find((option) => option.value === value)?.label ?? value
-  const flagLabel = (flag: string) => scales.data?.flags.find((option) => option.value === flag)?.label ?? flag
+  const label = (scale: string, value: string | null) => (value ? scales.data?.labels[scale]?.[value] : undefined) ?? value
+  const flagLabel = (flag: string) => scales.data?.labels.flags?.[flag] ?? flag
 
   return (
     <section aria-labelledby="clinical-summary" className="flex flex-col gap-gutter-sm rounded-md border border-outline-variant p-gutter-md">
