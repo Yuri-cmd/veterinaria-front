@@ -4,6 +4,102 @@
  */
 
 export interface paths {
+    "/scheduling/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["scheduling.appointments.index"];
+        put?: never;
+        post: operations["scheduling.appointments.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/appointments/{appointment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["scheduling.appointments.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/appointments/{appointment}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scheduling.appointments.transition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/appointments/{appointment}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scheduling.appointments.reschedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["scheduling.services.index"];
+        put?: never;
+        post: operations["scheduling.services.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/services/{service}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["scheduling.services.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit/logs": {
         parameters: {
             query?: never;
@@ -45,6 +141,56 @@ export interface paths {
             cookie?: never;
         };
         get: operations["audit.security-events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["scheduling.availability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/professionals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personal activo que puede atender (nombre y cargo; el resto de la ficha requiere permisos de personal) */
+        get: operations["scheduling.professionals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recursos activos de la sede activa */
+        get: operations["scheduling.resources"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1089,6 +1235,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reasons.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/reset-password": {
         parameters: {
             query?: never;
@@ -1484,6 +1646,12 @@ export interface components {
             created_at: string | null;
         };
         /**
+         * AppointmentStatus
+         * @description Estados de una cita (§2 y §6). Las transiciones permitidas están aquí y nada más las cambia.
+         * @enum {string}
+         */
+        AppointmentStatus: "requested" | "pending" | "confirmed" | "waiting" | "in_service" | "done" | "cancelled" | "rescheduled" | "no_show";
+        /**
          * AreaKind
          * @enum {string}
          */
@@ -1542,6 +1710,24 @@ export interface components {
                 idle_lock_minutes: number;
                 locked: boolean;
             };
+        };
+        /** BookAppointmentRequest */
+        BookAppointmentRequest: {
+            patient_id: string;
+            client_id?: string | null;
+            service_id: string;
+            staff_id?: string | null;
+            resource_id?: string | null;
+            /** Format: date */
+            date: string;
+            start_time: string;
+            visit_reason?: string | null;
+            notes?: string | null;
+            /** @enum {string|null} */
+            priority?: "normal" | "urgent" | null;
+            /** @enum {string|null} */
+            channel?: "phone" | "walk_in" | "whatsapp" | "web" | "other" | null;
+            confirm?: boolean | null;
         };
         /** Branch */
         Branch: {
@@ -1814,6 +2000,17 @@ export interface components {
             death_cause?: string | null;
             death_place?: string | null;
         };
+        /** RescheduleAppointmentRequest */
+        RescheduleAppointmentRequest: {
+            /** Format: date */
+            date: string;
+            start_time: string;
+            staff_id?: string | null;
+            resource_id?: string | null;
+            reason_code: string;
+            reason_note?: string | null;
+            lock_version: number;
+        };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
             token: string;
@@ -1875,6 +2072,15 @@ export interface components {
             capacity?: number;
             is_exclusive?: boolean;
             is_active?: boolean;
+        };
+        /** SaveServiceRequest */
+        SaveServiceRequest: {
+            name: string;
+            duration_minutes: number;
+            buffer_minutes?: number | null;
+            resource_type?: components["schemas"]["ResourceType"] | null;
+            is_active?: boolean;
+            lock_version?: number;
         };
         /** SetBranchHoursRequest */
         SetBranchHoursRequest: {
@@ -2048,6 +2254,13 @@ export interface components {
             created_at: string | null;
             lock_version: number;
         };
+        /** TransitionAppointmentRequest */
+        TransitionAppointmentRequest: {
+            to: components["schemas"]["AppointmentStatus"];
+            reason_code?: string | null;
+            reason_note?: string | null;
+            lock_version: number;
+        };
         /** Ubigeo */
         Ubigeo: {
             code: string;
@@ -2139,7 +2352,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -2261,6 +2474,471 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "scheduling.appointments.index": {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                staff_id?: string | null;
+                resource_id?: string | null;
+                status?: string | null;
+                patient_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: {
+                                id: string;
+                                code: string;
+                                patient: {
+                                    id: string;
+                                    name: string;
+                                    code: string;
+                                    alert_level: string | null;
+                                };
+                                client: {
+                                    id: string;
+                                    name: string;
+                                };
+                                service: {
+                                    id: string;
+                                    name: string;
+                                };
+                                staff: {
+                                    id: string | null;
+                                    name: string | null;
+                                } | null;
+                                resource: {
+                                    id: string | null;
+                                    name: string | null;
+                                } | null;
+                                date: string;
+                                start_time: string;
+                                end_time: string;
+                                starts_at: string;
+                                /** @enum {string} */
+                                status: "requested" | "pending" | "confirmed" | "waiting" | "in_service" | "done" | "cancelled" | "rescheduled" | "no_show";
+                                /** @enum {string} */
+                                status_label: "Solicitada" | "Por confirmar" | "Confirmada" | "En espera" | "En atención" | "Atendida" | "Cancelada" | "Reprogramada" | "Inasistencia";
+                                allowed_next: unknown[];
+                                status_reason: string | null;
+                                visit_reason: string | null;
+                                notes: string | null;
+                                priority: string;
+                                channel: string;
+                                rescheduled_from_id: string | null;
+                                lock_version: number;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.appointments.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookAppointmentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            service: {
+                                id: string;
+                                name: string;
+                            };
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            resource: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            date: string;
+                            start_time: string;
+                            end_time: string;
+                            starts_at: string;
+                            /** @enum {string} */
+                            status: "requested" | "pending" | "confirmed" | "waiting" | "in_service" | "done" | "cancelled" | "rescheduled" | "no_show";
+                            /** @enum {string} */
+                            status_label: "Solicitada" | "Por confirmar" | "Confirmada" | "En espera" | "En atención" | "Atendida" | "Cancelada" | "Reprogramada" | "Inasistencia";
+                            allowed_next: unknown[];
+                            status_reason: string | null;
+                            visit_reason: string | null;
+                            notes: string | null;
+                            priority: string;
+                            channel: string;
+                            rescheduled_from_id: string | null;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.appointments.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            service: {
+                                id: string;
+                                name: string;
+                            };
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            resource: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            date: string;
+                            start_time: string;
+                            end_time: string;
+                            starts_at: string;
+                            /** @enum {string} */
+                            status: "requested" | "pending" | "confirmed" | "waiting" | "in_service" | "done" | "cancelled" | "rescheduled" | "no_show";
+                            /** @enum {string} */
+                            status_label: "Solicitada" | "Por confirmar" | "Confirmada" | "En espera" | "En atención" | "Atendida" | "Cancelada" | "Reprogramada" | "Inasistencia";
+                            allowed_next: unknown[];
+                            status_reason: string | null;
+                            visit_reason: string | null;
+                            notes: string | null;
+                            priority: string;
+                            channel: string;
+                            rescheduled_from_id: string | null;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "scheduling.appointments.transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionAppointmentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            service: {
+                                id: string;
+                                name: string;
+                            };
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            resource: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            date: string;
+                            start_time: string;
+                            end_time: string;
+                            starts_at: string;
+                            /** @enum {string} */
+                            status: "requested" | "pending" | "confirmed" | "waiting" | "in_service" | "done" | "cancelled" | "rescheduled" | "no_show";
+                            /** @enum {string} */
+                            status_label: "Solicitada" | "Por confirmar" | "Confirmada" | "En espera" | "En atención" | "Atendida" | "Cancelada" | "Reprogramada" | "Inasistencia";
+                            allowed_next: unknown[];
+                            status_reason: string | null;
+                            visit_reason: string | null;
+                            notes: string | null;
+                            priority: string;
+                            channel: string;
+                            rescheduled_from_id: string | null;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.appointments.reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleAppointmentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            service: {
+                                id: string;
+                                name: string;
+                            };
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            resource: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            date: string;
+                            start_time: string;
+                            end_time: string;
+                            starts_at: string;
+                            /** @enum {string} */
+                            status: "requested" | "pending" | "confirmed" | "waiting" | "in_service" | "done" | "cancelled" | "rescheduled" | "no_show";
+                            /** @enum {string} */
+                            status_label: "Solicitada" | "Por confirmar" | "Confirmada" | "En espera" | "En atención" | "Atendida" | "Cancelada" | "Reprogramada" | "Inasistencia";
+                            allowed_next: unknown[];
+                            status_reason: string | null;
+                            visit_reason: string | null;
+                            notes: string | null;
+                            priority: string;
+                            channel: string;
+                            rescheduled_from_id: string | null;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.services.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            duration_minutes: number;
+                            buffer_minutes: number;
+                            /** @enum {string|null} */
+                            resource_type: "consulting_room" | "operating_room" | "procedure_room" | "bed" | "kennel" | "cage" | "grooming_table" | "equipment" | "vehicle" | "other" | null;
+                            /** @enum {string|null} */
+                            resource_type_label: "Consultorio" | "Quirófano" | "Sala de procedimientos" | "Cama" | "Canil" | "Jaula" | "Mesa de peluquería" | "Equipo" | "Vehículo" | "Otro" | null;
+                            is_active: boolean;
+                            lock_version: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "scheduling.services.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveServiceRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            duration_minutes: number;
+                            buffer_minutes: number;
+                            /** @enum {string|null} */
+                            resource_type: "consulting_room" | "operating_room" | "procedure_room" | "bed" | "kennel" | "cage" | "grooming_table" | "equipment" | "vehicle" | "other" | null;
+                            /** @enum {string|null} */
+                            resource_type_label: "Consultorio" | "Quirófano" | "Sala de procedimientos" | "Cama" | "Canil" | "Jaula" | "Mesa de peluquería" | "Equipo" | "Vehículo" | "Otro" | null;
+                            is_active: boolean;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.services.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveServiceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            duration_minutes: number;
+                            buffer_minutes: number;
+                            /** @enum {string|null} */
+                            resource_type: "consulting_room" | "operating_room" | "procedure_room" | "bed" | "kennel" | "cage" | "grooming_table" | "equipment" | "vehicle" | "other" | null;
+                            /** @enum {string|null} */
+                            resource_type_label: "Consultorio" | "Quirófano" | "Sala de procedimientos" | "Cama" | "Canil" | "Jaula" | "Mesa de peluquería" | "Equipo" | "Vehículo" | "Otro" | null;
+                            is_active: boolean;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "audit.logs": {
         parameters: {
             query?: {
@@ -2372,6 +3050,100 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.availability": {
+        parameters: {
+            query: {
+                date: string;
+                service_id: string;
+                staff_id?: string | null;
+                resource_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            date: string;
+                            open: boolean;
+                            holiday: string | null;
+                            slots: {
+                                start: string;
+                                end: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.professionals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            job_title: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "scheduling.resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            type: "consulting_room" | "operating_room" | "procedure_room" | "bed" | "kennel" | "cage" | "grooming_table" | "equipment" | "vehicle" | "other";
+                            /** @enum {string} */
+                            type_label: "Consultorio" | "Quirófano" | "Sala de procedimientos" | "Cama" | "Canil" | "Jaula" | "Mesa de peluquería" | "Equipo" | "Vehículo" | "Otro";
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "branches.index": {
@@ -4206,7 +4978,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: unknown[];
+                        data: ({
+                            id: string;
+                            /** @constant */
+                            origin: "manual";
+                            kind: string;
+                            severity: string;
+                            title: string;
+                            detail: string | null;
+                            lock_version: number;
+                        } | {
+                            id: string;
+                            /** @constant */
+                            origin: "allergy";
+                            /** @constant */
+                            kind: "allergy";
+                            severity: string | "warning";
+                            title: string;
+                            detail: null;
+                            lock_version: null;
+                        } | {
+                            id: string;
+                            /** @constant */
+                            origin: "chronic";
+                            /** @constant */
+                            kind: "chronic";
+                            /** @constant */
+                            severity: "info";
+                            title: string;
+                            detail: null;
+                            lock_version: null;
+                        })[];
                     };
                 };
             };
@@ -5000,6 +5802,36 @@ export interface operations {
                             enabled: unknown[];
                             read_only: unknown[];
                         };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reasons.index": {
+        parameters: {
+            query: {
+                category: "appointment_cancellation" | "appointment_no_show";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            code: string;
+                            label: string;
+                            requires_note: boolean;
+                        }[];
                     };
                 };
             };

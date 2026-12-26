@@ -1,0 +1,265 @@
+import { useState, type FormEvent } from 'react'
+import { fieldErrors } from '../../../shared/api'
+import { usePermissions } from '../../../shared/auth'
+import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
+import { Alert, Badge, Button, FormField, Input, Select, Spinner, Textarea } from '../../../shared/ui'
+import { cn } from '../../../shared/lib/cn'
+import { bookingMessage, useAppointmentMutations, useReasons, useSlots, type Appointment } from '../api'
+import { formatLong } from '../dates'
+import { ACTION_LABEL, CHANNEL_LABEL, REASON_STATES, STATUS_TONE } from '../labels'
+
+interface AppointmentDetailProps {
+  appointment: Appointment
+  onClose: () => void
+}
+
+type Step = 'view' | 'cancel' | 'no_show' | 'reschedule'
+
+/** Detalle de una cita y lo que se puede hacer con ella según su estado; cancelar, inasistencia y reprogramar piden su motivo. */
+export function AppointmentDetail({ appointment, onClose }: AppointmentDetailProps) {
+  const canManage = usePermissions().can('scheduling.appointment.manage')
+  const { transition, reschedule } = useAppointmentMutations()
+  const alerts = usePatientAlerts(appointment.patient.id)
+  const [step, setStep] = useState<Step>('view')
+  const direct = appointment.allowed_next.filter((next) => !REASON_STATES.includes(next.value))
+  const canCancel = appointment.allowed_next.some((next) => next.value === 'cancelled')
+  const canNoShow = appointment.allowed_next.some((next) => next.value === 'no_show')
+  const canReschedule = appointment.allowed_next.some((next) => next.value === 'rescheduled')
+  const back = () => {
+    transition.reset()
+    reschedule.reset()
+    setStep('view')
+  }
+
+  return (
+    <div className="flex w-full max-w-2xl flex-col gap-gutter-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl">
+      <header className="flex flex-wrap items-start justify-between gap-gutter-md">
+        <div className="flex flex-col gap-gutter-xs">
+          <h2 className="font-headline text-headline-md text-on-surface">{appointment.patient.name}</h2>
+          <p className="font-body text-body-md text-on-surface-variant">
+            {formatLong(appointment.date)} · {appointment.start_time} – {appointment.end_time}
+          </p>
+        </div>
+        <Badge tone={STATUS_TONE[appointment.status]}>{appointment.status_label}</Badge>
+      </header>
+
+      <PatientAlertList alerts={alerts.data ?? []} />
+
+      {step === 'view' && (
+        <>
+          <dl className="grid gap-gutter-md font-body text-body-md sm:grid-cols-2">
+            <Row label="Servicio" value={appointment.service.name} />
+            <Row label="Tutor" value={appointment.client.name} />
+            <Row label="Profesional" value={appointment.staff?.name ?? 'Sin asignar'} />
+            <Row label="Consultorio o recurso" value={appointment.resource?.name ?? 'Sin asignar'} />
+            <Row label="Código" value={appointment.code} />
+            <Row label="Reservada por" value={CHANNEL_LABEL[appointment.channel]} />
+            {appointment.visit_reason && <Row label="Motivo de la visita" value={appointment.visit_reason} wide />}
+            {appointment.status_reason && <Row label="Motivo del cambio" value={appointment.status_reason} wide />}
+            {appointment.priority === 'urgent' && <Row label="Prioridad" value="Urgente" wide />}
+          </dl>
+
+          {transition.error && <Alert tone="error">{bookingMessage(transition.error)}</Alert>}
+
+          {canManage && appointment.allowed_next.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-gutter-md border-t border-outline-variant pt-gutter-md">
+              <div className="flex flex-wrap gap-gutter-sm">
+                {direct.map((next, index) => (
+                  <Button
+                    key={next.value}
+                    variant={index === 0 ? 'primary' : 'secondary'}
+                    disabled={transition.isPending}
+                    onClick={() => transition.mutate({ id: appointment.id, to: next.value, lockVersion: appointment.lock_version }, { onSuccess: onClose })}
+                  >
+                    {ACTION_LABEL[next.value] ?? next.label}
+                  </Button>
+                ))}
+                {canReschedule && (
+                  <Button variant="secondary" onClick={() => setStep('reschedule')}>
+                    Reprogramar
+                  </Button>
+                )}
+              </div>
+              <div className="flex gap-gutter-xs">
+                {canNoShow && (
+                  <Button variant="danger-ghost" size="sm" onClick={() => setStep('no_show')}>
+                    No asistió
+                  </Button>
+                )}
+                {canCancel && (
+                  <Button variant="danger-ghost" size="sm" onClick={() => setStep('cancel')}>
+                    Cancelar cita
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {step === 'cancel' && <ReasonStep appointment={appointment} category="appointment_cancellation" title="Cancelar la cita" confirmLabel="Cancelar cita" to="cancelled" onBack={back} onDone={onClose} />}
+      {step === 'no_show' && <ReasonStep appointment={appointment} category="appointment_no_show" title="Registrar inasistencia" confirmLabel="Registrar inasistencia" to="no_show" onBack={back} onDone={onClose} />}
+      {step === 'reschedule' && <RescheduleStep appointment={appointment} onBack={back} onDone={onClose} />}
+
+      {step === 'view' && (
+        <footer className="flex justify-end">
+          <Button variant="secondary" onClick={onClose}>
+            Cerrar
+          </Button>
+        </footer>
+      )}
+    </div>
+  )
+}
+
+function Row({ label, value, wide = false }: { label: string; value: string | null; wide?: boolean }) {
+  return (
+    <div className={cn('flex flex-col', wide && 'sm:col-span-2')}>
+      <dt className="font-label text-label-md text-on-surface-variant">{label}</dt>
+      <dd className="text-on-surface">{value ?? '—'}</dd>
+    </div>
+  )
+}
+
+interface ReasonStepProps {
+  appointment: Appointment
+  category: 'appointment_cancellation' | 'appointment_no_show'
+  title: string
+  confirmLabel: string
+  to: 'cancelled' | 'no_show'
+  onBack: () => void
+  onDone: () => void
+}
+
+function ReasonStep({ appointment, category, title, confirmLabel, to, onBack, onDone }: ReasonStepProps) {
+  const reasons = useReasons(category)
+  const { transition } = useAppointmentMutations()
+  const [code, setCode] = useState('')
+  const [note, setNote] = useState('')
+  const [missing, setMissing] = useState('')
+  const chosen = (reasons.data ?? []).find((reason) => reason.code === code)
+  const errors = fieldErrors(transition.error)
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (!code) return setMissing('Elige un motivo.')
+    if (chosen?.requires_note && note.trim() === '') return setMissing('Cuéntanos el detalle.')
+    setMissing('')
+    transition.mutate({ id: appointment.id, to, lockVersion: appointment.lock_version, reasonCode: code, reasonNote: note.trim() || undefined }, { onSuccess: onDone })
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-gutter-md border-t border-outline-variant pt-gutter-md">
+      <h3 className="font-title text-title-lg text-on-surface">{title}</h3>
+      {reasons.isLoading ? (
+        <Spinner />
+      ) : (
+        <>
+          <FormField label="Motivo" error={errors.reason_code ?? (!code ? missing : undefined)}>
+            {(control) => <Select {...control} placeholder="Elige un motivo" value={code} onChange={setCode} options={(reasons.data ?? []).map((reason) => ({ value: reason.code, label: reason.label }))} />}
+          </FormField>
+          {chosen?.requires_note && (
+            <FormField label="Detalle" error={errors.reason_note ?? (code ? missing : undefined)}>
+              {(control) => <Textarea {...control} rows={2} maxLength={240} value={note} onChange={(event) => setNote(event.target.value)} />}
+            </FormField>
+          )}
+        </>
+      )}
+      {transition.error && !errors.reason_code && !errors.reason_note && <Alert tone="error">{bookingMessage(transition.error)}</Alert>}
+      <div className="flex items-center justify-between gap-gutter-md">
+        <Button variant="secondary" onClick={onBack}>
+          Volver
+        </Button>
+        <Button type="submit" variant="danger" disabled={transition.isPending}>
+          {transition.isPending ? 'Guardando…' : confirmLabel}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+function RescheduleStep({ appointment, onBack, onDone }: { appointment: Appointment; onBack: () => void; onDone: () => void }) {
+  const reasons = useReasons('appointment_cancellation')
+  const { reschedule } = useAppointmentMutations()
+  const [date, setDate] = useState(appointment.date)
+  const [time, setTime] = useState('')
+  const [code, setCode] = useState('')
+  const [note, setNote] = useState('')
+  const [missing, setMissing] = useState<Record<string, string>>({})
+  const slots = useSlots({ date, serviceId: appointment.service.id, staffId: appointment.staff?.id ?? '', resourceId: appointment.resource?.id ?? '' })
+  const chosen = (reasons.data ?? []).find((reason) => reason.code === code)
+  const errors = { ...missing, ...fieldErrors(reschedule.error) }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    const problems: Record<string, string> = {}
+    if (!time) problems.start_time = 'Elige la nueva hora.'
+    if (!code) problems.reason_code = 'Elige un motivo.'
+    else if (chosen?.requires_note && note.trim() === '') problems.reason_note = 'Cuéntanos el detalle.'
+    setMissing(problems)
+    if (Object.keys(problems).length > 0) return
+    reschedule.mutate({ id: appointment.id, lockVersion: appointment.lock_version, date, startTime: time, reasonCode: code, reasonNote: note.trim() || undefined }, { onSuccess: onDone })
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-gutter-md border-t border-outline-variant pt-gutter-md">
+      <h3 className="font-title text-title-lg text-on-surface">Reprogramar la cita</h3>
+      <FormField label="Nuevo día" error={errors.date}>
+        {(control) => (
+          <Input
+            {...control}
+            type="date"
+            value={date}
+            onChange={(event) => {
+              setDate(event.target.value)
+              setTime('')
+            }}
+          />
+        )}
+      </FormField>
+      <FormField label="Nueva hora" error={errors.start_time}>
+        {() =>
+          slots.isLoading ? (
+            <Spinner />
+          ) : (slots.data?.slots ?? []).length === 0 ? (
+            <p className="font-body text-body-md text-on-surface-variant">No quedan horas libres ese día. Prueba con otro.</p>
+          ) : (
+            <div role="group" aria-label="Horas libres" className="flex flex-wrap gap-gutter-xs">
+              {(slots.data?.slots ?? []).map((slot) => (
+                <button
+                  key={slot.start}
+                  type="button"
+                  aria-pressed={time === slot.start}
+                  onClick={() => setTime(slot.start)}
+                  className={cn(
+                    'rounded-full px-gutter-md py-gutter-xs font-mono text-mono-md tabular-nums focus-visible:outline-2 focus-visible:outline-primary',
+                    time === slot.start ? 'bg-primary text-on-primary' : 'border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low',
+                  )}
+                >
+                  {slot.start}
+                </button>
+              ))}
+            </div>
+          )
+        }
+      </FormField>
+      <FormField label="Motivo del cambio" error={errors.reason_code}>
+        {(control) => <Select {...control} placeholder="Elige un motivo" value={code} onChange={setCode} options={(reasons.data ?? []).map((reason) => ({ value: reason.code, label: reason.label }))} />}
+      </FormField>
+      {chosen?.requires_note && (
+        <FormField label="Detalle" error={errors.reason_note}>
+          {(control) => <Textarea {...control} rows={2} maxLength={240} value={note} onChange={(event) => setNote(event.target.value)} />}
+        </FormField>
+      )}
+      {reschedule.error && Object.keys(fieldErrors(reschedule.error)).length === 0 && <Alert tone="error">{bookingMessage(reschedule.error)}</Alert>}
+      <div className="flex items-center justify-between gap-gutter-md">
+        <Button variant="secondary" onClick={onBack}>
+          Volver
+        </Button>
+        <Button type="submit" disabled={reschedule.isPending}>
+          {reschedule.isPending ? 'Guardando…' : 'Reprogramar'}
+        </Button>
+      </div>
+    </form>
+  )
+}

@@ -8,6 +8,7 @@ import { ClientsPage } from '../features/clients'
 import { InboxPage } from '../features/inbox'
 import { PatientsPage } from '../features/patients'
 import { PlatformPage } from '../features/platform'
+import { AgendaPage } from '../features/scheduling'
 import { SecurityPage } from '../features/security'
 import { RequireAuth, RequirePermission } from '../shared/auth'
 import { ForbiddenPage } from './ForbiddenPage'
@@ -26,6 +27,7 @@ const queryClient = new QueryClient({
 // Pantallas ya construidas, por ruta. El resto de módulos muestra un aviso hasta su hito.
 const SCREENS: Record<string, ReactNode> = {
   '/administracion': <AdminPage />,
+  '/agenda': <AgendaPage />,
   '/auditoria': <AuditPage />,
   '/bandeja': <InboxPage />,
   '/clientes': <ClientsPage />,
