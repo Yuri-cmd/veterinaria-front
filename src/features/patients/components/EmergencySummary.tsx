@@ -107,7 +107,7 @@ export function EmergencySummary({ patient }: { patient: Patient }) {
         <p className="font-body text-body-md text-on-surface-variant">Las alergias y los antecedentes clínicos solo los ven quienes tienen acceso a la información clínica.</p>
       )}
 
-      <p className="font-label text-label-md text-on-surface-variant">Consultado {generatedAt.format(new Date(summary.data.generated_at))}. Cada consulta queda registrada.</p>
+      <p className="font-label text-label-md text-on-surface-variant">Consultado {generatedAt.format(new Date(summary.data.generated_at))} · Cada consulta queda registrada.</p>
     </section>
   )
 }
