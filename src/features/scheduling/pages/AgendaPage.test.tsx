@@ -23,6 +23,10 @@ const APPOINTMENT = {
   allowed_next: [{ value: 'confirmed', label: 'Confirmada' }, { value: 'cancelled', label: 'Cancelada' }, { value: 'rescheduled', label: 'Reprogramada' }, { value: 'no_show', label: 'Inasistencia' }],
   status_reason: null, visit_reason: 'Control anual', notes: null, priority: 'normal', channel: 'phone', rescheduled_from_id: null, series: null, lock_version: 0,
 }
+const SENT = {
+  id: 'M1', channel: 'email', channel_label: 'Correo', status: 'sent', status_label: 'Enviado', reason: null, to: 'j***@correo.test',
+  is_manual: true, attempts: 1, sent_at: '2027-01-19T15:00:00+00:00', next_attempt_at: null, created_at: '2027-01-19T15:00:00+00:00',
+}
 const SERVICES = [{ id: 'S1', name: 'Consulta general', duration_minutes: 30, buffer_minutes: 5, resource_type: 'consulting_room', resource_type_label: 'Consultorio', is_active: true, lock_version: 0 }]
 
 interface Overrides {
@@ -30,13 +34,16 @@ interface Overrides {
   onPost?: (url: string, body: Record<string, unknown>) => Response
   entry?: string
   waiting?: unknown[]
+  reminders?: unknown[]
 }
 
 function setup(permissions: string[], overrides: Overrides = {}) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (url.includes('/auth/me')) return json({ data: makeSession({ permissions }) })
+    if (method === 'POST' && url.includes('/reminders')) return json({ data: SENT }, 201)
     if (method === 'POST') return overrides.onPost?.(url, JSON.parse(String(init?.body))) ?? json({ data: APPOINTMENT }, 201)
+    if (/\/scheduling\/appointments\/A1\/reminders/.test(url)) return json({ data: overrides.reminders ?? [] })
     if (url.includes('/scheduling/appointments?')) return json({ data: overrides.appointments ?? [APPOINTMENT] })
     if (url.includes('/scheduling/waiting-list')) return json({ data: overrides.waiting ?? [] })
     if (url.includes('/scheduling/services')) return json({ data: SERVICES })
@@ -153,6 +160,45 @@ describe('AgendaPage', () => {
     await user.click(await screen.findByRole('button', { name: /Cita de Max/ }))
     expect(await screen.findByRole('button', { name: 'Confirmar cita' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Registrar llegada' })).not.toBeInTheDocument()
+  })
+
+  it('la cita muestra los recordatorios enviados y los que no salieron, con su motivo', async () => {
+    setup(['scheduling.appointment.view'], {
+      reminders: [
+        SENT,
+        { ...SENT, id: 'M2', is_manual: false, status: 'suppressed', status_label: 'No se envió', reason: 'El tutor no quiere recibir mensajes.', sent_at: null },
+      ],
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Cita de Max/ }))
+
+    const block = await screen.findByRole('region', { name: 'Recordatorios' })
+    expect(await within(block).findByText(/Correo a j\*\*\*@correo\.test · enviado a mano/)).toBeInTheDocument()
+    expect(within(block).getByText('Enviado')).toBeInTheDocument()
+    expect(within(block).getByText('No se envió')).toBeInTheDocument()
+    expect(within(block).getByText(/El tutor no quiere recibir mensajes/)).toBeInTheDocument()
+    expect(within(block).queryByRole('button', { name: 'Enviar recordatorio ahora' })).not.toBeInTheDocument()
+  })
+
+  it('sin recordatorios explica cuándo se envía y deja mandar uno a mano', async () => {
+    const mock = setup(['scheduling.appointment.view', 'scheduling.appointment.manage'])
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Cita de Max/ }))
+
+    const block = await screen.findByRole('region', { name: 'Recordatorios' })
+    expect(await within(block).findByText(/Se envía solo por correo el día anterior/)).toBeInTheDocument()
+    await user.click(within(block).getByRole('button', { name: 'Enviar recordatorio ahora' }))
+    await waitFor(() => expect(callsTo(mock, 'POST', '/scheduling/appointments/A1/reminders')).toHaveLength(1))
+  })
+
+  it('una cita cancelada no recibe recordatorios ni deja enviarlos', async () => {
+    setup(['scheduling.appointment.view', 'scheduling.appointment.manage'], { appointments: [{ ...APPOINTMENT, status: 'cancelled', status_label: 'Cancelada', allowed_next: [] }] })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Cita de Max/ }))
+
+    const block = await screen.findByRole('region', { name: 'Recordatorios' })
+    expect(await within(block).findByText('Esta cita no recibe recordatorios.')).toBeInTheDocument()
+    expect(within(block).queryByRole('button', { name: 'Enviar recordatorio ahora' })).not.toBeInTheDocument()
   })
 
   it('confirmar una cita cambia su estado con la versión que se vio', async () => {

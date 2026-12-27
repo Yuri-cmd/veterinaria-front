@@ -197,6 +197,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scheduling/appointments/{appointment}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["scheduling.appointments.reminders.index"];
+        put?: never;
+        post: operations["scheduling.appointments.reminders.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scheduling/services": {
         parameters: {
             query?: never;
@@ -4089,6 +4105,90 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.appointments.reminders.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @enum {string} */
+                            channel: "email" | "whatsapp" | "sms";
+                            /** @enum {string} */
+                            channel_label: "Correo" | "WhatsApp" | "SMS";
+                            /** @enum {string} */
+                            status: "queued" | "sent" | "failed" | "suppressed" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "Pendiente" | "Enviado" | "No se pudo enviar" | "No se envió" | "Cancelado";
+                            reason: string | null;
+                            to: string | null;
+                            is_manual: boolean;
+                            attempts: number;
+                            sent_at: string | null;
+                            next_attempt_at: string | null;
+                            created_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "scheduling.appointments.reminders.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @enum {string} */
+                            channel: "email" | "whatsapp" | "sms";
+                            /** @enum {string} */
+                            channel_label: "Correo" | "WhatsApp" | "SMS";
+                            /** @enum {string} */
+                            status: "queued" | "sent" | "failed" | "suppressed" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "Pendiente" | "Enviado" | "No se pudo enviar" | "No se envió" | "Cancelado";
+                            reason: string | null;
+                            to: string | null;
+                            is_manual: boolean;
+                            attempts: number;
+                            sent_at: string | null;
+                            next_attempt_at: string | null;
+                            created_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "scheduling.services.index": {

@@ -7,6 +7,7 @@ import { cn } from '../../../shared/lib/cn'
 import { bookingMessage, useAppointmentMutations, useReasons, useSlots, type Appointment } from '../api'
 import { formatLong, todayIso } from '../dates'
 import { ACTION_LABEL, CHANNEL_LABEL, REASON_STATES, STATUS_TONE } from '../labels'
+import { RemindersBlock } from './RemindersBlock'
 
 interface AppointmentDetailProps {
   appointment: Appointment
@@ -16,6 +17,15 @@ interface AppointmentDetailProps {
 type Step = 'view' | 'cancel' | 'no_show' | 'reschedule'
 
 /** Detalle de una cita y lo que se puede hacer con ella según su estado; cancelar, inasistencia y reprogramar piden su motivo. */
+/**
+ * Cierra el detalle cuando el cambio terminó bien. Se usa la promesa y no `mutate(…, { onSuccess })` porque al refrescarse
+ * la agenda el detalle se vuelve a montar (su `key` lleva la versión de la cita) y TanStack Query descarta los callbacks
+ * de una instancia que ya no existe: el cambio se guardaba pero la ventana quedaba abierta. Los errores se muestran con `mutation.error`.
+ */
+function closeAfter(done: Promise<unknown>, close: () => void) {
+  done.then(close, () => undefined)
+}
+
 export function AppointmentDetail({ appointment, onClose }: AppointmentDetailProps) {
   const permissions = usePermissions()
   const canManage = permissions.can('scheduling.appointment.manage')
@@ -70,13 +80,15 @@ export function AppointmentDetail({ appointment, onClose }: AppointmentDetailPro
             {appointment.priority === 'urgent' && <Row label="Prioridad" value="Urgente" wide />}
           </dl>
 
+          <RemindersBlock appointment={appointment} canManage={canManage} />
+
           {transition.error && <Alert tone="error">{bookingMessage(transition.error)}</Alert>}
           {arrive.error && <Alert tone="error">{bookingMessage(arrive.error)}</Alert>}
 
           {canArrive && (
             <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-lg bg-surface-container-low p-gutter-md">
               <p className="font-body text-body-md text-on-surface-variant">¿Ya llegó el paciente? Pasa a la cola de espera de Admisión.</p>
-              <Button disabled={arrive.isPending} onClick={() => arrive.mutate(appointment.id, { onSuccess: onClose })}>
+              <Button disabled={arrive.isPending} onClick={() => closeAfter(arrive.mutateAsync(appointment.id), onClose)}>
                 Registrar llegada
               </Button>
             </div>
@@ -90,7 +102,7 @@ export function AppointmentDetail({ appointment, onClose }: AppointmentDetailPro
                     key={next.value}
                     variant={index === 0 ? 'primary' : 'secondary'}
                     disabled={transition.isPending}
-                    onClick={() => transition.mutate({ id: appointment.id, to: next.value, lockVersion: appointment.lock_version }, { onSuccess: onClose })}
+                    onClick={() => closeAfter(transition.mutateAsync({ id: appointment.id, to: next.value, lockVersion: appointment.lock_version }), onClose)}
                   >
                     {ACTION_LABEL[next.value] ?? next.label}
                   </Button>
@@ -166,7 +178,7 @@ function ReasonStep({ appointment, category, title, confirmLabel, to, onBack, on
     if (!code) return setMissing('Elige un motivo.')
     if (chosen?.requires_note && note.trim() === '') return setMissing('Cuéntanos el detalle.')
     setMissing('')
-    transition.mutate({ id: appointment.id, to, lockVersion: appointment.lock_version, reasonCode: code, reasonNote: note.trim() || undefined }, { onSuccess: onDone })
+    closeAfter(transition.mutateAsync({ id: appointment.id, to, lockVersion: appointment.lock_version, reasonCode: code, reasonNote: note.trim() || undefined }), onDone)
   }
 
   return (
@@ -219,7 +231,7 @@ function RescheduleStep({ appointment, onBack, onDone }: { appointment: Appointm
     else if (chosen?.requires_note && note.trim() === '') problems.reason_note = 'Cuéntanos el detalle.'
     setMissing(problems)
     if (Object.keys(problems).length > 0) return
-    reschedule.mutate({ id: appointment.id, lockVersion: appointment.lock_version, date, startTime: time, reasonCode: code, reasonNote: note.trim() || undefined }, { onSuccess: onDone })
+    closeAfter(reschedule.mutateAsync({ id: appointment.id, lockVersion: appointment.lock_version, date, startTime: time, reasonCode: code, reasonNote: note.trim() || undefined }), onDone)
   }
 
   return (

@@ -279,3 +279,37 @@ export function useWaitingMutations() {
 
   return { add, book, cancel }
 }
+
+export type ReminderStatus = 'queued' | 'sent' | 'failed' | 'suppressed' | 'cancelled'
+
+export interface Reminder {
+  id: string
+  channel: string
+  channel_label: string
+  status: ReminderStatus
+  status_label: string
+  /** Por qué no salió (o el último error), en español. */
+  reason: string | null
+  /** Correo con la parte local enmascarada: `a***@correo.com`. */
+  to: string | null
+  is_manual: boolean
+  attempts: number
+  sent_at: string | null
+  next_attempt_at: string | null
+  created_at: string | null
+}
+
+export function useReminders(appointmentId: string) {
+  return useQuery({
+    queryKey: [...schedulingKey, 'reminders', appointmentId],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: Reminder[] }>(`/scheduling/appointments/${appointmentId}/reminders`, { signal })).data,
+  })
+}
+
+export function useSendReminder(appointmentId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiFetch<{ data: Reminder }>(`/scheduling/appointments/${appointmentId}/reminders`, { method: 'POST' }).then((response) => response.data),
+    onSettled: () => client.invalidateQueries({ queryKey: [...schedulingKey, 'reminders', appointmentId] }),
+  })
+}
