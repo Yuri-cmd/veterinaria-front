@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiFetch } from '../../shared/api'
 import type { AlertSeverity } from '../../shared/patients'
+import type { Frequency } from './dates'
+import type { TimeOfDay } from './labels'
 
 export type AppointmentStatus = 'requested' | 'pending' | 'confirmed' | 'waiting' | 'in_service' | 'done' | 'cancelled' | 'rescheduled' | 'no_show'
 export type Priority = 'normal' | 'urgent'
@@ -27,6 +29,8 @@ export interface Appointment {
   priority: Priority
   channel: Channel
   rescheduled_from_id: string | null
+  /** Si es parte de una serie de controles periódicos: cuál y en qué lugar. */
+  series: { id: string; position: number; total: number } | null
   lock_version: number
 }
 
@@ -77,6 +81,20 @@ export interface BookInput {
   priority?: Priority
   channel?: Channel
   confirm?: boolean
+  /** Repite la cita: `count` es el total de citas, la primera incluida. */
+  recurrence?: { frequency: Frequency; count: number }
+}
+
+export interface SeriesResult {
+  requested: number
+  created: number
+  skipped: { date: string; message: string }[]
+}
+
+export interface BookResult {
+  appointment: Appointment
+  /** Solo cuando se agendó una serie. */
+  series: SeriesResult | null
 }
 
 export const schedulingKey = ['scheduling'] as const
@@ -139,7 +157,8 @@ export function useAppointmentMutations() {
   const refresh = () => client.invalidateQueries({ queryKey: schedulingKey })
 
   const book = useMutation({
-    mutationFn: (input: BookInput) => apiFetch<{ data: Appointment }>('/scheduling/appointments', { method: 'POST', body: input }).then((response) => response.data),
+    mutationFn: (input: BookInput): Promise<BookResult> =>
+      apiFetch<{ data: Appointment; meta?: { series?: SeriesResult } }>('/scheduling/appointments', { method: 'POST', body: input }).then((response) => ({ appointment: response.data, series: response.meta?.series ?? null })),
     onSuccess: refresh,
     onError: (error) => {
       if (error instanceof ApiError && error.status === 409) void refresh()
@@ -189,4 +208,74 @@ export function bookingMessage(error: unknown): string | null {
   if (!(error instanceof ApiError)) return error ? 'No se pudo guardar. Inténtalo de nuevo.' : null
   if (error.status === 422) return null
   return error.message
+}
+
+export type WaitingStatus = 'waiting' | 'booked' | 'cancelled'
+
+export interface WaitingEntry {
+  id: string
+  patient: { id: string; name: string | null; code: string | null; alert_level: AlertSeverity | null }
+  client: { id: string; name: string | null }
+  service: { id: string; name: string | null }
+  staff: { id: string; name: string | null } | null
+  preferred_from: string
+  preferred_to: string | null
+  time_of_day: TimeOfDay
+  priority: Priority
+  notes: string | null
+  status: WaitingStatus
+  status_label: string
+  status_reason: string | null
+  appointment_id: string | null
+  created_at: string | null
+  lock_version: number
+}
+
+export interface WaitingInput {
+  patient_id: string
+  service_id: string
+  staff_id?: string
+  preferred_from: string
+  preferred_to?: string
+  time_of_day?: TimeOfDay
+  priority?: Priority
+  notes?: string
+}
+
+export function useWaitingList(status: WaitingStatus = 'waiting') {
+  return useQuery({
+    queryKey: [...schedulingKey, 'waiting-list', status],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: WaitingEntry[] }>(`/scheduling/waiting-list?status=${status}`, { signal })).data,
+  })
+}
+
+export function useWaitingMutations() {
+  const client = useQueryClient()
+  const refresh = () => client.invalidateQueries({ queryKey: schedulingKey })
+  const onError = (error: unknown) => {
+    if (error instanceof ApiError && error.status === 409) void refresh()
+  }
+
+  const add = useMutation({
+    mutationFn: (input: WaitingInput) => apiFetch<{ data: WaitingEntry }>('/scheduling/waiting-list', { method: 'POST', body: input }).then((response) => response.data),
+    onSuccess: refresh,
+    onError,
+  })
+  const book = useMutation({
+    mutationFn: (input: { id: string; lockVersion: number; date: string; startTime: string; staffId?: string; resourceId?: string; confirm?: boolean }) =>
+      apiFetch<{ data: { id: string; code: string; date: string; start_time: string } }>(`/scheduling/waiting-list/${input.id}/book`, {
+        method: 'POST',
+        body: { date: input.date, start_time: input.startTime, staff_id: input.staffId, resource_id: input.resourceId, confirm: input.confirm, lock_version: input.lockVersion },
+      }).then((response) => response.data),
+    onSuccess: refresh,
+    onError,
+  })
+  const cancel = useMutation({
+    mutationFn: (input: { id: string; lockVersion: number; note?: string }) =>
+      apiFetch<{ data: WaitingEntry }>(`/scheduling/waiting-list/${input.id}/cancel`, { method: 'POST', body: { note: input.note, lock_version: input.lockVersion } }).then((response) => response.data),
+    onSuccess: refresh,
+    onError,
+  })
+
+  return { add, book, cancel }
 }

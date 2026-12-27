@@ -45,6 +45,11 @@ export function AppointmentDetail({ appointment, onClose }: AppointmentDetailPro
           <p className="font-body text-body-md text-on-surface-variant">
             {formatLong(appointment.date)} · {appointment.start_time} – {appointment.end_time}
           </p>
+          {appointment.series && (
+            <p className="font-label text-label-md text-on-surface-variant">
+              Control periódico: cita {appointment.series.position} de {appointment.series.total}
+            </p>
+          )}
         </div>
         <Badge tone={STATUS_TONE[appointment.status]}>{appointment.status_label}</Badge>
       </header>

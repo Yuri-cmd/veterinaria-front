@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { fieldErrors } from '../../../shared/api'
-import { AlertLevelBadge, usePatientLookup, type PatientOption } from '../../../shared/patients'
-import { Alert, Button, FormField, IconInput, Input, Select, Spinner, Switch } from '../../../shared/ui'
+import type { PatientOption } from '../../../shared/patients'
+import { Alert, Button, FormField, Input, Select, Spinner, Switch } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
 import { bookingMessage, useProfessionals, useResources, useServices, useSlots, type BookInput } from '../api'
-import { formatLong } from '../dates'
+import { formatDayMonth, formatLong, occurrences, type Frequency } from '../dates'
+import { FREQUENCY_LABEL } from '../labels'
+import { PatientPicker } from './PatientPicker'
 
 interface BookingFormProps {
   date: string
@@ -18,7 +20,6 @@ const NONE = ''
 
 /** Agenda una cita: paciente, servicio, quién la atiende, día y una de las horas libres. Las horas ocupadas ni se ofrecen. */
 export function BookingForm({ date: initialDate, pending, error, onCancel, onSubmit }: BookingFormProps) {
-  const [search, setSearch] = useState('')
   const [patient, setPatient] = useState<PatientOption | null>(null)
   const [serviceId, setServiceId] = useState(NONE)
   const [staffId, setStaffId] = useState(NONE)
@@ -28,9 +29,10 @@ export function BookingForm({ date: initialDate, pending, error, onCancel, onSub
   const [reason, setReason] = useState('')
   const [urgent, setUrgent] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const [repeat, setRepeat] = useState<Frequency | typeof NONE>(NONE)
+  const [count, setCount] = useState('4')
   const [missing, setMissing] = useState<Record<string, string>>({})
 
-  const lookup = usePatientLookup(search)
   const services = useServices().data ?? []
   const professionals = useProfessionals().data ?? []
   const allResources = useResources().data ?? []
@@ -48,6 +50,7 @@ export function BookingForm({ date: initialDate, pending, error, onCancel, onSub
     if (!patient) problems.patient_id = 'Elige al paciente.'
     if (!serviceId) problems.service_id = 'Elige el servicio.'
     if (!time) problems.start_time = 'Elige una hora.'
+    if (repeat && !(Number(count) >= 2 && Number(count) <= 12)) problems['recurrence.count'] = 'Elige entre 2 y 12 citas.'
     setMissing(problems)
     if (Object.keys(problems).length > 0 || !patient) return
     onSubmit({
@@ -60,6 +63,7 @@ export function BookingForm({ date: initialDate, pending, error, onCancel, onSub
       visit_reason: reason.trim() || undefined,
       priority: urgent ? 'urgent' : 'normal',
       confirm,
+      recurrence: repeat ? { frequency: repeat, count: Number(count) } : undefined,
     })
   }
 
@@ -70,51 +74,7 @@ export function BookingForm({ date: initialDate, pending, error, onCancel, onSub
         <p className="font-body text-body-md text-on-surface-variant">Elige al paciente, el servicio y una hora libre.</p>
       </header>
 
-      <FormField label="Paciente" error={errors.patient_id}>
-        {(control) =>
-          patient ? (
-            <div className="flex flex-wrap items-center justify-between gap-gutter-sm rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm">
-              <span className="flex flex-col">
-                <span className="flex items-center gap-gutter-xs font-title text-title-md text-on-surface">
-                  {patient.name} <AlertLevelBadge level={patient.alert_level} />
-                </span>
-                <span className="font-body text-body-md text-on-surface-variant">Tutor: {patient.primary_owner?.full_name ?? 'sin titular'}</span>
-              </span>
-              <Button size="sm" variant="ghost" onClick={() => setPatient(null)}>
-                Cambiar
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-gutter-xs">
-              <IconInput {...control} icon="search" type="search" placeholder="Busca por nombre, código o titular" value={search} onChange={(event) => setSearch(event.target.value)} />
-              {search.trim().length >= 2 && (lookup.data ?? []).length === 0 && !lookup.isFetching && (
-                <p className="font-body text-body-md text-on-surface-variant">No se encontró ningún paciente activo. Regístralo primero en Pacientes.</p>
-              )}
-              {(lookup.data ?? []).length > 0 && (
-                <ul className="flex flex-col divide-y divide-outline-variant rounded-md border border-outline-variant">
-                  {(lookup.data ?? []).map((option) => (
-                    <li key={option.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPatient(option)
-                          setSearch('')
-                        }}
-                        className="flex w-full flex-col items-start px-gutter-md py-gutter-sm text-left hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-primary"
-                      >
-                        <span className="font-title text-title-md text-on-surface">{option.name}</span>
-                        <span className="font-body text-body-md text-on-surface-variant">
-                          {option.code} · Tutor: {option.primary_owner?.full_name ?? 'sin titular'}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )
-        }
-      </FormField>
+      <PatientPicker patient={patient} onChange={setPatient} error={errors.patient_id} />
 
       <div className="grid gap-gutter-md sm:grid-cols-2">
         <FormField label="Servicio" error={errors.service_id}>
@@ -203,6 +163,31 @@ export function BookingForm({ date: initialDate, pending, error, onCancel, onSub
           )
         }
       </FormField>
+
+      <div className="flex flex-col gap-gutter-sm rounded-md border border-outline-variant p-gutter-md">
+        <div className="grid gap-gutter-md sm:grid-cols-2">
+          <FormField label="Repetir" hint="Para controles periódicos.">
+            {(control) => (
+              <Select
+                {...control}
+                value={repeat}
+                onChange={(value) => setRepeat(value as Frequency | typeof NONE)}
+                options={[{ value: NONE, label: 'No se repite' }, ...(Object.keys(FREQUENCY_LABEL) as Frequency[]).map((value) => ({ value, label: FREQUENCY_LABEL[value] }))]}
+              />
+            )}
+          </FormField>
+          {repeat && (
+            <FormField label="Cuántas citas en total" error={errors['recurrence.count']}>
+              {(control) => <Input {...control} type="number" min={2} max={12} value={count} onChange={(event) => setCount(event.target.value)} />}
+            </FormField>
+          )}
+        </div>
+        {repeat && Number(count) >= 2 && Number(count) <= 12 && (
+          <p className="font-body text-body-md text-on-surface-variant">
+            Se agendarán {count} citas a la misma hora: {occurrences(date, repeat, Number(count)).map(formatDayMonth).join(', ')}. Si alguna fecha no se puede agendar, se salta y te avisamos.
+          </p>
+        )}
+      </div>
 
       <FormField label="Motivo de la visita" hint="Lo que cuenta el tutor, no un diagnóstico.">
         {(control) => <Input {...control} maxLength={500} placeholder="Ej.: Control anual, cojea de la pata derecha" value={reason} onChange={(event) => setReason(event.target.value)} />}

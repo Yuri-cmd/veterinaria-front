@@ -35,6 +35,26 @@ export function addMonths(iso: string, months: number): string {
   return toIso(date)
 }
 
+export type Frequency = 'weekly' | 'biweekly' | 'monthly'
+
+/** Suma meses conservando el día; si el mes no lo tiene, queda en su último día (31 de enero + 1 mes = 28 de febrero). */
+function addMonthsKeepingDay(iso: string, months: number): string {
+  const date = fromIso(iso)
+  const day = date.getDate()
+  date.setDate(1)
+  date.setMonth(date.getMonth() + months)
+  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+  date.setDate(Math.min(day, last))
+  return toIso(date)
+}
+
+/** Las fechas de una serie de controles periódicos, la primera incluida. Igual que el servidor. */
+export function occurrences(iso: string, frequency: Frequency, count: number): string[] {
+  return Array.from({ length: count }, (_, index) =>
+    frequency === 'weekly' ? addDays(iso, 7 * index) : frequency === 'biweekly' ? addDays(iso, 14 * index) : addMonthsKeepingDay(iso, index),
+  )
+}
+
 /** Las 6 semanas (42 días, de lunes a domingo) que cubren el mes de la fecha, con los días de relleno de los meses vecinos. */
 export function monthGrid(iso: string): string[] {
   const first = weekStart(monthStart(iso))
@@ -63,6 +83,10 @@ export function formatLong(iso: string): string {
 
 export function formatShort(iso: string): string {
   return short.format(fromIso(iso))
+}
+
+export function formatDayMonth(iso: string): string {
+  return range.format(fromIso(iso)).replace('.', '')
 }
 
 export function formatRange(from: string, to: string): string {

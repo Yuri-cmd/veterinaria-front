@@ -21,7 +21,7 @@ const APPOINTMENT = {
   date: '2027-01-20', start_time: '09:00', end_time: '09:30', starts_at: '2027-01-20T14:00:00+00:00',
   status: 'pending', status_label: 'Por confirmar',
   allowed_next: [{ value: 'confirmed', label: 'Confirmada' }, { value: 'cancelled', label: 'Cancelada' }, { value: 'rescheduled', label: 'Reprogramada' }, { value: 'no_show', label: 'Inasistencia' }],
-  status_reason: null, visit_reason: 'Control anual', notes: null, priority: 'normal', channel: 'phone', rescheduled_from_id: null, lock_version: 0,
+  status_reason: null, visit_reason: 'Control anual', notes: null, priority: 'normal', channel: 'phone', rescheduled_from_id: null, series: null, lock_version: 0,
 }
 const SERVICES = [{ id: 'S1', name: 'Consulta general', duration_minutes: 30, buffer_minutes: 5, resource_type: 'consulting_room', resource_type_label: 'Consultorio', is_active: true, lock_version: 0 }]
 
@@ -29,6 +29,7 @@ interface Overrides {
   appointments?: unknown[]
   onPost?: (url: string, body: Record<string, unknown>) => Response
   entry?: string
+  waiting?: unknown[]
 }
 
 function setup(permissions: string[], overrides: Overrides = {}) {
@@ -37,6 +38,7 @@ function setup(permissions: string[], overrides: Overrides = {}) {
     if (url.includes('/auth/me')) return json({ data: makeSession({ permissions }) })
     if (method === 'POST') return overrides.onPost?.(url, JSON.parse(String(init?.body))) ?? json({ data: APPOINTMENT }, 201)
     if (url.includes('/scheduling/appointments?')) return json({ data: overrides.appointments ?? [APPOINTMENT] })
+    if (url.includes('/scheduling/waiting-list')) return json({ data: overrides.waiting ?? [] })
     if (url.includes('/scheduling/services')) return json({ data: SERVICES })
     if (url.includes('/scheduling/professionals')) return json({ data: [{ id: 'ST1', name: 'Dra. Rosa Vega', job_title: 'Veterinaria' }] })
     if (url.includes('/scheduling/resources')) return json({ data: [{ id: 'R1', name: 'Consultorio 1', type: 'consulting_room', type_label: 'Consultorio' }] })
@@ -236,5 +238,157 @@ describe('AgendaPage', () => {
 
     await screen.findByText('Max')
     expect(screen.queryByRole('dialog', { name: 'Nueva cita' })).not.toBeInTheDocument()
+  })
+
+  it('repetir una cita: pide la frecuencia y el total, y avisa las fechas que no se pudieron agendar', async () => {
+    const mock = setup(['scheduling.appointment.view', 'scheduling.appointment.manage'], {
+      appointments: [{ ...APPOINTMENT, series: { id: 'SE1', position: 1, total: 3 } }],
+      onPost: () =>
+        json(
+          {
+            data: { ...APPOINTMENT, series: { id: 'SE1', position: 1, total: 3 } },
+            meta: { series: { requested: 3, created: 2, skipped: [{ date: '2027-01-27', message: 'La sede no atiende ese día (Feriado).' }] } },
+          },
+          201,
+        ),
+    })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva cita' }))
+    const form = await screen.findByRole('dialog', { name: 'Nueva cita' })
+    await user.type(within(form).getByPlaceholderText(/Busca por nombre/), 'Max')
+    await user.click(await within(form).findByRole('button', { name: /Max/ }))
+    await user.click(within(form).getByRole('combobox', { name: /Servicio/ }))
+    await user.click(screen.getByRole('option', { name: /Consulta general/ }))
+    await user.click(await within(form).findByRole('button', { name: '09:15' }))
+
+    expect(within(form).queryByText('Cuántas citas en total')).not.toBeInTheDocument()
+    await user.click(within(form).getByRole('combobox', { name: /Repetir/ }))
+    await user.click(screen.getByRole('option', { name: 'Cada semana' }))
+    const count = within(form).getByLabelText('Cuántas citas en total')
+    await user.clear(count)
+    await user.type(count, '3')
+    expect(within(form).getByText(/Se agendarán 3 citas a la misma hora/)).toBeInTheDocument()
+    await user.click(within(form).getByRole('button', { name: 'Agendar cita' }))
+
+    await waitFor(() => expect(callsTo(mock, 'POST', '/scheduling/appointments')).toHaveLength(1))
+    expect(bodyOf(callsTo(mock, 'POST', '/scheduling/appointments')[0] as [string, RequestInit])).toMatchObject({ recurrence: { frequency: 'weekly', count: 3 } })
+
+    const summary = await screen.findByRole('dialog', { name: 'Citas agendadas' })
+    expect(within(summary).getByText('Se agendaron 2 de 3 citas')).toBeInTheDocument()
+    expect(within(summary).getByText(/La sede no atiende ese día \(Feriado\)/)).toBeInTheDocument()
+    await user.click(within(summary).getByRole('button', { name: 'Ver la primera cita' }))
+    expect(await screen.findByText('Control periódico: cita 1 de 3')).toBeInTheDocument()
+  })
+
+  it('sin repetir no se manda recurrencia', async () => {
+    const mock = setup(['scheduling.appointment.view', 'scheduling.appointment.manage'])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva cita' }))
+    const form = await screen.findByRole('dialog', { name: 'Nueva cita' })
+    await user.type(within(form).getByPlaceholderText(/Busca por nombre/), 'Max')
+    await user.click(await within(form).findByRole('button', { name: /Max/ }))
+    await user.click(within(form).getByRole('combobox', { name: /Servicio/ }))
+    await user.click(screen.getByRole('option', { name: /Consulta general/ }))
+    await user.click(await within(form).findByRole('button', { name: '09:15' }))
+    await user.click(within(form).getByRole('button', { name: 'Agendar cita' }))
+
+    await waitFor(() => expect(callsTo(mock, 'POST', '/scheduling/appointments')).toHaveLength(1))
+    expect(bodyOf(callsTo(mock, 'POST', '/scheduling/appointments')[0] as [string, RequestInit]).recurrence).toBeUndefined()
+  })
+})
+
+describe('Lista de espera', () => {
+  const ENTRY = {
+    id: 'W1', patient: { id: 'P1', name: 'Max', code: 'PAC-000001', alert_level: null }, client: { id: 'C1', name: 'José Pérez' }, service: { id: 'S1', name: 'Consulta general' },
+    staff: null, preferred_from: '2027-01-20', preferred_to: '2027-01-30', time_of_day: 'morning', priority: 'urgent', notes: 'Solo puede en las mañanas',
+    status: 'waiting', status_label: 'En espera', status_reason: null, appointment_id: null, created_at: '2027-01-10T10:00:00+00:00', lock_version: 0,
+  }
+
+  it('muestra quién espera, con su preferencia y su nota, y el número en el botón', async () => {
+    setup(['scheduling.appointment.view', 'scheduling.appointment.manage'], { waiting: [ENTRY] })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Lista de espera (1)' }))
+    const panel = await screen.findByRole('dialog', { name: 'Lista de espera' })
+    expect(await within(panel).findByText('Max')).toBeInTheDocument()
+    expect(within(panel).getByText('Urgente')).toBeInTheDocument()
+    expect(within(panel).getByText(/Consulta general · Tutor: José Pérez/)).toBeInTheDocument()
+    expect(within(panel).getByText(/Le sirve del 20 ene al 30 ene · Por la mañana/)).toBeInTheDocument()
+    expect(within(panel).getByText('Solo puede en las mañanas')).toBeInTheDocument()
+  })
+
+  it('quien solo consulta ve la lista sin poder agregar, agendar ni quitar', async () => {
+    setup(['scheduling.appointment.view'], { waiting: [ENTRY] })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Lista de espera (1)' }))
+    const panel = await screen.findByRole('dialog', { name: 'Lista de espera' })
+    expect(await within(panel).findByText('Max')).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: 'Agregar a la lista' })).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: /Agendar a Max/ })).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: /Quitar a Max/ })).not.toBeInTheDocument()
+  })
+
+  it('agregar a alguien pide paciente y servicio, y manda las fechas que le sirven', async () => {
+    const mock = setup(['scheduling.appointment.view', 'scheduling.appointment.manage'], { onPost: () => json({ data: ENTRY }, 201) })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Lista de espera' }))
+    const panel = await screen.findByRole('dialog', { name: 'Lista de espera' })
+    await user.click(within(panel).getByRole('button', { name: 'Agregar a la lista' }))
+    const form = await within(panel).findByRole('form', { name: 'Agregar a la lista de espera' })
+
+    await user.click(within(form).getByRole('button', { name: 'Agregar a la lista' }))
+    expect(await within(form).findByText('Elige al paciente.')).toBeInTheDocument()
+    expect(within(form).getByText('Elige el servicio.')).toBeInTheDocument()
+    expect(callsTo(mock, 'POST')).toHaveLength(0)
+
+    await user.type(within(form).getByPlaceholderText(/Busca por nombre/), 'Max')
+    await user.click(await within(form).findByRole('button', { name: /Max/ }))
+    await user.click(within(form).getByRole('combobox', { name: /Servicio/ }))
+    await user.click(screen.getByRole('option', { name: 'Consulta general' }))
+    await user.click(within(form).getByRole('button', { name: 'Agregar a la lista' }))
+
+    await waitFor(() => expect(callsTo(mock, 'POST', '/scheduling/waiting-list')).toHaveLength(1))
+    expect(bodyOf(callsTo(mock, 'POST', '/scheduling/waiting-list')[0] as [string, RequestInit])).toMatchObject({ patient_id: 'P1', service_id: 'S1', time_of_day: 'any', priority: 'normal' })
+  })
+
+  it('agendar desde la lista elige una hora libre, llama al servidor con la versión vista y salta a ese día', async () => {
+    const mock = setup(['scheduling.appointment.view', 'scheduling.appointment.manage'], {
+      waiting: [ENTRY],
+      onPost: () => json({ data: { id: 'A9', code: 'CIT-2027-000009', date: '2027-01-20', start_time: '09:15' } }, 201),
+    })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Lista de espera (1)' }))
+    const panel = await screen.findByRole('dialog', { name: 'Lista de espera' })
+    await user.click(await within(panel).findByRole('button', { name: 'Agendar a Max' }))
+    const form = await within(panel).findByRole('form', { name: 'Agendar a Max' })
+
+    await user.click(within(form).getByRole('button', { name: 'Agendar cita' }))
+    expect(await within(form).findByText('Elige una hora.')).toBeInTheDocument()
+    await user.click(await within(form).findByRole('button', { name: '09:15' }))
+    await user.click(within(form).getByRole('button', { name: 'Agendar cita' }))
+
+    await waitFor(() => expect(callsTo(mock, 'POST', '/scheduling/waiting-list/W1/book')).toHaveLength(1))
+    expect(bodyOf(callsTo(mock, 'POST', '/scheduling/waiting-list/W1/book')[0] as [string, RequestInit])).toMatchObject({ date: '2027-01-20', start_time: '09:15', lock_version: 0 })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Lista de espera' })).not.toBeInTheDocument())
+  })
+
+  it('quitar de la lista manda el motivo y la versión', async () => {
+    const mock = setup(['scheduling.appointment.view', 'scheduling.appointment.manage'], { waiting: [ENTRY], onPost: () => json({ data: { ...ENTRY, status: 'cancelled' } }) })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Lista de espera (1)' }))
+    const panel = await screen.findByRole('dialog', { name: 'Lista de espera' })
+    await user.click(await within(panel).findByRole('button', { name: 'Quitar a Max de la lista' }))
+    const form = await within(panel).findByRole('form', { name: 'Quitar a Max de la lista' })
+    await user.type(within(form).getByLabelText(/Motivo/), 'Ya consiguió cita')
+    await user.click(within(form).getByRole('button', { name: 'Quitar de la lista' }))
+
+    await waitFor(() => expect(callsTo(mock, 'POST', '/scheduling/waiting-list/W1/cancel')).toHaveLength(1))
+    expect(bodyOf(callsTo(mock, 'POST', '/scheduling/waiting-list/W1/cancel')[0] as [string, RequestInit])).toEqual({ note: 'Ya consiguió cita', lock_version: 0 })
   })
 })

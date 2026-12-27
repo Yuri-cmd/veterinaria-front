@@ -1959,6 +1959,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scheduling/waiting-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["scheduling.waiting-list.index"];
+        put?: never;
+        post: operations["scheduling.waiting-list.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/waiting-list/{entry}/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scheduling.waiting-list.book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/waiting-list/{entry}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scheduling.waiting-list.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2089,6 +2137,21 @@ export interface components {
             /** @enum {string|null} */
             channel?: "phone" | "walk_in" | "whatsapp" | "web" | "other" | null;
             confirm?: boolean | null;
+            recurrence?: {
+                /** @enum {string} */
+                frequency?: "weekly" | "biweekly" | "monthly";
+                count?: number;
+            } | null;
+        };
+        /** BookFromWaitingListRequest */
+        BookFromWaitingListRequest: {
+            /** Format: date */
+            date: string;
+            start_time: string;
+            staff_id?: string | null;
+            resource_id?: string | null;
+            confirm?: boolean | null;
+            lock_version: number;
         };
         /** Branch */
         Branch: {
@@ -2117,6 +2180,11 @@ export interface components {
         CancelTaskRequest: {
             lock_version: number;
             note: string;
+        };
+        /** CancelWaitingListEntryRequest */
+        CancelWaitingListEntryRequest: {
+            note?: string | null;
+            lock_version: number;
         };
         /** CatalogItemResource */
         CatalogItemResource: {
@@ -2479,6 +2547,21 @@ export interface components {
             resource_type?: components["schemas"]["ResourceType"] | null;
             is_active?: boolean;
             lock_version?: number;
+        };
+        /** SaveWaitingListEntryRequest */
+        SaveWaitingListEntryRequest: {
+            patient_id: string;
+            service_id: string;
+            staff_id?: string | null;
+            /** Format: date */
+            preferred_from: string;
+            /** Format: date */
+            preferred_to?: string | null;
+            /** @enum {string|null} */
+            time_of_day?: "any" | "morning" | "afternoon" | null;
+            /** @enum {string|null} */
+            priority?: "normal" | "urgent" | null;
+            notes?: string | null;
         };
         /** SetBranchHoursRequest */
         SetBranchHoursRequest: {
@@ -3637,6 +3720,11 @@ export interface operations {
                                 priority: string;
                                 channel: string;
                                 rescheduled_from_id: string | null;
+                                series: {
+                                    id: string | null;
+                                    position: number | null;
+                                    total: number | null;
+                                } | null;
                                 lock_version: number;
                             };
                         };
@@ -3707,7 +3795,70 @@ export interface operations {
                             priority: string;
                             channel: string;
                             rescheduled_from_id: string | null;
+                            series: {
+                                id: string | null;
+                                position: number | null;
+                                total: number | null;
+                            } | null;
                             lock_version: number;
+                        };
+                    } | {
+                        data: {
+                            id: string;
+                            code: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            service: {
+                                id: string;
+                                name: string;
+                            };
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            resource: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            date: string;
+                            start_time: string;
+                            end_time: string;
+                            starts_at: string;
+                            /** @enum {string} */
+                            status: "requested" | "pending" | "confirmed" | "waiting" | "in_service" | "done" | "cancelled" | "rescheduled" | "no_show";
+                            /** @enum {string} */
+                            status_label: "Solicitada" | "Por confirmar" | "Confirmada" | "En espera" | "En atención" | "Atendida" | "Cancelada" | "Reprogramada" | "Inasistencia";
+                            allowed_next: unknown[];
+                            status_reason: string | null;
+                            visit_reason: string | null;
+                            notes: string | null;
+                            priority: string;
+                            channel: string;
+                            rescheduled_from_id: string | null;
+                            series: {
+                                id: string | null;
+                                position: number | null;
+                                total: number | null;
+                            } | null;
+                            lock_version: number;
+                        };
+                        meta: {
+                            series: {
+                                requested: unknown;
+                                created: number;
+                                skipped: {
+                                    date: string;
+                                    message: string;
+                                }[];
+                            };
                         };
                     };
                 };
@@ -3774,6 +3925,11 @@ export interface operations {
                             priority: string;
                             channel: string;
                             rescheduled_from_id: string | null;
+                            series: {
+                                id: string | null;
+                                position: number | null;
+                                total: number | null;
+                            } | null;
                             lock_version: number;
                         };
                     };
@@ -3844,6 +4000,11 @@ export interface operations {
                             priority: string;
                             channel: string;
                             rescheduled_from_id: string | null;
+                            series: {
+                                id: string | null;
+                                position: number | null;
+                                total: number | null;
+                            } | null;
                             lock_version: number;
                         };
                     };
@@ -3915,6 +4076,11 @@ export interface operations {
                             priority: string;
                             channel: string;
                             rescheduled_from_id: string | null;
+                            series: {
+                                id: string | null;
+                                position: number | null;
+                                total: number | null;
+                            } | null;
                             lock_version: number;
                         };
                     };
@@ -8209,6 +8375,226 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "scheduling.waiting-list.index": {
+        parameters: {
+            query?: {
+                status?: "waiting" | "booked" | "cancelled" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: {
+                                id: string;
+                                patient: {
+                                    id: string;
+                                    name: string;
+                                    code: string;
+                                    alert_level: string | null;
+                                };
+                                client: {
+                                    id: string;
+                                    name: string;
+                                };
+                                service: {
+                                    id: string;
+                                    name: string;
+                                };
+                                staff: {
+                                    id: string | null;
+                                    name: string | null;
+                                } | null;
+                                preferred_from: string;
+                                preferred_to: string | null;
+                                time_of_day: string;
+                                priority: string;
+                                notes: string | null;
+                                /** @enum {string} */
+                                status: "waiting" | "booked" | "cancelled";
+                                /** @enum {string} */
+                                status_label: "En espera" | "Agendada" | "Retirada";
+                                status_reason: string | null;
+                                appointment_id: string | null;
+                                created_at: string | null;
+                                lock_version: number;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.waiting-list.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWaitingListEntryRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            service: {
+                                id: string;
+                                name: string;
+                            };
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            preferred_from: string;
+                            preferred_to: string | null;
+                            time_of_day: string;
+                            priority: string;
+                            notes: string | null;
+                            /** @enum {string} */
+                            status: "waiting" | "booked" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "En espera" | "Agendada" | "Retirada";
+                            status_reason: string | null;
+                            appointment_id: string | null;
+                            created_at: string | null;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.waiting-list.book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookFromWaitingListRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string;
+                            date: string;
+                            start_time: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.waiting-list.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelWaitingListEntryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                alert_level: string | null;
+                            };
+                            client: {
+                                id: string;
+                                name: string;
+                            };
+                            service: {
+                                id: string;
+                                name: string;
+                            };
+                            staff: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            preferred_from: string;
+                            preferred_to: string | null;
+                            time_of_day: string;
+                            priority: string;
+                            notes: string | null;
+                            /** @enum {string} */
+                            status: "waiting" | "booked" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "En espera" | "Agendada" | "Retirada";
+                            status_reason: string | null;
+                            appointment_id: string | null;
+                            created_at: string | null;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
 }

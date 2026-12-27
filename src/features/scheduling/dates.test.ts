@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addMonths, formatMonth, monthGrid, monthStart, weekStart } from './dates'
+import { addMonths, formatMonth, monthGrid, monthStart, occurrences, weekStart } from './dates'
 
 describe('fechas de la agenda', () => {
   it('suma meses sin saltarse ninguno aunque el día no exista en el siguiente', () => {
@@ -28,5 +28,12 @@ describe('fechas de la agenda', () => {
 
     expect(grid[0]).toBe('2026-12-28')
     expect(grid).toContain('2027-01-31')
+  })
+
+  it('occurrences: semanal, cada 2 semanas y mensual sin desbordar', () => {
+    expect(occurrences('2027-01-20', 'weekly', 3)).toEqual(['2027-01-20', '2027-01-27', '2027-02-03'])
+    expect(occurrences('2027-01-20', 'biweekly', 3)).toEqual(['2027-01-20', '2027-02-03', '2027-02-17'])
+    // El 31 de enero sigue con el 28 de febrero, no con marzo, y vuelve al 31 en marzo.
+    expect(occurrences('2027-01-31', 'monthly', 3)).toEqual(['2027-01-31', '2027-02-28', '2027-03-31'])
   })
 })

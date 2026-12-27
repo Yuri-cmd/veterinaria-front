@@ -3,15 +3,17 @@ import { useSearchParams } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
 import { Alert, Button, Modal, SegmentedControl, Select, Spinner } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
-import { useAppointmentMutations, useAppointments, useProfessionals, useResources, type Appointment } from '../api'
+import { useAppointmentMutations, useAppointments, useProfessionals, useResources, useWaitingList, type Appointment, type SeriesResult } from '../api'
 import { AppointmentCard } from '../components/AppointmentCard'
 import { AppointmentDetail } from '../components/AppointmentDetail'
 import { BookingForm } from '../components/BookingForm'
 import { MonthGrid } from '../components/MonthGrid'
+import { SeriesSummary } from '../components/SeriesSummary'
+import { WaitingListPanel } from '../components/WaitingListPanel'
 import { addDays, addMonths, formatLong, formatMonth, formatRange, formatShort, monthGrid, monthStart, todayIso, weekStart } from '../dates'
 
 type View = 'day' | 'week' | 'month'
-type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'detail'; id: string }
+type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'detail'; id: string } | { kind: 'waiting' } | { kind: 'series'; result: SeriesResult; firstId: string }
 
 const ALL = ''
 
@@ -38,6 +40,7 @@ export function AgendaPage() {
   const { book } = useAppointmentMutations()
   const professionals = useProfessionals().data ?? []
   const resources = useResources().data ?? []
+  const waitingCount = (useWaitingList('waiting').data ?? []).length
 
   // El mes pide las 6 semanas completas que se dibujan (42 días), para que los días de relleno también muestren sus citas.
   const grid = view === 'month' ? monthGrid(date) : []
@@ -67,16 +70,21 @@ export function AgendaPage() {
           <h1 className="font-headline text-headline-lg text-on-surface">Agenda</h1>
           <p className="font-body text-body-md text-on-surface-variant">{view === 'day' ? formatLong(date) : view === 'week' ? `Semana del ${formatRange(from, to)}` : formatMonth(monthStart(date))}</p>
         </div>
-        {canManage && (
-          <Button
-            onClick={() => {
-              book.reset()
-              setMode({ kind: 'create' })
-            }}
-          >
-            Nueva cita
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <Button variant="secondary" onClick={() => setMode({ kind: 'waiting' })}>
+            {waitingCount > 0 ? `Lista de espera (${waitingCount})` : 'Lista de espera'}
           </Button>
-        )}
+          {canManage && (
+            <Button
+              onClick={() => {
+                book.reset()
+                setMode({ kind: 'create' })
+              }}
+            >
+              Nueva cita
+            </Button>
+          )}
+        </div>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
@@ -118,7 +126,32 @@ export function AgendaPage() {
             pending={book.isPending}
             error={book.error}
             onCancel={close}
-            onSubmit={(input) => book.mutate(input, { onSuccess: (created) => { setDate(created.date); setMode({ kind: 'detail', id: created.id }) } })}
+            onSubmit={(input) =>
+              book.mutate(input, {
+                onSuccess: ({ appointment, series }) => {
+                  setDate(appointment.date)
+                  setMode(series && series.skipped.length > 0 ? { kind: 'series', result: series, firstId: appointment.id } : { kind: 'detail', id: appointment.id })
+                },
+              })
+            }
+          />
+        </Modal>
+      )}
+      {mode.kind === 'series' && (
+        <Modal label="Citas agendadas" onClose={close}>
+          <SeriesSummary result={mode.result} onContinue={() => setMode({ kind: 'detail', id: mode.firstId })} />
+        </Modal>
+      )}
+      {mode.kind === 'waiting' && (
+        <Modal label="Lista de espera" onClose={close}>
+          <WaitingListPanel
+            canManage={canManage}
+            onClose={close}
+            onBooked={(booked) => {
+              setDate(booked)
+              setView('day')
+              close()
+            }}
           />
         </Modal>
       )}
