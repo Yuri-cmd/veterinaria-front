@@ -59,8 +59,9 @@ test('recepción registra un paciente con su titular nuevo en el mismo flujo, an
   await expect(page).toHaveURL(/\/pacientes\?ficha=/)
   await expect(detail).toBeVisible()
 
-  await detail.getByLabel('Peso (kg)').fill('12.5')
   await detail.getByRole('button', { name: 'Agregar peso' }).click()
+  await detail.getByLabel('Peso (kg)').fill('12.5')
+  await detail.getByRole('button', { name: 'Guardar peso' }).click()
   await expect(detail.getByText(/12[.,]5 kg/)).toBeVisible()
 
   await detail.getByRole('button', { name: 'Registrar fallecimiento' }).click()

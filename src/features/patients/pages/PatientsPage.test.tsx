@@ -133,8 +133,9 @@ describe('PatientsPage', () => {
     const mock = setup(['patients.patient.view', 'patients.patient.update'])
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Ver ficha de Max' }))
+    await user.click(await screen.findByRole('button', { name: 'Agregar peso' }))
     await user.type(await screen.findByLabelText('Peso (kg)'), '13,2')
-    await user.click(screen.getByRole('button', { name: 'Agregar peso' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar peso' }))
 
     await waitFor(() => expect(callsTo(mock, 'POST', '/weights')).toHaveLength(1))
     expect(bodyOf(callsTo(mock, 'POST', '/weights')[0] as [string, RequestInit])).toEqual({ weight_kg: 13.2, note: null })

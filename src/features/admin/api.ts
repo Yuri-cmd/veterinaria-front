@@ -650,3 +650,48 @@ export function useRevokeSupportGrant() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: [...adminKey, 'support-access'] }),
   })
 }
+
+export interface AgendaService {
+  id: string
+  name: string
+  duration_minutes: number
+  buffer_minutes: number
+  resource_type: string | null
+  resource_type_label: string | null
+  is_active: boolean
+  lock_version: number
+}
+
+export interface ServiceInput {
+  name: string
+  duration_minutes: number
+  buffer_minutes: number
+  resource_type: string | null
+  is_active?: boolean
+}
+
+/** Servicios agendables de la clínica; quien los administra ve también los desactivados. */
+export function useAgendaServices() {
+  return useQuery({
+    queryKey: [...adminKey, 'agenda-services'],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: AgendaService[] }>('/scheduling/services?all=1', { signal })).data,
+  })
+}
+
+export function useServiceMutations() {
+  const queryClient = useQueryClient()
+  // La agenda también lee estos servicios (con otra clave): se vuelve a pedir todo lo del módulo.
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: [...adminKey, 'agenda-services'] }), queryClient.invalidateQueries({ queryKey: ['scheduling'] })])
+
+  return {
+    create: useMutation({
+      mutationFn: (input: ServiceInput) => apiFetch('/scheduling/services', { method: 'POST', body: input }),
+      onSettled: refresh,
+    }),
+    update: useMutation({
+      mutationFn: ({ service, changes }: { service: AgendaService; changes: ServiceInput }) =>
+        apiFetch(`/scheduling/services/${service.id}`, { method: 'PUT', body: { ...changes, lock_version: service.lock_version } }),
+      onSettled: refresh,
+    }),
+  }
+}

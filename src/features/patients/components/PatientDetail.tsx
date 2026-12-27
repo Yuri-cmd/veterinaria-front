@@ -4,7 +4,7 @@ import { usePermissions } from '../../../shared/auth'
 import { useCatalog } from '../../../shared/catalogs'
 import { MergeHistory } from '../../../shared/merge'
 import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
-import { Alert, Badge, Button, FormField, Input, Select, Tabs } from '../../../shared/ui'
+import { Alert, Badge, Button, FormField, Icon, Input, Select, Tabs } from '../../../shared/ui'
 import { patientFieldErrors, patientMessage, usePatientMutations, type DeathType, type Patient } from '../api'
 import { AlertsPanel } from './AlertsPanel'
 import { BackgroundPanel } from './BackgroundPanel'
@@ -23,24 +23,58 @@ const dateTime = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeZon
 
 function WeightPanel({ patient, canEdit }: { patient: Patient; canEdit: boolean }) {
   const { addWeight } = usePatientMutations()
+  const [adding, setAdding] = useState(false)
   const [value, setValue] = useState('')
   const [note, setNote] = useState('')
   const errors = patientFieldErrors(addWeight.error)
   const message = patientMessage(addWeight.error)
   const number = Number(value.replace(',', '.'))
   const valid = Number.isFinite(number) && number > 0
+  const close = () => {
+    setAdding(false)
+    setValue('')
+    setNote('')
+    addWeight.reset()
+  }
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!valid || addWeight.isPending) return
-    addWeight.mutate(
-      { id: patient.id, weightKg: number, note: note.trim() === '' ? null : note.trim() },
-      { onSuccess: () => { setValue(''); setNote('') } },
-    )
+    addWeight.mutate({ id: patient.id, weightKg: number, note: note.trim() === '' ? null : note.trim() }, { onSuccess: close })
   }
+  const canAdd = canEdit && patient.status !== 'deceased'
 
   return (
     <section aria-labelledby="patient-weights" className="flex flex-col gap-gutter-sm">
-      <h4 id="patient-weights" className="font-title text-title-md text-on-surface">Peso</h4>
+      <div className="flex items-center justify-between gap-gutter-sm">
+        <h4 id="patient-weights" className="font-title text-title-md text-on-surface">Peso</h4>
+        {canAdd && !adding && (
+          <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
+            <Icon name="add" className="text-[18px]" />
+            Agregar peso
+          </Button>
+        )}
+      </div>
+      {adding && (
+        <form onSubmit={submit} aria-label="Registrar peso" className="flex flex-col gap-gutter-sm rounded-md border border-outline-variant bg-surface-container-low p-gutter-md">
+          {message && <Alert tone="error">{message}</Alert>}
+          <div className="grid items-start gap-gutter-sm sm:grid-cols-[9rem_1fr]">
+            <FormField label="Peso (kg)" error={errors.weight_kg}>
+              {(controlProps) => <Input {...controlProps} inputMode="decimal" autoFocus value={value} onChange={(event) => setValue(event.target.value)} />}
+            </FormField>
+            <FormField label="Nota" hint="Opcional. Por ejemplo: «en ayunas»." error={errors.note}>
+              {(controlProps) => <Input {...controlProps} value={note} onChange={(event) => setNote(event.target.value)} />}
+            </FormField>
+          </div>
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <Button variant="secondary" size="sm" onClick={close}>
+              Cancelar
+            </Button>
+            <Button type="submit" size="sm" disabled={!valid || addWeight.isPending}>
+              Guardar peso
+            </Button>
+          </div>
+        </form>
+      )}
       {patient.weights.length === 0 ? (
         <p className="font-body text-body-md text-on-surface-variant">Sin pesajes registrados.</p>
       ) : (
@@ -52,24 +86,6 @@ function WeightPanel({ patient, canEdit }: { patient: Patient; canEdit: boolean 
             </li>
           ))}
         </ul>
-      )}
-      {canEdit && patient.status !== 'deceased' && (
-        <form onSubmit={submit} aria-label="Registrar peso" className="flex flex-col gap-gutter-sm">
-          {message && <Alert tone="error">{message}</Alert>}
-          <div className="grid items-start gap-gutter-sm sm:grid-cols-[10rem_1fr_auto]">
-            <FormField label="Peso (kg)" error={errors.weight_kg}>
-              {(controlProps) => <Input {...controlProps} inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} />}
-            </FormField>
-            <FormField label="Nota (opcional)" error={errors.note}>
-              {(controlProps) => <Input {...controlProps} value={note} onChange={(event) => setNote(event.target.value)} />}
-            </FormField>
-            <div className="sm:mt-[1.75rem]">
-              <Button type="submit" variant="secondary" disabled={!valid || addWeight.isPending}>
-                Agregar peso
-              </Button>
-            </div>
-          </div>
-        </form>
       )}
     </section>
   )
