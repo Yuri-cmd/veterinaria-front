@@ -313,3 +313,24 @@ export function useSendReminder(appointmentId: string) {
     onSettled: () => client.invalidateQueries({ queryKey: [...schedulingKey, 'reminders', appointmentId] }),
   })
 }
+
+export interface CalendarBlock {
+  id: string
+  resource: { id: string; name: string | null }
+  starts_on: string
+  starts_time: string
+  ends_on: string
+  ends_time: string
+  reason: string
+}
+
+/** Bloqueos de recursos vigentes que tocan el rango que muestra el calendario. */
+export function useCalendarBlocks(from: string, to: string, resourceId: string) {
+  const query = new URLSearchParams({ from, to })
+  if (resourceId) query.set('resource_id', resourceId)
+  return useQuery({
+    queryKey: [...schedulingKey, 'blocks', from, to, resourceId],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: CalendarBlock[] }>(`/scheduling/resource-blocks?${query.toString()}`, { signal })).data,
+    placeholderData: keepPreviousData,
+  })
+}

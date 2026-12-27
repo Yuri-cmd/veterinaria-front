@@ -12,6 +12,8 @@ import { RemindersBlock } from './RemindersBlock'
 interface AppointmentDetailProps {
   appointment: Appointment
   onClose: () => void
+  /** Llega al arrastrar la cita a otro día: abre «Reprogramar» con ese día ya elegido. */
+  rescheduleTo?: string
 }
 
 type Step = 'view' | 'cancel' | 'no_show' | 'reschedule'
@@ -26,12 +28,12 @@ function closeAfter(done: Promise<unknown>, close: () => void) {
   done.then(close, () => undefined)
 }
 
-export function AppointmentDetail({ appointment, onClose }: AppointmentDetailProps) {
+export function AppointmentDetail({ appointment, onClose, rescheduleTo }: AppointmentDetailProps) {
   const permissions = usePermissions()
   const canManage = permissions.can('scheduling.appointment.manage')
   const { transition, reschedule, arrive } = useAppointmentMutations()
   const alerts = usePatientAlerts(appointment.patient.id)
-  const [step, setStep] = useState<Step>('view')
+  const [step, setStep] = useState<Step>(rescheduleTo !== undefined && appointment.allowed_next.some((next) => next.value === 'rescheduled') ? 'reschedule' : 'view')
   const direct = appointment.allowed_next.filter((next) => !REASON_STATES.includes(next.value))
   const canCancel = appointment.allowed_next.some((next) => next.value === 'cancelled')
   const canNoShow = appointment.allowed_next.some((next) => next.value === 'no_show')
@@ -132,7 +134,7 @@ export function AppointmentDetail({ appointment, onClose }: AppointmentDetailPro
 
       {step === 'cancel' && <ReasonStep appointment={appointment} category="appointment_cancellation" title="Cancelar la cita" confirmLabel="Cancelar cita" to="cancelled" onBack={back} onDone={onClose} />}
       {step === 'no_show' && <ReasonStep appointment={appointment} category="appointment_no_show" title="Registrar inasistencia" confirmLabel="Registrar inasistencia" to="no_show" onBack={back} onDone={onClose} />}
-      {step === 'reschedule' && <RescheduleStep appointment={appointment} onBack={back} onDone={onClose} />}
+      {step === 'reschedule' && <RescheduleStep appointment={appointment} initialDate={rescheduleTo} onBack={back} onDone={onClose} />}
 
       {step === 'view' && (
         <footer className="flex justify-end">
@@ -211,10 +213,10 @@ function ReasonStep({ appointment, category, title, confirmLabel, to, onBack, on
   )
 }
 
-function RescheduleStep({ appointment, onBack, onDone }: { appointment: Appointment; onBack: () => void; onDone: () => void }) {
+function RescheduleStep({ appointment, initialDate, onBack, onDone }: { appointment: Appointment; initialDate?: string; onBack: () => void; onDone: () => void }) {
   const reasons = useReasons('appointment_cancellation')
   const { reschedule } = useAppointmentMutations()
-  const [date, setDate] = useState(appointment.date)
+  const [date, setDate] = useState(initialDate ?? appointment.date)
   const [time, setTime] = useState('')
   const [code, setCode] = useState('')
   const [note, setNote] = useState('')

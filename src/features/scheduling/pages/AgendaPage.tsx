@@ -3,17 +3,20 @@ import { useSearchParams } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
 import { Alert, Button, Modal, SegmentedControl, Select, Spinner } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
-import { useAppointmentMutations, useAppointments, useProfessionals, useResources, useWaitingList, type Appointment, type SeriesResult } from '../api'
+import { useAppointmentMutations, useAppointments, useCalendarBlocks, useProfessionals, useResources, useWaitingList, type Appointment, type SeriesResult } from '../api'
 import { AppointmentCard } from '../components/AppointmentCard'
 import { AppointmentDetail } from '../components/AppointmentDetail'
+import { BlockNotice } from '../components/BlockNotice'
 import { BookingForm } from '../components/BookingForm'
+import { DayDropZone } from '../components/DayDropZone'
 import { MonthGrid } from '../components/MonthGrid'
 import { SeriesSummary } from '../components/SeriesSummary'
 import { WaitingListPanel } from '../components/WaitingListPanel'
+import { blocksByDay } from '../blocks'
 import { addDays, addMonths, formatLong, formatMonth, formatRange, formatShort, monthGrid, monthStart, todayIso, weekStart } from '../dates'
 
 type View = 'day' | 'week' | 'month'
-type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'detail'; id: string } | { kind: 'waiting' } | { kind: 'series'; result: SeriesResult; firstId: string }
+type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'detail'; id: string; rescheduleTo?: string } | { kind: 'waiting' } | { kind: 'series'; result: SeriesResult; firstId: string }
 
 const ALL = ''
 
@@ -43,13 +46,21 @@ export function AgendaPage() {
   const waitingCount = (useWaitingList('waiting').data ?? []).length
 
   // El mes pide las 6 semanas completas que se dibujan (42 días), para que los días de relleno también muestren sus citas.
-  const grid = view === 'month' ? monthGrid(date) : []
+  const grid = useMemo(() => (view === 'month' ? monthGrid(date) : []), [view, date])
   const from = view === 'day' ? date : view === 'week' ? weekStart(date) : (grid[0] as string)
   const to = view === 'day' ? date : view === 'week' ? addDays(from, 6) : (grid[41] as string)
   const list = useAppointments(from, to, { staffId, resourceId })
   const data = list.data
   const appointments = useMemo(() => data ?? [], [data])
   const selected = mode.kind === 'detail' ? appointments.find((item) => item.id === mode.id) : undefined
+  const blocks = useCalendarBlocks(from, to, resourceId).data
+  const blocksOfDay = useMemo(() => blocksByDay(blocks ?? [], view === 'month' ? grid : Array.from({ length: view === 'day' ? 1 : 7 }, (_, index) => addDays(from, index))), [blocks, view, from, grid])
+  // Arrastrar a otro día solo para quien agenda y para una cita que todavía se puede reprogramar.
+  const movable = (appointment: Appointment) => canManage && appointment.allowed_next.some((next) => next.value === 'rescheduled')
+  const moveTo = (id: string, day: string) => {
+    const appointment = appointments.find((item) => item.id === id)
+    if (appointment && appointment.date !== day && movable(appointment)) setMode({ kind: 'detail', id, rescheduleTo: day })
+  }
   const move = (direction: 1 | -1) => setDate(view === 'month' ? addMonths(date, direction) : addDays(date, direction * (view === 'day' ? 1 : 7)))
   const unit = view === 'day' ? ['Día anterior', 'Día siguiente'] : view === 'week' ? ['Semana anterior', 'Semana siguiente'] : ['Mes anterior', 'Mes siguiente']
   const close = () => {
@@ -157,7 +168,7 @@ export function AgendaPage() {
       )}
       {selected && (
         <Modal label={`Cita de ${selected.patient.name ?? 'paciente'}`} onClose={close}>
-          <AppointmentDetail key={`${selected.id}-${selected.lock_version}`} appointment={selected} onClose={close} />
+          <AppointmentDetail key={`${selected.id}-${selected.lock_version}`} appointment={selected} rescheduleTo={mode.kind === 'detail' ? mode.rescheduleTo : undefined} onClose={close} />
         </Modal>
       )}
 
@@ -166,7 +177,9 @@ export function AgendaPage() {
       {list.isLoading ? (
         <Spinner />
       ) : view === 'day' ? (
-        appointments.length === 0 ? (
+        <div className="flex flex-col gap-gutter-sm">
+          <BlockNotice blocks={blocksOfDay.get(date) ?? []} />
+          {appointments.length === 0 ? (
           <p className="font-body text-body-md text-on-surface-variant">No hay citas este día{staffId || resourceId ? ' con esos filtros' : ''}.</p>
         ) : (
           <ul className="flex flex-col gap-gutter-sm">
@@ -176,7 +189,8 @@ export function AgendaPage() {
               </li>
             ))}
           </ul>
-        )
+          )}
+        </div>
       ) : view === 'month' ? (
         <MonthGrid
           date={date}
@@ -186,11 +200,14 @@ export function AgendaPage() {
             setView('day')
           }}
           onOpen={(appointment) => setMode({ kind: 'detail', id: appointment.id })}
+          blocks={blocksOfDay}
+          canMove={movable}
+          onMove={canManage ? moveTo : undefined}
         />
       ) : (
         <div className="grid gap-gutter-md md:grid-cols-7">
           {Array.from({ length: 7 }, (_, index) => addDays(from, index)).map((day) => (
-            <section key={day} aria-label={formatLong(day)} className="flex flex-col gap-gutter-sm">
+            <DayDropZone key={day} day={day} label={formatLong(day)} enabled={canManage} onMove={moveTo} className="flex flex-col gap-gutter-sm rounded-md">
               <button
                 type="button"
                 onClick={() => {
@@ -204,15 +221,17 @@ export function AgendaPage() {
               >
                 {formatShort(day)}
               </button>
+              <BlockNotice compact blocks={blocksOfDay.get(day) ?? []} />
               {(byDay.get(day) ?? []).length === 0 ? (
                 <p className="px-gutter-sm font-body text-label-md text-on-surface-variant">Sin citas</p>
               ) : (
-                (byDay.get(day) ?? []).map((appointment) => <AppointmentCard key={appointment.id} compact appointment={appointment} onOpen={() => setMode({ kind: 'detail', id: appointment.id })} />)
+                (byDay.get(day) ?? []).map((appointment) => <AppointmentCard key={appointment.id} compact movable={movable(appointment)} appointment={appointment} onOpen={() => setMode({ kind: 'detail', id: appointment.id })} />)
               )}
-            </section>
+            </DayDropZone>
           ))}
         </div>
       )}
+      {canManage && view !== 'day' && <p className="font-label text-label-md text-on-surface-variant">Para reprogramar, arrastra la cita al día que quieras. También puedes abrirla y pulsar «Reprogramar».</p>}
     </div>
   )
 }

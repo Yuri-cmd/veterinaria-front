@@ -1,6 +1,9 @@
 import { cn } from '../../../shared/lib/cn'
 import type { Appointment } from '../api'
+import type { BlockOnDay } from '../blocks'
 import { formatLong, fromIso, monthGrid, todayIso } from '../dates'
+import { dragProps } from '../drag'
+import { DayDropZone } from './DayDropZone'
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const VISIBLE = 3
@@ -11,10 +14,15 @@ interface MonthGridProps {
   byDay: ReadonlyMap<string, Appointment[]>
   onPickDay: (day: string) => void
   onOpen: (appointment: Appointment) => void
+  /** Recursos bloqueados por día. */
+  blocks?: ReadonlyMap<string, BlockOnDay[]>
+  /** Si una cita se puede arrastrar a otro día. */
+  canMove?: (appointment: Appointment) => boolean
+  onMove?: (appointmentId: string, day: string) => void
 }
 
 /** Calendario del mes: cada día muestra hasta 3 citas y, si hay más, cuántas faltan; pulsar el día abre su vista detallada. */
-export function MonthGrid({ date, byDay, onPickDay, onOpen }: MonthGridProps) {
+export function MonthGrid({ date, byDay, onPickDay, onOpen, blocks, canMove, onMove }: MonthGridProps) {
   const days = monthGrid(date)
   const month = date.slice(0, 7)
   const today = todayIso()
@@ -35,7 +43,14 @@ export function MonthGrid({ date, byDay, onPickDay, onOpen }: MonthGridProps) {
             const inMonth = day.startsWith(month)
             const hidden = items.length - VISIBLE
             return (
-              <section key={day} aria-label={formatLong(day)} className={cn('flex min-h-28 flex-col gap-gutter-xs p-gutter-xs', inMonth ? 'bg-surface-container-lowest' : 'bg-surface-container-low')}>
+              <DayDropZone
+                key={day}
+                day={day}
+                label={formatLong(day)}
+                enabled={onMove !== undefined}
+                onMove={onMove ?? (() => undefined)}
+                className={cn('flex min-h-28 flex-col gap-gutter-xs p-gutter-xs', inMonth ? 'bg-surface-container-lowest' : 'bg-surface-container-low')}
+              >
                 <button
                   type="button"
                   onClick={() => onPickDay(day)}
@@ -54,6 +69,7 @@ export function MonthGrid({ date, byDay, onPickDay, onOpen }: MonthGridProps) {
                       key={appointment.id}
                       type="button"
                       onClick={() => onOpen(appointment)}
+                      {...dragProps(appointment.id, canMove?.(appointment) === true)}
                       aria-label={`Cita de ${appointment.patient.name ?? 'paciente'} a las ${appointment.start_time}`}
                       className={cn(
                         'flex min-w-0 items-center gap-gutter-xs rounded-sm px-gutter-xs py-0.5 text-left font-label text-label-md hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary',
@@ -71,7 +87,12 @@ export function MonthGrid({ date, byDay, onPickDay, onOpen }: MonthGridProps) {
                     +{hidden} más
                   </button>
                 )}
-              </section>
+                {(blocks?.get(day) ?? []).length > 0 && (
+                  <span title={(blocks?.get(day) ?? []).map((block) => `${block.resource}: ${block.reason}`).join('\n')} className="truncate rounded-sm border border-dashed border-outline px-gutter-xs font-label text-label-md text-on-surface-variant">
+                    Bloqueo · {(blocks?.get(day) ?? []).map((block) => block.resource).join(', ')}
+                  </span>
+                )}
+              </DayDropZone>
             )
           })}
         </div>

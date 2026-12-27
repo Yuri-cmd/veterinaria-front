@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearActiveBranch } from '../../../shared/branch/activeBranch'
 import { makeSession } from '../../../test/session'
-import { todayIso } from '../dates'
+import { addDays, formatLong, todayIso, weekStart } from '../dates'
 import { AgendaPage } from './AgendaPage'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
@@ -35,6 +35,7 @@ interface Overrides {
   entry?: string
   waiting?: unknown[]
   reminders?: unknown[]
+  blocks?: unknown[]
 }
 
 function setup(permissions: string[], overrides: Overrides = {}) {
@@ -43,6 +44,7 @@ function setup(permissions: string[], overrides: Overrides = {}) {
     if (url.includes('/auth/me')) return json({ data: makeSession({ permissions }) })
     if (method === 'POST' && url.includes('/reminders')) return json({ data: SENT }, 201)
     if (method === 'POST') return overrides.onPost?.(url, JSON.parse(String(init?.body))) ?? json({ data: APPOINTMENT }, 201)
+    if (url.includes('/scheduling/resource-blocks')) return json({ data: overrides.blocks ?? [] })
     if (/\/scheduling\/appointments\/A1\/reminders/.test(url)) return json({ data: overrides.reminders ?? [] })
     if (url.includes('/scheduling/appointments?')) return json({ data: overrides.appointments ?? [APPOINTMENT] })
     if (url.includes('/scheduling/waiting-list')) return json({ data: overrides.waiting ?? [] })
@@ -199,6 +201,90 @@ describe('AgendaPage', () => {
     const block = await screen.findByRole('region', { name: 'Recordatorios' })
     expect(await within(block).findByText('Esta cita no recibe recordatorios.')).toBeInTheDocument()
     expect(within(block).queryByRole('button', { name: 'Enviar recordatorio ahora' })).not.toBeInTheDocument()
+  })
+
+  it('el día muestra los recursos bloqueados con su tramo y su motivo', async () => {
+    const hoy = todayIso()
+    setup(['scheduling.appointment.view'], {
+      blocks: [{ id: 'B1', resource: { id: 'R1', name: 'Consultorio 1' }, starts_on: hoy, starts_time: '09:00', ends_on: hoy, ends_time: '12:00', reason: 'Mantenimiento del aire' }],
+    })
+
+    const notice = await screen.findByRole('list', { name: 'Recursos bloqueados' })
+    expect(within(notice).getByText(/Bloqueado · Consultorio 1/)).toBeInTheDocument()
+    expect(within(notice).getByText(/09:00 – 12:00/)).toBeInTheDocument()
+    expect(within(notice).getByText(/Mantenimiento del aire/)).toBeInTheDocument()
+  })
+
+  it('sin bloqueos no se dibuja ningún aviso', async () => {
+    setup(['scheduling.appointment.view'])
+    await screen.findByRole('button', { name: /Cita de Max/ })
+    expect(screen.queryByRole('list', { name: 'Recursos bloqueados' })).not.toBeInTheDocument()
+  })
+
+  describe('arrastrar para reprogramar', () => {
+    const hoy = todayIso()
+    const otroDia = addDays(weekStart(hoy), 0)
+    const destino = otroDia === hoy ? addDays(hoy, 1) : otroDia
+    const dataTransfer = (id?: string) => ({
+      types: id ? ['application/x-vms-appointment'] : [],
+      getData: () => id ?? '',
+      setData: vi.fn(),
+      effectAllowed: '',
+      dropEffect: '',
+    })
+
+    async function enSemana(permissions: string[], overrides: Overrides = {}) {
+      const mock = setup(permissions, { appointments: [{ ...APPOINTMENT, date: hoy }], ...overrides })
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole('radio', { name: 'Semana' }))
+      return { mock, user }
+    }
+
+    it('soltar la cita en otro día abre «Reprogramar» con ese día elegido', async () => {
+      await enSemana(['scheduling.appointment.view', 'scheduling.appointment.manage'])
+
+      const card = await screen.findByRole('button', { name: /Cita de Max/ })
+      expect(card).toHaveAttribute('draggable', 'true')
+      const day = screen.getByRole('region', { name: formatLong(destino) })
+      fireEvent.dragStart(card, { dataTransfer: dataTransfer('A1') })
+      fireEvent.dragOver(day, { dataTransfer: dataTransfer('A1') })
+      fireEvent.drop(day, { dataTransfer: dataTransfer('A1') })
+
+      const dialog = await screen.findByRole('dialog', { name: 'Cita de Max' })
+      expect(await within(dialog).findByText('Reprogramar la cita')).toBeInTheDocument()
+      expect(within(dialog).getByLabelText('Nuevo día')).toHaveValue(destino)
+    })
+
+    it('soltarla en su mismo día no hace nada', async () => {
+      await enSemana(['scheduling.appointment.view', 'scheduling.appointment.manage'])
+
+      await screen.findByRole('button', { name: /Cita de Max/ })
+      fireEvent.drop(screen.getByRole('region', { name: formatLong(hoy) }), { dataTransfer: dataTransfer('A1') })
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('algo que no es una cita (un archivo, un texto) no activa el día', async () => {
+      await enSemana(['scheduling.appointment.view', 'scheduling.appointment.manage'])
+
+      await screen.findByRole('button', { name: /Cita de Max/ })
+      fireEvent.drop(screen.getByRole('region', { name: formatLong(destino) }), { dataTransfer: dataTransfer() })
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('quien solo consulta no puede arrastrar', async () => {
+      await enSemana(['scheduling.appointment.view'])
+
+      expect(await screen.findByRole('button', { name: /Cita de Max/ })).not.toHaveAttribute('draggable')
+      expect(screen.queryByText(/arrastra la cita/)).not.toBeInTheDocument()
+    })
+
+    it('una cita que ya no se puede reprogramar no se arrastra', async () => {
+      await enSemana(['scheduling.appointment.view', 'scheduling.appointment.manage'], { appointments: [{ ...APPOINTMENT, date: hoy, status: 'cancelled', status_label: 'Cancelada', allowed_next: [] }] })
+
+      expect(await screen.findByRole('button', { name: /Cita de Max/ })).not.toHaveAttribute('draggable')
+    })
   })
 
   it('confirmar una cita cambia su estado con la versión que se vio', async () => {

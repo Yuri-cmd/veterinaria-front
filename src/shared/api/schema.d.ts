@@ -1536,7 +1536,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Por defecto, los vigentes y los que vienen: lo que ya terminó no sirve para decidir. Con `history=1`, también los quitados */
+        /**
+         * Por defecto, los vigentes y los que vienen: lo que ya terminó no sirve para decidir. Con `history=1`, también los quitados.
+         *     Con `from` y `to` (días en hora de la sede) devuelve los vigentes que tocan ese rango: es lo que dibuja el calendario
+         */
         get: operations["scheduling.resource-blocks.index"];
         put?: never;
         post: operations["scheduling.resource-blocks.store"];
@@ -7484,6 +7487,8 @@ export interface operations {
             query?: {
                 resource_id?: string | null;
                 history?: boolean | null;
+                from?: string | null;
+                to?: string | null;
             };
             header?: never;
             path?: never;
