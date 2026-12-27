@@ -177,6 +177,21 @@ test('el veterinario registra una alergia y un antecedente, los confirma y corri
   // El resumen de la ficha avisa de la alergia vigente.
   await detail.getByRole('tab', { name: 'Resumen' }).click()
   await expect(detail.getByRole('list', { name: 'Alertas del paciente' }).getByText('Alergia: Penicilina')).toBeVisible()
+
+  // Resumen de emergencia: a quién llamar y lo que no se debe pasar por alto.
+  await detail.getByRole('tab', { name: 'Emergencia' }).click()
+  const emergencia = detail.getByRole('region', { name: 'Resumen de emergencia' })
+  await expect(emergencia.getByText('Penicilina', { exact: true })).toBeVisible()
+  await expect(emergencia.getByText('Grave', { exact: true })).toBeVisible()
+  await expect(emergencia.getByText(owner, { exact: false })).toBeVisible()
+  await expect(emergencia.locator('a[href^="tel:"]')).toBeVisible()
+
+  // Etiqueta con QR para imprimir: clínica, nombre, código y el enlace a la ficha.
+  await detail.getByRole('button', { name: 'Imprimir etiqueta' }).click()
+  const etiqueta = page.locator('iframe[aria-hidden="true"]')
+  await expect(etiqueta).toHaveAttribute('srcdoc', /<svg/)
+  await expect(etiqueta).toHaveAttribute('srcdoc', new RegExp(pet))
+  await expect(etiqueta).toHaveAttribute('srcdoc', /PAC-\d+/)
 })
 
 test('recepción avisa de un riesgo de manejo y todos lo ven en la ficha y en la lista', async ({ page }) => {

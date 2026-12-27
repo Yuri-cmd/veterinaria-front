@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiFetch } from '../../shared/api'
-import { patientAlertsKey, type AlertSeverity } from '../../shared/patients'
+import { patientAlertsKey, type AlertSeverity, type PatientAlert } from '../../shared/patients'
 
 export type PatientStatus = 'active' | 'inactive' | 'deceased' | 'merged'
 export type BirthPrecision = 'day' | 'month' | 'year' | 'unknown'
@@ -193,6 +193,40 @@ export interface AllergyInput {
 export interface StatusChange {
   status: BackgroundStatus
   status_reason?: string
+}
+
+/** Resumen de una pantalla para una urgencia. Lo clínico y el teléfono llegan solo si quien consulta tiene permiso. */
+export interface EmergencySummary {
+  patient: {
+    id: string
+    code: string
+    name: string
+    species: string
+    breed: string | null
+    sex: string | null
+    reproductive_status: string | null
+    age: string | null
+    color: string | null
+    microchip: string | null
+    status: PatientStatus
+    is_provisional: boolean
+    last_weight_kg: string | null
+    last_weight_at: string | null
+  }
+  owner: { client_id: string; full_name: string | null; phone: string | null } | null
+  alerts: PatientAlert[]
+  allergies: { substance: string; severity: AllergySeverity }[]
+  conditions: string[]
+  clinical_included: boolean
+  generated_at: string
+}
+
+export function useEmergencySummary(patientId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['patients', 'emergency-summary', patientId],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: EmergencySummary }>(`/patients/${patientId}/emergency-summary`, { signal })).data,
+    enabled,
+  })
 }
 
 const backgroundKey = (patientId: string) => ['patients', 'background', patientId] as const

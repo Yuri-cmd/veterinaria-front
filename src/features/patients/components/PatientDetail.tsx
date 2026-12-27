@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useSession } from '../../../shared/auth'
 import { usePermissions } from '../../../shared/auth'
 import { useCatalog } from '../../../shared/catalogs'
 import { MergeHistory } from '../../../shared/merge'
@@ -7,6 +8,8 @@ import { Alert, Badge, Button, FormField, Input, Select, Tabs } from '../../../s
 import { patientFieldErrors, patientMessage, usePatientMutations, type DeathType, type Patient } from '../api'
 import { AlertsPanel } from './AlertsPanel'
 import { BackgroundPanel } from './BackgroundPanel'
+import { EmergencySummary } from './EmergencySummary'
+import { printLabel } from '../label'
 import { DEATH_LABEL, RELATIONSHIP_LABEL, STATUS_LABEL, nameOf } from '../labels'
 
 interface PatientDetailProps {
@@ -180,7 +183,14 @@ export function PatientDetail({ patient, onEdit, onMerge, onClose }: PatientDeta
   const sexes = useCatalog('sex').data ?? []
   const deceased = patient.status === 'deceased'
   const canBackground = can('patients.background.view')
-  const [tab, setTab] = useState<'summary' | 'alerts' | 'background'>('summary')
+  const [tab, setTab] = useState<'summary' | 'emergency' | 'alerts' | 'background'>('summary')
+  const session = useSession().data
+  const activeBranch = session?.branches.find((branch) => branch.id === session.active_branch_id)
+  const printLabelNow = () =>
+    void printLabel(
+      { id: patient.id, code: patient.code, name: patient.name, description: [nameOf(species, patient.species), patient.breed ? nameOf(breeds, patient.breed) : null].filter(Boolean).join(' · ') },
+      { organization: session?.organization?.name ?? '', branch: activeBranch?.name ?? null, origin: window.location.origin },
+    )
   const alerts = usePatientAlerts(patient.id)
 
   return (
@@ -200,6 +210,11 @@ export function PatientDetail({ patient, onEdit, onMerge, onClose }: PatientDeta
           </div>
         </div>
         <div className="flex flex-wrap gap-gutter-sm">
+          {!merged && (
+            <Button variant="secondary" onClick={printLabelNow}>
+              Imprimir etiqueta
+            </Button>
+          )}
           {canMerge && !merged && !deceased && (
             <Button variant="secondary" onClick={onMerge}>
               {patient.is_provisional ? 'Fusionar con su expediente' : 'Fusionar con otro paciente'}
@@ -223,15 +238,18 @@ export function PatientDetail({ patient, onEdit, onMerge, onClose }: PatientDeta
         label="Secciones de la ficha"
         variant="pill"
         value={tab}
-        onChange={(value) => setTab(value as 'summary' | 'alerts' | 'background')}
+        onChange={(value) => setTab(value as 'summary' | 'emergency' | 'alerts' | 'background')}
         items={[
           { value: 'summary', label: 'Resumen' },
+          ...(merged ? [] : [{ value: 'emergency', label: 'Emergencia' }]),
           { value: 'alerts', label: alerts.data && alerts.data.length > 0 ? `Alertas (${alerts.data.length})` : 'Alertas' },
           ...(canBackground ? [{ value: 'background', label: 'Antecedentes y alergias' }] : []),
         ]}
       />
 
-      {tab === 'alerts' ? (
+      {tab === 'emergency' && !merged ? (
+        <EmergencySummary patient={patient} />
+      ) : tab === 'alerts' ? (
         <AlertsPanel patient={patient} />
       ) : tab === 'background' && canBackground ? (
         <BackgroundPanel patient={patient} />

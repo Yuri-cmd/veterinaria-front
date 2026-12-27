@@ -1,10 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Alert, Button, FormField, IconInput, PasswordInput } from '../../../shared/ui'
+import { Alert, Button, FormField, IconInput, PasswordInput, QrCode } from '../../../shared/ui'
 import { useBeginMfaSetup, useConfirmMfaSetup, type MfaSetupData } from '../api/useMfa'
 import { codeSchema, passwordSchema, serverMessage, type CodeValues, type PasswordValues } from '../api/schemas'
-import { QrCode } from './QrCode'
 
 export interface MfaSetupWizardProps {
   onActivated: (recoveryCodes: string[]) => void

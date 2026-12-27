@@ -1,3 +1,4 @@
+import { escapeHtml, printHtml } from '../../shared/print'
 import type { Admission } from './api'
 
 export interface TicketContext {
@@ -5,9 +6,6 @@ export interface TicketContext {
   ruc: string | null
   branch: string | null
 }
-
-const escapeHtml = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
 /**
  * Documento del ticket de admisión para impresora térmica de 80 mm (R19). Solo lleva lo que el tutor puede ver en recepción:
@@ -47,16 +45,6 @@ export function buildTicketHtml(admission: Admission, context: TicketContext): s
 </body></html>`
 }
 
-/** Imprime en un iframe oculto, así no depende de ventanas emergentes ni toca la pantalla de la aplicación. */
 export function printTicket(admission: Admission, context: TicketContext): void {
-  const frame = document.createElement('iframe')
-  frame.setAttribute('aria-hidden', 'true')
-  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;'
-  frame.srcdoc = buildTicketHtml(admission, context)
-  frame.onload = () => {
-    frame.contentWindow?.focus()
-    frame.contentWindow?.print()
-    window.setTimeout(() => frame.remove(), 1000)
-  }
-  document.body.appendChild(frame)
+  printHtml(buildTicketHtml(admission, context))
 }

@@ -110,6 +110,8 @@ export function BackgroundPanel({ patient }: { patient: Patient }) {
     mutations.saveHistory.reset()
     setForm(null)
   }
+  /** Al terminar de guardar solo se cierra el formulario que se guardó: la recarga de datos puede tardar y quien ya abrió otro no debe perderlo. */
+  const closeSaved = (saved: NonNullable<FormState>) => () => setForm((current) => (current === saved ? null : current))
 
   if (query.isPending) return <Spinner label="Cargando antecedentes y alergias…" />
   if (query.isError) return <Alert tone="error">No pudimos cargar los antecedentes y alergias.</Alert>
@@ -140,7 +142,7 @@ export function BackgroundPanel({ patient }: { patient: Patient }) {
             error={mutations.saveAllergy.error}
             message={backgroundMessage(mutations.saveAllergy.error)}
             onCancel={close}
-            onSave={(input, confirm) => mutations.saveAllergy.mutate({ item: form.item, input, confirm }, { onSuccess: close })}
+            onSave={(input, confirm) => mutations.saveAllergy.mutate({ item: form.item, input, confirm }, { onSuccess: closeSaved(form) })}
           />
         )}
         {visible(allergies).length === 0 ? (
@@ -185,7 +187,7 @@ export function BackgroundPanel({ patient }: { patient: Patient }) {
             error={mutations.saveHistory.error}
             message={backgroundMessage(mutations.saveHistory.error)}
             onCancel={close}
-            onSave={(input, confirm) => mutations.saveHistory.mutate({ item: form.item, input, confirm }, { onSuccess: close })}
+            onSave={(input, confirm) => mutations.saveHistory.mutate({ item: form.item, input, confirm }, { onSuccess: closeSaved(form) })}
           />
         )}
         {visible(history).length === 0 ? (

@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react'
 export interface QrCodeProps {
   value: string
   label: string
+  /** Lado en píxeles; por defecto 192. */
+  size?: number
 }
 
 /** Muestra un QR generado aquí mismo: el secreto no se envía a ningún servicio externo. */
-export function QrCode({ value, label }: QrCodeProps) {
+export function QrCode({ value, label, size = 192 }: QrCodeProps) {
   const [source, setSource] = useState<string | null>(null)
 
   useEffect(() => {
@@ -30,8 +32,8 @@ export function QrCode({ value, label }: QrCodeProps) {
   }, [value])
 
   if (!source) {
-    return <div role="img" aria-label={label} className="size-48 animate-pulse rounded-base bg-surface-container" />
+    return <div role="img" aria-label={label} style={{ width: size, height: size }} className="animate-pulse rounded-base bg-surface-container" />
   }
 
-  return <img src={source} alt={label} className="size-48 rounded-base border border-outline-variant bg-white p-gutter-xs" />
+  return <img src={source} alt={label} width={size} height={size} className="rounded-base border border-outline-variant bg-white p-gutter-xs" />
 }
