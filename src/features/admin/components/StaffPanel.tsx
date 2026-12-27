@@ -85,7 +85,8 @@ export function StaffPanel() {
           pending={mutations.create.isPending}
           error={mutations.create.error}
           onCancel={close}
-          onSubmit={(input) => mutations.create.mutate(input, { onSuccess: close })}
+          // La lista se actualiza antes de que corra este callback: si ya se abrió una ficha, no se debe cerrar.
+          onSubmit={(input) => mutations.create.mutate(input, { onSuccess: () => setMode((current) => (current.kind === 'create' ? { kind: 'none' } : current)) })}
         />
       )}
       {mode.kind === 'edit' && selected && (
