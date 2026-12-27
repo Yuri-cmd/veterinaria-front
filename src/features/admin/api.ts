@@ -695,3 +695,65 @@ export function useServiceMutations() {
     }),
   }
 }
+
+export interface ResourceBlock {
+  id: string
+  resource: { id: string; name: string | null }
+  starts_on: string
+  starts_time: string
+  ends_on: string
+  ends_time: string
+  reason: string
+  status: 'active' | 'cancelled'
+  /** Está en curso ahora mismo. */
+  is_current: boolean
+  lock_version: number
+}
+
+export interface ResourceBlockInput {
+  resource_id: string
+  starts_on: string
+  starts_time: string
+  ends_on: string
+  ends_time: string
+  reason: string
+}
+
+export interface BlockableResource {
+  id: string
+  name: string
+  type_label: string
+}
+
+/** Bloqueos de recursos de la sede activa. Por defecto, los vigentes y los que vienen. */
+export function useResourceBlocks(history: boolean) {
+  return useQuery({
+    queryKey: [...adminKey, 'resource-blocks', history],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: ResourceBlock[] }>(`/scheduling/resource-blocks${history ? '?history=1' : ''}`, { signal })).data,
+  })
+}
+
+/** Recursos activos de la sede activa, para elegir cuál bloquear. */
+export function useBlockableResources() {
+  return useQuery({
+    queryKey: [...adminKey, 'blockable-resources'],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: BlockableResource[] }>('/scheduling/resources', { signal })).data,
+  })
+}
+
+export function useResourceBlockMutations() {
+  const queryClient = useQueryClient()
+  // La agenda también lee los bloqueos (horas libres y reservas): se vuelve a pedir todo lo del módulo.
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: [...adminKey, 'resource-blocks'] }), queryClient.invalidateQueries({ queryKey: ['scheduling'] })])
+
+  return {
+    create: useMutation({
+      mutationFn: (input: ResourceBlockInput) => apiFetch('/scheduling/resource-blocks', { method: 'POST', body: input }),
+      onSettled: refresh,
+    }),
+    remove: useMutation({
+      mutationFn: (block: ResourceBlock) => apiFetch(`/scheduling/resource-blocks/${block.id}/remove`, { method: 'POST', body: { lock_version: block.lock_version } }),
+      onSettled: refresh,
+    }),
+  }
+}

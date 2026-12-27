@@ -1529,6 +1529,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scheduling/resource-blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Por defecto, los vigentes y los que vienen: lo que ya terminó no sirve para decidir. Con `history=1`, también los quitados */
+        get: operations["scheduling.resource-blocks.index"];
+        put?: never;
+        post: operations["scheduling.resource-blocks.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/resource-blocks/{block}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scheduling.resource-blocks.remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/roles": {
         parameters: {
             query?: never;
@@ -2482,6 +2515,10 @@ export interface components {
             death_cause?: string | null;
             death_place?: string | null;
         };
+        /** RemoveResourceBlockRequest */
+        RemoveResourceBlockRequest: {
+            lock_version: number;
+        };
         /** RescheduleAppointmentRequest */
         RescheduleAppointmentRequest: {
             /** Format: date */
@@ -2543,6 +2580,17 @@ export interface components {
             address?: string | null;
             /** @enum {string} */
             status?: "active" | "inactive";
+        };
+        /** SaveResourceBlockRequest */
+        SaveResourceBlockRequest: {
+            resource_id: string;
+            /** Format: date */
+            starts_on: string;
+            starts_time: string;
+            /** Format: date */
+            ends_on: string;
+            ends_time: string;
+            reason: string;
         };
         /** SaveResourceRequest */
         SaveResourceRequest: {
@@ -2916,7 +2964,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -7429,6 +7477,133 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "scheduling.resource-blocks.index": {
+        parameters: {
+            query?: {
+                resource_id?: string | null;
+                history?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            resource: {
+                                id: string;
+                                name: string;
+                            };
+                            starts_on: string;
+                            starts_time: string;
+                            ends_on: string;
+                            ends_time: string;
+                            reason: string;
+                            status: string;
+                            is_current: boolean;
+                            lock_version: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.resource-blocks.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveResourceBlockRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            resource: {
+                                id: string;
+                                name: string;
+                            };
+                            starts_on: string;
+                            starts_time: string;
+                            ends_on: string;
+                            ends_time: string;
+                            reason: string;
+                            status: string;
+                            is_current: boolean;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.resource-blocks.remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                block: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveResourceBlockRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            resource: {
+                                id: string;
+                                name: string;
+                            };
+                            starts_on: string;
+                            starts_time: string;
+                            ends_on: string;
+                            ends_time: string;
+                            reason: string;
+                            status: string;
+                            is_current: boolean;
+                            lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "roles.index": {

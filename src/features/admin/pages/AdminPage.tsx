@@ -7,6 +7,7 @@ import { CatalogsPanel } from '../components/CatalogsPanel'
 import { ClinicDataPanel, ClinicPlanPanel, ClinicSecurityView } from '../components/ClinicPanels'
 import { HolidaysPanel } from '../components/HolidaysPanel'
 import { RolesPanel } from '../components/RolesPanel'
+import { BlocksPanel } from '../components/BlocksPanel'
 import { ServicesPanel } from '../components/ServicesPanel'
 import { StaffPanel } from '../components/StaffPanel'
 import { UsersPanel } from '../components/UsersPanel'
@@ -57,8 +58,11 @@ const SECTIONS: readonly AdminSection[] = [
   {
     value: 'agenda',
     label: 'Agenda',
-    hint: 'Qué se puede agendar en la clínica y cuánto dura cada cosa.',
-    views: [{ value: 'servicios', label: 'Servicios', anyOf: ['scheduling.service.manage'], panel: () => <ServicesPanel /> }],
+    hint: 'Qué se puede agendar en la clínica, cuánto dura cada cosa y cuándo un recurso no se puede usar.',
+    views: [
+      { value: 'servicios', label: 'Servicios', anyOf: ['scheduling.service.manage'], panel: () => <ServicesPanel /> },
+      { value: 'bloqueos', label: 'Bloqueos', anyOf: ['scheduling.resource_block.manage'], panel: () => <BlocksPanel /> },
+    ],
   },
   {
     value: 'equipo',
