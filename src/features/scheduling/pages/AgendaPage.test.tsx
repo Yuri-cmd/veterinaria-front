@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearActiveBranch } from '../../../shared/branch/activeBranch'
 import { makeSession } from '../../../test/session'
@@ -27,6 +28,7 @@ const SERVICES = [{ id: 'S1', name: 'Consulta general', duration_minutes: 30, bu
 interface Overrides {
   appointments?: unknown[]
   onPost?: (url: string, body: Record<string, unknown>) => Response
+  entry?: string
 }
 
 function setup(permissions: string[], overrides: Overrides = {}) {
@@ -47,9 +49,11 @@ function setup(permissions: string[], overrides: Overrides = {}) {
   })
   vi.stubGlobal('fetch', fetchMock)
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AgendaPage />
-    </QueryClientProvider>,
+    <MemoryRouter initialEntries={[overrides.entry ?? '/agenda']}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AgendaPage />
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
   return fetchMock
 }
@@ -204,5 +208,33 @@ describe('AgendaPage', () => {
     await user.click(screen.getByRole('radio', { name: 'Semana' }))
     expect(await screen.findAllByText('Sin citas')).not.toHaveLength(0)
     expect(screen.getByText(/Semana del/)).toBeInTheDocument()
+  })
+
+  it('la vista de mes muestra las citas en su día, navega entre meses y pulsar un día abre la vista del día', async () => {
+    setup(['scheduling.appointment.view'])
+    const user = userEvent.setup()
+
+    await screen.findByText('Max')
+    await user.click(screen.getByRole('radio', { name: 'Mes' }))
+    await user.click(screen.getByRole('button', { name: 'Mes siguiente' }))
+    expect(await screen.findByRole('button', { name: /Cita de Max a las 09:00/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Mes anterior' }))
+    await user.click(screen.getByRole('button', { name: 'Mes siguiente' }))
+
+    await user.click(screen.getByRole('button', { name: /^Ver el .*1 cita/ }))
+    expect(screen.getByRole('radio', { name: 'Día' })).toBeChecked()
+  })
+
+  it('«Nueva cita» de la barra superior (?nueva=1) abre el formulario de agendar', async () => {
+    setup(['scheduling.appointment.view', 'scheduling.appointment.manage'], { entry: '/agenda?nueva=1' })
+
+    expect(await screen.findByRole('dialog', { name: 'Nueva cita' })).toBeInTheDocument()
+  })
+
+  it('sin permiso de agendar, ?nueva=1 no abre el formulario', async () => {
+    setup(['scheduling.appointment.view'], { entry: '/agenda?nueva=1' })
+
+    await screen.findByText('Max')
+    expect(screen.queryByRole('dialog', { name: 'Nueva cita' })).not.toBeInTheDocument()
   })
 })

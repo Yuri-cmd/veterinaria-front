@@ -23,6 +23,24 @@ export function weekStart(iso: string): string {
   return addDays(iso, day === 0 ? -6 : 1 - day)
 }
 
+/** Primer día del mes de la fecha. */
+export function monthStart(iso: string): string {
+  return `${iso.slice(0, 7)}-01`
+}
+
+/** Suma meses y deja la fecha en el día 1, para que ir al mes siguiente nunca se salte uno (31 de enero + 1 mes). */
+export function addMonths(iso: string, months: number): string {
+  const date = fromIso(monthStart(iso))
+  date.setMonth(date.getMonth() + months)
+  return toIso(date)
+}
+
+/** Las 6 semanas (42 días, de lunes a domingo) que cubren el mes de la fecha, con los días de relleno de los meses vecinos. */
+export function monthGrid(iso: string): string[] {
+  const first = weekStart(monthStart(iso))
+  return Array.from({ length: 42 }, (_, index) => addDays(first, index))
+}
+
 export function todayIso(): string {
   return toIso(new Date())
 }
@@ -30,6 +48,13 @@ export function todayIso(): string {
 const long = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })
 const short = new Intl.DateTimeFormat('es-PE', { weekday: 'short', day: 'numeric' })
 const range = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' })
+
+const monthName = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' })
+
+export function formatMonth(iso: string): string {
+  const text = monthName.format(fromIso(iso))
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
 
 export function formatLong(iso: string): string {
   const text = long.format(fromIso(iso))

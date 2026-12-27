@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
 import { Alert, Button, Modal, SegmentedControl, Select, Spinner } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
@@ -6,9 +7,10 @@ import { useAppointmentMutations, useAppointments, useProfessionals, useResource
 import { AppointmentCard } from '../components/AppointmentCard'
 import { AppointmentDetail } from '../components/AppointmentDetail'
 import { BookingForm } from '../components/BookingForm'
-import { addDays, formatLong, formatRange, formatShort, todayIso, weekStart } from '../dates'
+import { MonthGrid } from '../components/MonthGrid'
+import { addDays, addMonths, formatLong, formatMonth, formatRange, formatShort, monthGrid, monthStart, todayIso, weekStart } from '../dates'
 
-type View = 'day' | 'week'
+type View = 'day' | 'week' | 'month'
 type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'detail'; id: string }
 
 const ALL = ''
@@ -21,17 +23,32 @@ export function AgendaPage() {
   const [staffId, setStaffId] = useState(ALL)
   const [resourceId, setResourceId] = useState(ALL)
   const [mode, setMode] = useState<Mode>({ kind: 'none' })
+  // «Nueva cita» de la barra superior llega como ?nueva=1: se abre el formulario y se limpia el enlace.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const wantsNew = searchParams.get('nueva') === '1' && canManage
+  const [seenNew, setSeenNew] = useState(false)
+  if (wantsNew !== seenNew) {
+    setSeenNew(wantsNew)
+    if (wantsNew) setMode({ kind: 'create' })
+  }
+  useEffect(() => {
+    // Solo se limpia cuando ya se atendió: la sesión puede tardar en llegar y sin permiso el enlace no debe perderse.
+    if (wantsNew) setSearchParams({}, { replace: true })
+  }, [wantsNew, setSearchParams])
   const { book } = useAppointmentMutations()
   const professionals = useProfessionals().data ?? []
   const resources = useResources().data ?? []
 
-  const from = view === 'day' ? date : weekStart(date)
-  const to = view === 'day' ? date : addDays(from, 6)
+  // El mes pide las 6 semanas completas que se dibujan (42 días), para que los días de relleno también muestren sus citas.
+  const grid = view === 'month' ? monthGrid(date) : []
+  const from = view === 'day' ? date : view === 'week' ? weekStart(date) : (grid[0] as string)
+  const to = view === 'day' ? date : view === 'week' ? addDays(from, 6) : (grid[41] as string)
   const list = useAppointments(from, to, { staffId, resourceId })
   const data = list.data
   const appointments = useMemo(() => data ?? [], [data])
   const selected = mode.kind === 'detail' ? appointments.find((item) => item.id === mode.id) : undefined
-  const step = view === 'day' ? 1 : 7
+  const move = (direction: 1 | -1) => setDate(view === 'month' ? addMonths(date, direction) : addDays(date, direction * (view === 'day' ? 1 : 7)))
+  const unit = view === 'day' ? ['Día anterior', 'Día siguiente'] : view === 'week' ? ['Semana anterior', 'Semana siguiente'] : ['Mes anterior', 'Mes siguiente']
   const close = () => {
     book.reset()
     setMode({ kind: 'none' })
@@ -48,7 +65,7 @@ export function AgendaPage() {
       <header className="flex flex-wrap items-end justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs">
           <h1 className="font-headline text-headline-lg text-on-surface">Agenda</h1>
-          <p className="font-body text-body-md text-on-surface-variant">{view === 'day' ? formatLong(date) : `Semana del ${formatRange(from, to)}`}</p>
+          <p className="font-body text-body-md text-on-surface-variant">{view === 'day' ? formatLong(date) : view === 'week' ? `Semana del ${formatRange(from, to)}` : formatMonth(monthStart(date))}</p>
         </div>
         {canManage && (
           <Button
@@ -64,13 +81,13 @@ export function AgendaPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex flex-wrap items-center gap-gutter-sm">
-          <Button variant="secondary" size="sm" aria-label={view === 'day' ? 'Día anterior' : 'Semana anterior'} onClick={() => setDate(addDays(date, -step))}>
+          <Button variant="secondary" size="sm" aria-label={unit[0]} onClick={() => move(-1)}>
             ‹
           </Button>
           <Button variant="secondary" size="sm" onClick={() => setDate(todayIso())}>
             Hoy
           </Button>
-          <Button variant="secondary" size="sm" aria-label={view === 'day' ? 'Día siguiente' : 'Semana siguiente'} onClick={() => setDate(addDays(date, step))}>
+          <Button variant="secondary" size="sm" aria-label={unit[1]} onClick={() => move(1)}>
             ›
           </Button>
         </div>
@@ -88,6 +105,7 @@ export function AgendaPage() {
             options={[
               { value: 'day', label: 'Día' },
               { value: 'week', label: 'Semana' },
+              { value: 'month', label: 'Mes' },
             ]}
           />
         </div>
@@ -126,6 +144,16 @@ export function AgendaPage() {
             ))}
           </ul>
         )
+      ) : view === 'month' ? (
+        <MonthGrid
+          date={date}
+          byDay={byDay}
+          onPickDay={(day) => {
+            setDate(day)
+            setView('day')
+          }}
+          onOpen={(appointment) => setMode({ kind: 'detail', id: appointment.id })}
+        />
       ) : (
         <div className="grid gap-gutter-md md:grid-cols-7">
           {Array.from({ length: 7 }, (_, index) => addDays(from, index)).map((day) => (

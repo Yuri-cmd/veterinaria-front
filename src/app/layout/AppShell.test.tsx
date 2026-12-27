@@ -184,6 +184,16 @@ describe('marco de la aplicación', () => {
     expect(screen.queryByRole('button', { name: 'Nueva cita' })).not.toBeInTheDocument()
   })
 
+  it('«Nueva cita» de la barra superior lleva a la agenda con el formulario pedido', async () => {
+    mockApi(makeSession({ permissions: RECEPTIONIST_PERMISSIONS }))
+    renderApp()
+
+    await screen.findByRole('heading', { name: 'Panel clínico' })
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Nueva cita' }))
+
+    expect(await screen.findByRole('heading', { name: 'Agenda y citas' })).toBeInTheDocument()
+  })
+
   it('al cerrar sesión sale a la pantalla de login y no deja contenido privado', async () => {
     const server = mockApi(makeSession({ permissions: RECEPTIONIST_PERMISSIONS }))
     renderApp()

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import { InboxBell } from '../../features/inbox'
 import { GlobalSearch } from '../../features/search'
 import { usePermissions } from '../../shared/auth'
@@ -12,10 +13,11 @@ interface TopbarProps {
 
 /**
  * Organismo: barra superior. El buscador global encuentra clientes y pacientes y lleva a su ficha; la campana abre el
- * resumen de la bandeja de trabajo.
+ * resumen de la bandeja de trabajo; «Nueva cita» lleva a la agenda y abre el formulario.
  */
 export function Topbar({ onOpenMenu, menuOpen, onLock }: TopbarProps) {
   const { user, can } = usePermissions()
+  const navigate = useNavigate()
 
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-outline-variant bg-surface-container-lowest px-gutter-lg py-gutter-md">
@@ -50,9 +52,8 @@ export function Topbar({ onOpenMenu, menuOpen, onLock }: TopbarProps) {
         {can('scheduling.appointment.manage') && (
           <button
             type="button"
-            disabled
-            title="Disponible en el hito H02"
-            className="hidden min-h-[40px] items-center justify-center gap-gutter-xs rounded-base bg-primary px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary disabled:cursor-not-allowed disabled:opacity-60 sm:inline-flex"
+            onClick={() => navigate('/agenda?nueva=1')}
+            className="hidden min-h-[40px] items-center justify-center gap-gutter-xs rounded-base bg-primary px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
           >
             <Icon name="add" className="text-[18px]" />
             Nueva cita
