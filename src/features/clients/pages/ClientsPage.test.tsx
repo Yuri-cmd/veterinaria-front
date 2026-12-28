@@ -23,10 +23,24 @@ const DETAIL = {
 }
 const CANDIDATE = { id: 'C9', full_name: 'Jose Perez', document_type: 'dni', document_number: '45678912', status: 'active', reasons: ['document', 'name'] }
 
+const HISTORY = {
+  pets: [
+    { patient_id: 'P1', name: 'Max', code: 'PAC-000001', species: 'dog', status: 'active', relationship: 'owner', is_primary: true, link_status: 'active' },
+    { patient_id: 'P2', name: 'Luna', code: 'PAC-000002', species: 'cat', status: 'active', relationship: 'family', is_primary: false, link_status: 'ended' },
+  ],
+  appointments: [{ id: 'A1', code: 'CIT-2027-000001', starts_at: '2027-02-01T15:00:00Z', status: 'confirmed', status_label: 'Confirmada', patient: 'Max', service: 'Consulta general' }],
+  communications: [{ id: 'M1', template: 'appointment_reminder', channel: 'email', status: 'suppressed', status_label: 'No se envió', reason: 'Sin correo registrado', is_manual: false, at: '2027-01-31T15:00:00Z' }],
+  consents: {
+    current: { operational_opt_in: true, marketing_opt_in: true, marketing_opt_in_at: '2027-01-20T12:00:00Z', preferred_channel: 'whatsapp' },
+    changes: [{ at: '2027-01-20 12:00:00.000000', by: 'Recepción', changes: [{ field: 'marketing_opt_in', label: 'Promociones y novedades', from: false, to: true }] }],
+  },
+}
+
 interface Overrides {
   onPost?: (url: string, body: Record<string, unknown>) => Response
   onPut?: (body: Record<string, unknown>) => Response
   duplicates?: unknown[]
+  history?: unknown
 }
 
 function setup(permissions: string[], overrides: Overrides = {}, route = '/') {
@@ -37,7 +51,9 @@ function setup(permissions: string[], overrides: Overrides = {}, route = '/') {
     if (method === 'POST') return overrides.onPost?.(url, JSON.parse(String(init?.body))) ?? json({ data: DETAIL }, 201)
     if (method === 'PUT') return overrides.onPut?.(JSON.parse(String(init?.body))) ?? json({ data: DETAIL })
     if (url.includes('/catalogs/document_type')) return json({ data: [{ code: 'dni', name: 'DNI' }, { code: 'ce', name: 'Carné de extranjería' }, { code: 'ruc', name: 'RUC' }] })
+    if (url.includes('/catalogs/species')) return json({ data: [{ code: 'dog', name: 'Perro' }, { code: 'cat', name: 'Gato' }] })
     if (url.endsWith('/ubigeo')) return json({ data: [{ code: '150000', name: 'Lima' }] })
+    if (/\/clients\/C1\/history$/.test(url)) return json({ data: overrides.history ?? HISTORY })
     if (/\/clients\/C1$/.test(url)) return json({ data: DETAIL })
     if (url.includes('/clients?')) return json({ data: [SUMMARY], links: { next: null, prev: null } })
     return json({}, 404)
@@ -189,5 +205,31 @@ describe('ClientsPage', () => {
     setup(['clients.client.view'], {}, '/clientes?ficha=C1')
 
     expect(await screen.findByRole('dialog', { name: 'Ficha de José Pérez' })).toBeInTheDocument()
+  })
+
+  it('el historial reúne mascotas, citas, avisos y consentimientos', async () => {
+    setup(['clients.client.view'], {}, '/clientes?ficha=C1')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'Historial' }))
+
+    const pets = await screen.findByRole('list', { name: 'Mascotas del cliente' })
+    expect(within(pets).getByRole('link', { name: 'Max' })).toHaveAttribute('href', '/pacientes?ficha=P1')
+    expect(await within(pets).findByText(/PAC-000001 · Perro/)).toBeInTheDocument()
+    expect(within(pets).getByText('Terminada')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Citas del cliente' })).getByText('Confirmada')).toBeInTheDocument()
+    const messages = screen.getByRole('list', { name: 'Avisos al cliente' })
+    expect(within(messages).getByText('Recordatorio de cita')).toBeInTheDocument()
+    expect(within(messages).getByText(/Sin correo registrado/)).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Cambios de consentimiento' })).getByText('Promociones y novedades: No → Sí')).toBeInTheDocument()
+  })
+
+  it('oculta mascotas y citas cuando quien consulta no tiene ese permiso', async () => {
+    setup(['clients.client.view'], { history: { ...HISTORY, pets: null, appointments: null } }, '/clientes?ficha=C1')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'Historial' }))
+
+    expect(await screen.findByRole('region', { name: 'Consentimientos' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Mascotas' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Citas recientes' })).not.toBeInTheDocument()
   })
 })

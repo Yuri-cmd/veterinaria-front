@@ -51,8 +51,17 @@ test('recepción registra a un cliente, lo encuentra por búsqueda y lo desactiv
   await expect(page.getByText(/ya está registrado|ya existe|ya pertenece/i).first()).toBeVisible()
   await page.getByRole('button', { name: 'Cancelar' }).click()
 
-  // Se desactiva y deja de salir entre los activos.
+  // El historial del cliente: sin mascotas ni citas todavía, pero con su consentimiento de alta.
   await page.getByRole('button', { name: `Ver ficha de ${name}` }).click()
+  await page.getByRole('tab', { name: 'Historial' }).click()
+  await expect(page.getByText('Todavía no tiene mascotas registradas.')).toBeVisible()
+  await expect(page.getByText('Todavía no tiene citas.')).toBeVisible()
+  await expect(page.getByText('Todavía no se le ha enviado ningún aviso.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Consentimientos' }).getByText(/Recibe avisos de citas y resultados/)).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Cambios de consentimiento' }).getByText(/Avisos de citas y resultados: Sí/)).toBeVisible()
+  await page.getByRole('tab', { name: 'Datos' }).click()
+
+  // Se desactiva y deja de salir entre los activos.
   await page.getByRole('button', { name: 'Desactivar' }).click()
   await expect(page.getByText('Inactivo').first()).toBeVisible()
   await page.getByRole('button', { name: 'Cerrar detalle' }).click()

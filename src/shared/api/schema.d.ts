@@ -632,6 +632,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients/{client}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial del cliente. Cada bloque exige el permiso de su módulo: quien solo ve clientes recibe `null` en lo demás */
+        get: operations["clients.history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/{staff}/credentials": {
         parameters: {
             query?: never;
@@ -5455,6 +5472,85 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "clients.history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            pets: {
+                                patient_id: string;
+                                name: string;
+                                code: string;
+                                species: string;
+                                status: string;
+                                relationship: string;
+                                is_primary: boolean;
+                                /** @enum {string} */
+                                link_status: "scheduled" | "active" | "ended";
+                            }[] | null;
+                            appointments: {
+                                id: string;
+                                code: string;
+                                starts_at: string;
+                                /** @enum {string} */
+                                status: "requested" | "pending" | "confirmed" | "waiting" | "in_service" | "done" | "cancelled" | "rescheduled" | "no_show";
+                                /** @enum {string} */
+                                status_label: "Solicitada" | "Por confirmar" | "Confirmada" | "En espera" | "En atención" | "Atendida" | "Cancelada" | "Reprogramada" | "Inasistencia";
+                                patient: string;
+                                service: string;
+                            }[] | null;
+                            communications: {
+                                id: string;
+                                template: string;
+                                /** @enum {string} */
+                                channel: "email" | "whatsapp" | "sms";
+                                /** @enum {string} */
+                                status: "queued" | "sent" | "failed" | "suppressed" | "cancelled";
+                                /** @enum {string} */
+                                status_label: "Pendiente" | "Enviado" | "No se pudo enviar" | "No se envió" | "Cancelado";
+                                reason: string | null;
+                                is_manual: boolean;
+                                at: string;
+                            }[];
+                            consents: {
+                                current: {
+                                    operational_opt_in: boolean;
+                                    marketing_opt_in: boolean;
+                                    marketing_opt_in_at: string | null;
+                                    preferred_channel: string | null;
+                                };
+                                changes: {
+                                    at: string;
+                                    by: string | null;
+                                    changes: {
+                                        field: string;
+                                        label: string;
+                                        from: string | null;
+                                        to: string;
+                                    }[];
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "staff.credentials.store": {

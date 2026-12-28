@@ -95,6 +95,65 @@ export function useClient(id: string | null) {
   })
 }
 
+// ── Historial del cliente ───────────────────────────────────────────────────────────────────────────────────────
+
+export interface ClientHistoryPet {
+  patient_id: string
+  name: string
+  code: string
+  species: string
+  status: string
+  relationship: string
+  is_primary: boolean
+  link_status: 'active' | 'scheduled' | 'ended'
+}
+
+export interface ClientHistoryAppointment {
+  id: string
+  code: string
+  starts_at: string
+  status: string
+  status_label: string
+  patient: string
+  service: string | null
+}
+
+export interface ClientHistoryMessage {
+  id: string
+  template: string
+  channel: string
+  status: 'queued' | 'sent' | 'failed' | 'suppressed' | 'cancelled'
+  status_label: string
+  reason: string | null
+  is_manual: boolean
+  at: string
+}
+
+export interface ClientHistoryConsentChange {
+  at: string
+  by: string | null
+  changes: { field: string; label: string; from: boolean | string | null; to: boolean | string | null }[]
+}
+
+export interface ClientHistory {
+  /** `null` cuando quien consulta no tiene el permiso del módulo dueño del dato. */
+  pets: ClientHistoryPet[] | null
+  appointments: ClientHistoryAppointment[] | null
+  communications: ClientHistoryMessage[]
+  consents: {
+    current: { operational_opt_in: boolean; marketing_opt_in: boolean; marketing_opt_in_at: string | null; preferred_channel: string | null }
+    changes: ClientHistoryConsentChange[]
+  }
+}
+
+export function useClientHistory(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...clientsKey, 'history', id],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: ClientHistory }>(`/clients/${id}/history`, { signal })).data,
+    enabled,
+  })
+}
+
 /** Posibles duplicados mientras se escribe (se consulta al tener nombre de 3 letras o más). */
 export function useDuplicateCheck(input: { full_name: string; document_type: string; document_number: string; contacts: ContactInput[]; ignore_id?: string }) {
   const enabled = input.full_name.trim().length >= 3
