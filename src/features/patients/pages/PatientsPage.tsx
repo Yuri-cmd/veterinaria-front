@@ -153,6 +153,7 @@ export function PatientsPage() {
             onClose={close}
             onMerge={() => setMode({ kind: 'merge', id: selected.data.id })}
             onConsult={() => void navigate(`/historias?paciente=${selected.data.id}`)}
+            onHistory={() => void navigate(`/historias?historia=${selected.data.id}`)}
             onEdit={() => {
               mutations.update.reset()
               setMode({ kind: 'edit', id: selected.data.id })

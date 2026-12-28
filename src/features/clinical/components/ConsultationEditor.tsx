@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { fieldErrors } from '../../../shared/api'
 import { usePermissions } from '../../../shared/auth'
 import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
@@ -58,6 +59,7 @@ const formatWhen = (iso: string) => new Date(iso).toLocaleString('es-PE', { date
 /** Pantalla de la consulta: se completa por pestañas, se guarda sola y se cierra cuando está completa. */
 export function ConsultationEditor({ id, onBack }: { id: string; onBack: () => void }) {
   const { can } = usePermissions()
+  const navigate = useNavigate()
   const encounterQuery = useEncounter(id)
   const definition = useEncounterForm()
   const mutations = useEncounterMutations(id)
@@ -140,6 +142,11 @@ export function ConsultationEditor({ id, onBack }: { id: string; onBack: () => v
           </div>
           <div className="flex flex-wrap items-center gap-gutter-sm">
             <Badge tone={closed ? 'success' : 'warning'}>{encounter.status_label}</Badge>
+            {encounter.patient && (
+              <Button variant="ghost" size="sm" onClick={() => void navigate(`/historias?historia=${encounter.patient?.id}`)}>
+                Ver historia del paciente
+              </Button>
+            )}
             {encounter.is_late && <Badge tone="danger">Registro tardío</Badge>}
             <span role="status" className="font-label text-label-md text-on-surface-variant">
               {closed ? '' : status}

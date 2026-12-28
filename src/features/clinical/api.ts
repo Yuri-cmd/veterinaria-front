@@ -247,6 +247,51 @@ export function useDiagnosisSearch(search: string, species: string | null, enabl
   })
 }
 
+export interface HistoryFilters {
+  kind: string
+  status: string
+  from: string
+  to: string
+  diagnosis: string
+}
+
+export interface HistoryEncounter {
+  id: string
+  code: string
+  status: EncounterStatus
+  status_label: string
+  kind: string
+  kind_label: string
+  occurred_at: string
+  is_late: boolean
+  staff: string | null
+  reason: string | null
+  severity: string | null
+  diagnoses: { id: string; name: string; type: DiagnosisKind; type_label: string; is_primary: boolean }[]
+}
+
+export interface PatientHistory {
+  patient: { id: string; name: string | null; code: string | null; species: string | null; status: string }
+  total: number
+  latest_vitals: VitalReading | null
+  weights: { id: string; measured_at: string; weight_kg: number }[]
+  encounters: HistoryEncounter[]
+}
+
+/** Historia clínica de un paciente: consultas con filtros, últimos signos vitales y curva de peso. */
+export function usePatientHistory(patientId: string | null, filters: HistoryFilters) {
+  return useQuery({
+    queryKey: [...clinicalKey, 'history', patientId, filters],
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams()
+      for (const [name, value] of Object.entries(filters)) if (value.trim() !== '') params.set(name, value.trim())
+      return (await apiFetch<{ data: PatientHistory }>(`/clinical/patients/${patientId}/history?${params.toString()}`, { signal })).data
+    },
+    enabled: patientId !== null,
+    placeholderData: (previous) => previous,
+  })
+}
+
 export function usePatientProblems(patientId: string | null) {
   return useQuery({
     queryKey: [...clinicalKey, 'problems', patientId],

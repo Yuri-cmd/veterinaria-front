@@ -1,0 +1,155 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { usePermissions } from '../../../shared/auth'
+import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
+import { Alert, Badge, Button, FormField, Input, SegmentedControl, Select, Spinner } from '../../../shared/ui'
+import { usePatientHistory, usePatientProblems, useEncounterForm, type HistoryFilters } from '../api'
+import { describeVitals } from '../vitals'
+import { WeightChart } from './WeightChart'
+
+const NO_FILTERS: HistoryFilters = { kind: '', status: '', from: '', to: '', diagnosis: '' }
+const STATUS = [
+  { value: '', label: 'Todas' },
+  { value: 'closed', label: 'Cerradas' },
+  { value: 'draft', label: 'En curso' },
+]
+
+const when = (iso: string) => new Date(iso).toLocaleDateString('es-PE', { dateStyle: 'long' })
+
+/** Historia clínica del paciente: resumen arriba y la línea de tiempo de sus consultas, con filtros. */
+export function PatientHistoryView({ patientId, onBack }: { patientId: string; onBack: () => void }) {
+  const { can } = usePermissions()
+  const navigate = useNavigate()
+  const [filters, setFilters] = useState<HistoryFilters>(NO_FILTERS)
+  const history = usePatientHistory(patientId, filters)
+  const problems = usePatientProblems(patientId)
+  const alerts = usePatientAlerts(patientId)
+  const definition = useEncounterForm()
+  const data = history.data
+  const activeProblems = (problems.data ?? []).filter((problem) => problem.status === 'active')
+  const filtered = Object.values(filters).some((value) => value !== '')
+  const set = (name: keyof HistoryFilters, value: string) => setFilters((current) => ({ ...current, [name]: value }))
+
+  if (history.isLoading) return <Spinner />
+  if (history.isError || !data) return <Alert tone="error">No se pudo cargar la historia clínica.</Alert>
+
+  const kinds = [{ value: '', label: 'Todos los tipos' }, ...Object.entries(definition.data?.kinds ?? {}).map(([value, label]) => ({ value, label }))]
+
+  return (
+    <section aria-labelledby="history-title" className="flex flex-col gap-gutter-lg">
+      <header className="flex flex-col gap-gutter-sm">
+        <Button variant="secondary" size="sm" onClick={onBack} className="self-start">
+          ‹ Volver a las consultas
+        </Button>
+        <div className="flex flex-wrap items-start justify-between gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <h1 id="history-title" className="font-headline text-headline-lg text-on-surface">
+              Historia clínica de {data.patient.name ?? 'paciente'}
+            </h1>
+            <p className="font-body text-body-md text-on-surface-variant">
+              {data.patient.code} · {data.total === 0 ? 'Sin consultas todavía' : `${data.total} ${data.total === 1 ? 'consulta' : 'consultas'}`}
+            </p>
+          </div>
+          {can('clinical.encounter.edit') && data.patient.status === 'active' && <Button onClick={() => void navigate(`/historias?paciente=${patientId}`)}>Iniciar consulta</Button>}
+        </div>
+      </header>
+
+      <PatientAlertList alerts={alerts.data ?? []} />
+
+      <div className="grid gap-gutter-md lg:grid-cols-2">
+        <section aria-labelledby="history-problems" className="flex flex-col gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+          <h2 id="history-problems" className="font-title text-title-md text-on-surface">
+            Problemas activos
+          </h2>
+          {activeProblems.length === 0 ? (
+            <p className="font-body text-body-md text-on-surface-variant">Sin problemas activos confirmados.</p>
+          ) : (
+            <ul className="flex flex-col gap-gutter-xs font-body text-body-md text-on-surface">
+              {activeProblems.map((problem) => (
+                <li key={problem.id}>
+                  {problem.diagnosis.name} <span className="text-on-surface-variant">· desde {when(problem.onset_date + 'T00:00')}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <h2 className="font-title text-title-md text-on-surface">Últimos signos vitales</h2>
+          {data.latest_vitals ? (
+            <p className="font-body text-body-md text-on-surface">
+              {describeVitals(data.latest_vitals)} <span className="text-on-surface-variant">· {when(data.latest_vitals.measured_at)}</span>
+            </p>
+          ) : (
+            <p className="font-body text-body-md text-on-surface-variant">Aún no hay signos vitales.</p>
+          )}
+        </section>
+        <section aria-labelledby="history-weight" className="flex flex-col gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+          <h2 id="history-weight" className="font-title text-title-md text-on-surface">
+            Peso
+          </h2>
+          <WeightChart points={data.weights} />
+        </section>
+      </div>
+
+      <section aria-labelledby="history-timeline" className="flex flex-col gap-gutter-md">
+        <h2 id="history-timeline" className="font-title text-title-lg text-on-surface">
+          Línea de tiempo
+        </h2>
+        <div className="flex flex-wrap items-end gap-gutter-md">
+          <div className="w-52">
+            <Select aria-label="Tipo de consulta" options={kinds} value={filters.kind} onChange={(value) => set('kind', value)} />
+          </div>
+          <SegmentedControl label="Estado de las consultas" options={STATUS} value={filters.status} onChange={(value) => set('status', value)} />
+          <div className="w-44">
+            <FormField label="Desde">{(controlProps) => <Input {...controlProps} type="date" value={filters.from} onChange={(event) => set('from', event.target.value)} />}</FormField>
+          </div>
+          <div className="w-44">
+            <FormField label="Hasta">{(controlProps) => <Input {...controlProps} type="date" min={filters.from} value={filters.to} onChange={(event) => set('to', event.target.value)} />}</FormField>
+          </div>
+          <div className="w-64">
+            <FormField label="Diagnóstico">
+              {(controlProps) => <Input {...controlProps} placeholder="Por nombre o sinónimo" value={filters.diagnosis} onChange={(event) => set('diagnosis', event.target.value)} />}
+            </FormField>
+          </div>
+          {filtered && (
+            <Button variant="ghost" onClick={() => setFilters(NO_FILTERS)}>
+              Quitar filtros
+            </Button>
+          )}
+        </div>
+        {data.encounters.length === 0 ? (
+          <p className="font-body text-body-md text-on-surface-variant">{filtered ? 'Ninguna consulta coincide con esos filtros.' : 'Este paciente aún no tiene consultas.'}</p>
+        ) : (
+          <ol aria-label="Consultas del paciente" className="flex flex-col gap-gutter-sm border-l-2 border-outline-variant pl-gutter-md">
+            {data.encounters.map((encounter) => (
+              <li key={encounter.id} className="flex flex-wrap items-start justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md">
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-title text-title-md text-on-surface">
+                    {when(encounter.occurred_at)} <span className="font-body text-body-md text-on-surface-variant">· {encounter.kind_label}</span>
+                  </span>
+                  <span className="font-body text-body-md text-on-surface-variant">
+                    {encounter.code} · {encounter.staff ?? 'sin profesional'} · {encounter.reason ?? 'Sin motivo'}
+                  </span>
+                  {encounter.diagnoses.length > 0 && (
+                    <span className="flex flex-wrap gap-gutter-xs">
+                      {encounter.diagnoses.map((diagnosis) => (
+                        <Badge key={diagnosis.id} tone={diagnosis.type === 'confirmed' ? 'success' : 'neutral'}>
+                          {diagnosis.name} · {diagnosis.type_label}
+                        </Badge>
+                      ))}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-gutter-sm">
+                  {encounter.is_late && <Badge tone="danger">Registro tardío</Badge>}
+                  <Badge tone={encounter.status === 'closed' ? 'success' : 'warning'}>{encounter.status_label}</Badge>
+                  <Button variant="secondary" size="sm" aria-label={`${encounter.status === 'closed' ? 'Ver' : 'Continuar'} la consulta del ${when(encounter.occurred_at)}`} onClick={() => void navigate(`/historias?consulta=${encounter.id}`)}>
+                    {encounter.status === 'closed' ? 'Ver' : 'Continuar'}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </section>
+  )
+}

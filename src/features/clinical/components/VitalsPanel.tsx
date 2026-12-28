@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { fieldErrors, formMessage } from '../../../shared/api'
 import { Alert, Badge, Button, FormField, Icon, Input, Modal } from '../../../shared/ui'
 import { useEncounterMutations, type VitalReading, type VitalsInput } from '../api'
+import { describeVitals } from '../vitals'
 
 const FIELDS = [
   { name: 'weight_kg', label: 'Peso (kg)', mode: 'decimal' },
@@ -14,20 +15,6 @@ const FIELDS = [
 ] as const
 
 const when = (iso: string) => new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })
-
-/** Texto corto de una toma: solo lo que se midió, con su unidad. */
-function describeVitals(reading: VitalReading): string {
-  return [
-    reading.weight_kg !== null && `Peso ${reading.weight_kg} kg`,
-    reading.temperature_c !== null && `Temp. ${reading.temperature_c} °C`,
-    reading.heart_rate !== null && `FC ${reading.heart_rate} lpm`,
-    reading.respiratory_rate !== null && `FR ${reading.respiratory_rate} rpm`,
-    reading.bp_systolic !== null && `PA ${reading.bp_systolic}/${reading.bp_diastolic ?? '—'} mmHg`,
-    reading.spo2 !== null && `SpO₂ ${reading.spo2} %`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-}
 
 function VitalsForm({ encounterId, onDone, onCancel }: { encounterId: string; onDone: () => void; onCancel: () => void }) {
   const { vitals } = useEncounterMutations(encounterId)

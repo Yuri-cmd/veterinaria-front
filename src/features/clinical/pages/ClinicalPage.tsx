@@ -4,6 +4,7 @@ import { usePermissions } from '../../../shared/auth'
 import { Alert, Badge, Button, SegmentedControl, Spinner } from '../../../shared/ui'
 import { clinicalMessage, useEncounterMutations, useEncounters, type EncounterStatus, type EncounterSummary } from '../api'
 import { ConsultationEditor } from '../components/ConsultationEditor'
+import { PatientHistoryView } from '../components/PatientHistoryView'
 
 const FILTERS = [
   { value: 'draft', label: 'En curso' },
@@ -74,8 +75,10 @@ export function ClinicalPage() {
   const consulta = params.get('consulta')
   const admision = params.get('admision')
   const paciente = params.get('paciente')
+  const historia = params.get('historia')
   const back = () => void navigate('/historias')
 
+  if (historia) return <PatientHistoryView key={historia} patientId={historia} onBack={back} />
   if (consulta) return <ConsultationEditor key={consulta} id={consulta} onBack={back} />
   if ((admision || paciente) && can('clinical.encounter.edit')) return <OpenEncounter admissionId={admision} patientId={paciente} onBack={back} />
 

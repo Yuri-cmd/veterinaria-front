@@ -118,6 +118,19 @@ test('el veterinario atiende desde la admisión: la consulta se guarda sola, se 
   await expect(vet.getByText('La dieta blanda es por cinco días, no tres.')).toBeVisible()
   await expect(vet.getByRole('heading', { name: 'Adendas (1)' })).toBeVisible()
 
+  // Historia clínica del paciente: resumen, línea de tiempo con filtros y vuelta a la consulta.
+  await vet.getByRole('button', { name: 'Ver historia del paciente' }).click()
+  await expect(vet.getByRole('heading', { name: `Historia clínica de ${pet}` })).toBeVisible()
+  await expect(vet.getByText(/Temp\. 39\.1 °C/)).toBeVisible()
+  await expect(vet.getByRole('heading', { name: 'Problemas activos' })).toBeVisible()
+  const timeline = vet.getByRole('list', { name: 'Consultas del paciente' })
+  await expect(timeline.getByText('Gastritis · Confirmado')).toBeVisible()
+  await vet.getByLabel('Diagnóstico', { exact: true }).fill('leptospirosis')
+  await expect(vet.getByText('Ninguna consulta coincide con esos filtros.')).toBeVisible()
+  await vet.getByRole('button', { name: 'Quitar filtros' }).click()
+  await vet.screenshot({ path: 'e2e/_tmp/history.png' })
+  await expect(timeline.getByText('Gastritis · Confirmado')).toBeVisible()
+
   // Queda en el listado de consultas cerradas.
   await vet.getByRole('button', { name: 'Volver a las consultas' }).click()
   await vet.getByRole('radio', { name: 'Cerradas' }).click()

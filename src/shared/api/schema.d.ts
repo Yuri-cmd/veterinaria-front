@@ -1751,6 +1751,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clinical/patients/{patient}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinical.history.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/pin": {
         parameters: {
             query?: never;
@@ -8842,6 +8858,92 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "clinical.history.show": {
+        parameters: {
+            query?: {
+                kind?: "general" | "follow_up" | "emergency" | "preventive" | "specialty" | null;
+                status?: "draft" | "closed" | null;
+                from?: string | null;
+                to?: string | null;
+                diagnosis?: string | null;
+            };
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                species: string;
+                                status: string;
+                            };
+                            total: number;
+                            latest_vitals: {
+                                id: string;
+                                /** @enum {string} */
+                                source: "consulta" | "triaje";
+                                measured_at: string;
+                                weight_kg: number | null;
+                                temperature_c: number | null;
+                                heart_rate: number | null;
+                                respiratory_rate: number | null;
+                                bp_systolic: number | null;
+                                bp_diastolic: number | null;
+                                spo2: number | null;
+                                note: string | null;
+                            } | null;
+                            weights: {
+                                id: string;
+                                measured_at: string;
+                                weight_kg: number;
+                            }[];
+                            encounters: {
+                                id: string;
+                                code: string;
+                                /** @enum {string} */
+                                status: "draft" | "closed";
+                                /** @enum {string} */
+                                status_label: "En curso" | "Cerrada";
+                                /** @enum {string} */
+                                kind: "general" | "follow_up" | "emergency" | "preventive" | "specialty";
+                                /** @enum {string} */
+                                kind_label: "Consulta general" | "Control" | "Emergencia" | "Medicina preventiva" | "Especialidad";
+                                occurred_at: string;
+                                is_late: boolean;
+                                staff: string;
+                                reason: string | null;
+                                severity: string | null;
+                                diagnoses: {
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    type: "presumptive" | "differential" | "confirmed";
+                                    /** @enum {string} */
+                                    type_label: "Presuntivo" | "Diferencial" | "Confirmado";
+                                    is_primary: boolean;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "auth.pin.show": {
