@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { usePermissions } from '../../../shared/auth'
-import { Alert, Badge, Button, Spinner } from '../../../shared/ui'
+import { Alert, Badge, Button, Modal, Spinner } from '../../../shared/ui'
 import { useBranchMutations, useBranches, useClinicPlan, type Branch } from '../api'
 import { BranchForm } from './FacilityForms'
 
@@ -46,18 +46,20 @@ export function BranchListPanel() {
       {atLimit && canManage && <Alert tone="info">Llegaste al límite de sedes de tu plan. Para agregar más, pide ampliarlo a soporte.</Alert>}
 
       {editing && (
-        <BranchForm
-          key={editing.kind === 'edit' ? editing.branch.id : 'nueva'}
-          branch={editing.kind === 'edit' ? editing.branch : undefined}
-          pending={mutations.create.isPending || mutations.update.isPending}
-          error={editing.kind === 'edit' ? mutations.update.error : mutations.create.error}
-          onCancel={close}
-          onSubmit={(input) => {
-            const done = { onSuccess: close }
-            if (editing.kind === 'edit') mutations.update.mutate({ branch: editing.branch, changes: input }, done)
-            else mutations.create.mutate(input, done)
-          }}
-        />
+        <Modal label={editing.kind === 'edit' ? `Editar ${editing.branch.name}` : 'Nueva sede'} onClose={close}>
+          <BranchForm
+            key={editing.kind === 'edit' ? editing.branch.id : 'nueva'}
+            branch={editing.kind === 'edit' ? editing.branch : undefined}
+            pending={mutations.create.isPending || mutations.update.isPending}
+            error={editing.kind === 'edit' ? mutations.update.error : mutations.create.error}
+            onCancel={close}
+            onSubmit={(input) => {
+              const done = { onSuccess: close }
+              if (editing.kind === 'edit') mutations.update.mutate({ branch: editing.branch, changes: input }, done)
+              else mutations.create.mutate(input, done)
+            }}
+          />
+        </Modal>
       )}
 
       <ul className="grid gap-gutter-md sm:grid-cols-2 xl:grid-cols-3">

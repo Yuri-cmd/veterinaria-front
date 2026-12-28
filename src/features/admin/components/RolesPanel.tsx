@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { roleDescription, roleName } from '../../../shared/auth'
 import { cn } from '../../../shared/lib/cn'
 import { ApiError } from '../../../shared/api'
-import { Alert, Badge, Button, CheckboxField, FormField, Input, SegmentedControl, Select, Spinner } from '../../../shared/ui'
+import { Alert, Badge, Button, CheckboxField, Modal, FormField, Input, SegmentedControl, Select, Spinner } from '../../../shared/ui'
 import { useCreateRole, useDeleteRole, useRoles, useUpdateRole, type RoleInfo } from '../api'
 import { fieldErrors, formMessage } from '../errors'
 import { actionLabel, applyLevel, groupPermissions, levelOf, viewPermissions, type AccessLevel } from '../permissionLabels'
@@ -57,19 +57,20 @@ export function RolesPanel() {
             )
           })}
         </ul>
-        {creating ? (
-          <NewRoleForm
-            profiles={list}
-            onCancel={() => setCreating(false)}
-            onCreated={(name) => {
-              setSelected(name)
-              setCreating(false)
-            }}
-          />
-        ) : (
-          <Button variant="secondary" onClick={() => setCreating(true)}>
-            Nuevo perfil
-          </Button>
+        <Button variant="secondary" onClick={() => setCreating(true)}>
+          Nuevo perfil
+        </Button>
+        {creating && (
+          <Modal label="Nuevo perfil" onClose={() => setCreating(false)}>
+            <NewRoleForm
+              profiles={list}
+              onCancel={() => setCreating(false)}
+              onCreated={(name) => {
+                setSelected(name)
+                setCreating(false)
+              }}
+            />
+          </Modal>
         )}
       </div>
       <RoleEditor key={role.name} role={role} available={available} onRenamed={setSelected} onDeleted={() => setSelected('')} />

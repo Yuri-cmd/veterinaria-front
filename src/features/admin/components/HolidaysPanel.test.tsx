@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearActiveBranch } from '../../../shared/branch/activeBranch'
@@ -56,6 +56,7 @@ describe('HolidaysPanel', () => {
     const mock = setup(['admin.branches.view', 'admin.branches.manage'])
     const user = userEvent.setup()
 
+    await user.click(await screen.findByRole('button', { name: 'Nuevo día no laborable' }))
     const form = await screen.findByRole('form', { name: 'Nuevo día no laborable' })
     await user.type(within(form).getByLabelText('Fecha'), '2026-12-24')
     await user.type(within(form).getByLabelText('Nombre'), 'Nochebuena')
@@ -64,6 +65,7 @@ describe('HolidaysPanel', () => {
     const [url, init] = callsTo(mock, 'POST')[0]!
     expect(url).toContain('/holidays')
     expect(JSON.parse(String(init?.body))).toEqual({ date: '2026-12-24', name: 'Nochebuena', branch_id: null })
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Nuevo día no laborable' })).not.toBeInTheDocument())
   })
 
   it('quitar pide confirmación y los nacionales no se pueden quitar', async () => {

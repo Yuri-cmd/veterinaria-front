@@ -41,7 +41,10 @@ test('el administrador recorre las secciones de Administración', async ({ page 
   await expect(page.getByRole('heading', { name: 'Recursos' })).toBeVisible()
   await page.getByRole('tab', { name: 'Feriados' }).click()
   await expect(page.getByRole('cell', { name: 'Navidad' })).toBeVisible()
-  await expect(page.getByRole('form', { name: 'Nuevo día no laborable' })).toBeVisible()
+  await page.getByRole('button', { name: 'Nuevo día no laborable' }).click()
+  await expect(page.getByRole('dialog', { name: 'Nuevo día no laborable' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Nuevo día no laborable' })).toBeHidden()
 
   await page.getByRole('tab', { name: 'Equipo' }).click()
   await expect(page.getByText('dev@vms.test')).toBeVisible()

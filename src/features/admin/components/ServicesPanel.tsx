@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { usePermissions } from '../../../shared/auth'
-import { Badge, Button, CheckboxField, FormField, Input, Select, Spinner } from '../../../shared/ui'
+import { Badge, Button, CheckboxField, FormField, Input, Modal, Select, Spinner } from '../../../shared/ui'
 import { useAgendaServices, useFacilityTypes, useServiceMutations, type AgendaService, type FacilityTypes, type ServiceInput } from '../api'
 import { fieldErrors } from '../errors'
 import { FormShell } from './FacilityForms'
@@ -101,19 +101,21 @@ export function ServicesPanel() {
       </header>
 
       {editing && (
-        <ServiceForm
-          key={editing.service?.id ?? 'nuevo'}
-          service={editing.service}
-          types={types}
-          pending={mutations.create.isPending || mutations.update.isPending}
-          error={editing.service ? mutations.update.error : mutations.create.error}
-          onCancel={close}
-          onSubmit={(input) => {
-            const done = { onSuccess: close }
-            if (editing.service) mutations.update.mutate({ service: editing.service, changes: input }, done)
-            else mutations.create.mutate(input, done)
-          }}
-        />
+        <Modal label={editing.service ? `Editar ${editing.service.name}` : 'Nuevo servicio'} onClose={close}>
+          <ServiceForm
+            key={editing.service?.id ?? 'nuevo'}
+            service={editing.service}
+            types={types}
+            pending={mutations.create.isPending || mutations.update.isPending}
+            error={editing.service ? mutations.update.error : mutations.create.error}
+            onCancel={close}
+            onSubmit={(input) => {
+              const done = { onSuccess: close }
+              if (editing.service) mutations.update.mutate({ service: editing.service, changes: input }, done)
+              else mutations.create.mutate(input, done)
+            }}
+          />
+        </Modal>
       )}
 
       {services.isPending ? (

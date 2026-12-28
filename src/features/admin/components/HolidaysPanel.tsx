@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { usePermissions, useSession } from '../../../shared/auth'
-import { Alert, Badge, Button, FormField, Input, Select, Spinner } from '../../../shared/ui'
+import { Alert, Badge, Button, FormField, Input, Modal, Select, Spinner } from '../../../shared/ui'
 import { useBranches, useHolidayMutations, useHolidays, type Holiday } from '../api'
 import { fieldErrors, formMessage } from '../errors'
 
@@ -19,6 +19,7 @@ export function HolidaysPanel() {
   const holidays = useHolidays(year)
   const branches = useBranches()
   const mutations = useHolidayMutations()
+  const [creating, setCreating] = useState(false)
   const [pendingRemoval, setPendingRemoval] = useState<string | null>(null)
   const [removalError, setRemovalError] = useState<string | null>(null)
   const timezone = useSession().data?.organization?.timezone
@@ -47,13 +48,34 @@ export function HolidaysPanel() {
       </div>
 
       {canManage && (
-        <NewHolidayForm
-          year={year}
-          branches={branches.data ?? []}
-          pending={mutations.create.isPending}
-          error={mutations.create.error}
-          onSubmit={(input, done) => mutations.create.mutate(input, { onSuccess: done })}
-        />
+        <div>
+          <Button
+            onClick={() => {
+              mutations.create.reset()
+              setCreating(true)
+            }}
+          >
+            Nuevo día no laborable
+          </Button>
+        </div>
+      )}
+      {canManage && creating && (
+        <Modal label="Nuevo día no laborable" onClose={() => setCreating(false)}>
+          <NewHolidayForm
+            year={year}
+            branches={branches.data ?? []}
+            pending={mutations.create.isPending}
+            error={mutations.create.error}
+            onSubmit={(input, done) =>
+              mutations.create.mutate(input, {
+                onSuccess: () => {
+                  done()
+                  setCreating(false)
+                },
+              })
+            }
+          />
+        </Modal>
       )}
       {removalError && <Alert tone="error">{removalError}</Alert>}
 

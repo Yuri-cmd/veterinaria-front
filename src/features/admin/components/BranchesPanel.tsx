@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { usePermissions } from '../../../shared/auth'
-import { Badge, Button, FormField, Select, Spinner } from '../../../shared/ui'
+import { Badge, Button, FormField, Modal, Select, Spinner } from '../../../shared/ui'
 import {
   useAreaMutations,
   useBranchAreas,
@@ -111,19 +111,21 @@ export function BranchesPanel({ view }: { view: BranchView }) {
         />
 
         {editing?.kind === 'area' && (
-          <AreaForm
-            key={editing.area?.id ?? 'nueva'}
-            area={editing.area}
-            types={types}
-            pending={areaMutations.create.isPending || areaMutations.update.isPending}
-            error={editing.area ? areaMutations.update.error : areaMutations.create.error}
-            onCancel={close}
-            onSubmit={(input) => {
-              const done = { onSuccess: close }
-              if (editing.area) areaMutations.update.mutate({ area: editing.area, changes: input }, done)
-              else areaMutations.create.mutate(input, done)
-            }}
-          />
+  <Modal label={editing.area ? `Editar área ${editing.area.name}` : 'Nueva área'} onClose={close}>
+            <AreaForm
+              key={editing.area?.id ?? 'nueva'}
+              area={editing.area}
+              types={types}
+              pending={areaMutations.create.isPending || areaMutations.update.isPending}
+              error={editing.area ? areaMutations.update.error : areaMutations.create.error}
+              onCancel={close}
+              onSubmit={(input) => {
+                const done = { onSuccess: close }
+                if (editing.area) areaMutations.update.mutate({ area: editing.area, changes: input }, done)
+                else areaMutations.create.mutate(input, done)
+              }}
+            />
+  </Modal>
         )}
 
         {areas.isLoading ? (
@@ -182,20 +184,22 @@ export function BranchesPanel({ view }: { view: BranchView }) {
         />
 
         {editing?.kind === 'resource' && (
-          <ResourceForm
-            key={editing.resource?.id ?? 'nuevo'}
-            resource={editing.resource}
-            areas={(areas.data ?? []).filter((area) => area.is_active)}
-            types={types}
-            pending={resourceMutations.create.isPending || resourceMutations.update.isPending}
-            error={editing.resource ? resourceMutations.update.error : resourceMutations.create.error}
-            onCancel={close}
-            onSubmit={(input) => {
-              const done = { onSuccess: close }
-              if (editing.resource) resourceMutations.update.mutate({ resource: editing.resource, changes: input }, done)
-              else resourceMutations.create.mutate(input, done)
-            }}
-          />
+  <Modal label={editing.resource ? `Editar ${editing.resource.name}` : 'Nuevo recurso'} onClose={close}>
+            <ResourceForm
+              key={editing.resource?.id ?? 'nuevo'}
+              resource={editing.resource}
+              areas={(areas.data ?? []).filter((area) => area.is_active)}
+              types={types}
+              pending={resourceMutations.create.isPending || resourceMutations.update.isPending}
+              error={editing.resource ? resourceMutations.update.error : resourceMutations.create.error}
+              onCancel={close}
+              onSubmit={(input) => {
+                const done = { onSuccess: close }
+                if (editing.resource) resourceMutations.update.mutate({ resource: editing.resource, changes: input }, done)
+                else resourceMutations.create.mutate(input, done)
+              }}
+            />
+  </Modal>
         )}
 
         {resources.isLoading ? (

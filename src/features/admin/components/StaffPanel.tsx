@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { usePermissions } from '../../../shared/auth'
-import { Badge, Button, Spinner } from '../../../shared/ui'
+import { Badge, Button, Modal, Spinner } from '../../../shared/ui'
 import { cn } from '../../../shared/lib/cn'
 import { useCatalogItems, useLinkableUsers, useStaff, useStaffMutations, type StaffMember, type StaffStatus } from '../api'
 import { StaffDetail } from './StaffDetail'
@@ -78,41 +78,47 @@ export function StaffPanel() {
       </div>
 
       {mode.kind === 'create' && (
-        <StaffForm
-          documentTypes={documentTypes}
-          specialties={specialties}
-          linkableUsers={linkableUsers}
-          pending={mutations.create.isPending}
-          error={mutations.create.error}
-          onCancel={close}
-          // La lista se actualiza antes de que corra este callback: si ya se abrió una ficha, no se debe cerrar.
-          onSubmit={(input) => mutations.create.mutate(input, { onSuccess: () => setMode((current) => (current.kind === 'create' ? { kind: 'none' } : current)) })}
-        />
+        <Modal label="Nuevo personal" onClose={close}>
+          <StaffForm
+            documentTypes={documentTypes}
+            specialties={specialties}
+            linkableUsers={linkableUsers}
+            pending={mutations.create.isPending}
+            error={mutations.create.error}
+            onCancel={close}
+            // La lista se actualiza antes de que corra este callback: si ya se abrió una ficha, no se debe cerrar.
+            onSubmit={(input) => mutations.create.mutate(input, { onSuccess: () => setMode((current) => (current.kind === 'create' ? { kind: 'none' } : current)) })}
+          />
+        </Modal>
       )}
       {mode.kind === 'edit' && selected && (
-        <StaffForm
-          key={selected.id}
-          member={selected}
-          documentTypes={documentTypes}
-          specialties={specialties}
-          linkableUsers={linkableUsers}
-          pending={mutations.update.isPending}
-          error={mutations.update.error}
-          onCancel={() => setMode({ kind: 'detail', id: selected.id })}
-          onSubmit={(changes) => mutations.update.mutate({ member: selected, changes }, { onSuccess: () => setMode({ kind: 'detail', id: selected.id }) })}
-        />
+        <Modal label={`Editar a ${selected.full_name}`} onClose={() => setMode({ kind: 'detail', id: selected.id })}>
+          <StaffForm
+            key={selected.id}
+            member={selected}
+            documentTypes={documentTypes}
+            specialties={specialties}
+            linkableUsers={linkableUsers}
+            pending={mutations.update.isPending}
+            error={mutations.update.error}
+            onCancel={() => setMode({ kind: 'detail', id: selected.id })}
+            onSubmit={(changes) => mutations.update.mutate({ member: selected, changes }, { onSuccess: () => setMode({ kind: 'detail', id: selected.id }) })}
+          />
+        </Modal>
       )}
       {mode.kind === 'detail' && selected && (
-        <StaffDetail
-          key={selected.id}
-          member={selected}
-          specialties={specialties}
-          onClose={close}
-          onEdit={() => {
-            mutations.update.reset()
-            setMode({ kind: 'edit', id: selected.id })
-          }}
-        />
+        <Modal label={`Ficha de ${selected.full_name}`} onClose={close}>
+          <StaffDetail
+            key={selected.id}
+            member={selected}
+            specialties={specialties}
+            onClose={close}
+            onEdit={() => {
+              mutations.update.reset()
+              setMode({ kind: 'edit', id: selected.id })
+            }}
+          />
+        </Modal>
       )}
 
       {staff.isLoading ? (

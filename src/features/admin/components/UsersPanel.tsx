@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { roleName } from '../../../shared/auth'
-import { Alert, Badge, Button, FormField, Input, Spinner } from '../../../shared/ui'
+import { Alert, Modal, Badge, Button, FormField, Input, Spinner } from '../../../shared/ui'
 import { useAccessOptions, useUserMutations, useUsers, type AdminUser } from '../api'
 import { formMessage } from '../errors'
 import { UserForm } from './UserForm'
@@ -42,55 +42,61 @@ export function UsersPanel() {
       </div>
 
       {mode.kind === 'create' && (
-        <UserForm
-          options={options}
-          pending={mutations.create.isPending}
-          error={mutations.create.error}
-          onCancel={close}
-          onCreate={(input) => mutations.create.mutate(input, { onSuccess: close })}
-          onUpdate={() => undefined}
-        />
+        <Modal label="Nuevo usuario" onClose={close}>
+          <UserForm
+            options={options}
+            pending={mutations.create.isPending}
+            error={mutations.create.error}
+            onCancel={close}
+            onCreate={(input) => mutations.create.mutate(input, { onSuccess: close })}
+            onUpdate={() => undefined}
+          />
+        </Modal>
       )}
       {mode.kind === 'edit' && selected && (
-        <UserForm
-          key={selected.id}
-          user={selected}
-          options={options}
-          pending={mutations.update.isPending}
-          error={mutations.update.error}
-          onCancel={close}
-          onCreate={() => undefined}
-          onUpdate={(changes) => mutations.update.mutate({ user: selected, changes }, { onSuccess: close })}
-        />
+        <Modal label={`Editar a ${selected.name}`} onClose={close}>
+          <UserForm
+            key={selected.id}
+            user={selected}
+            options={options}
+            pending={mutations.update.isPending}
+            error={mutations.update.error}
+            onCancel={close}
+            onCreate={() => undefined}
+            onUpdate={(changes) => mutations.update.mutate({ user: selected, changes }, { onSuccess: close })}
+          />
+        </Modal>
       )}
       {mode.kind === 'suspend' && selected && (
-        <form
-          aria-label={`Suspender a ${selected.name}`}
-          className="flex flex-col gap-gutter-sm rounded-lg border border-error bg-surface-container-lowest p-gutter-md"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (note.trim().length >= 5) mutations.suspend.mutate({ user: selected, note: note.trim() }, { onSuccess: () => { setNote(''); close() } })
-          }}
-        >
-          <h3 className="font-title text-title-md text-on-surface">Suspender a {selected.name}</h3>
-          {formMessage(mutations.suspend.error) && <Alert tone="error">{formMessage(mutations.suspend.error)}</Alert>}
-          <p className="font-body text-body-md text-on-surface-variant">
-            Se cerrarán todas sus sesiones y no podrá volver a entrar hasta que lo reactives. Su historial se conserva.
-          </p>
-          <div className="max-w-xl">
-            <FormField label="Motivo" hint="Mínimo 5 caracteres">
-              {(controlProps) => <Input {...controlProps} value={note} onChange={(event) => setNote(event.target.value)} />}
-            </FormField>
-          </div>
-          <div className="flex flex-wrap justify-end gap-gutter-sm">
-            <Button variant="secondary" onClick={close}>
-              Cancelar
-            </Button>
-            <Button type="submit" variant="danger" disabled={note.trim().length < 5 || mutations.suspend.isPending}>
-              Confirmar suspensión
-            </Button>
-          </div>
-        </form>
+        <Modal label={`Suspender a ${selected.name}`} onClose={close}>
+          <form
+            aria-label={`Suspender a ${selected.name}`}
+            className="flex flex-col gap-gutter-sm rounded-lg border border-error bg-surface-container-lowest p-gutter-md"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (note.trim().length >= 5) mutations.suspend.mutate({ user: selected, note: note.trim() }, { onSuccess: () => { setNote(''); close() } })
+            }}
+          >
+            <h3 className="font-title text-title-md text-on-surface">Suspender a {selected.name}</h3>
+            {formMessage(mutations.suspend.error) && <Alert tone="error">{formMessage(mutations.suspend.error)}</Alert>}
+            <p className="font-body text-body-md text-on-surface-variant">
+              Se cerrarán todas sus sesiones y no podrá volver a entrar hasta que lo reactives. Su historial se conserva.
+            </p>
+            <div className="max-w-xl">
+              <FormField label="Motivo" hint="Mínimo 5 caracteres">
+                {(controlProps) => <Input {...controlProps} value={note} onChange={(event) => setNote(event.target.value)} />}
+              </FormField>
+            </div>
+            <div className="flex flex-wrap justify-end gap-gutter-sm">
+              <Button variant="secondary" onClick={close}>
+                Cancelar
+              </Button>
+              <Button type="submit" variant="danger" disabled={note.trim().length < 5 || mutations.suspend.isPending}>
+                Confirmar suspensión
+              </Button>
+            </div>
+          </form>
+        </Modal>
       )}
       {activationError && <Alert tone="error">{activationError}</Alert>}
 
