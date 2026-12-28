@@ -85,6 +85,21 @@ describe('PatientsPage', () => {
     expect(within(detail).queryByRole('form', { name: 'Registrar peso' })).not.toBeInTheDocument()
   })
 
+  it('quien puede atender ve «Iniciar consulta» en la ficha; quien solo consulta, no', async () => {
+    setup(['patients.patient.view', 'clinical.encounter.view', 'clinical.encounter.edit'])
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Ver ficha/ }))
+    expect(await within(await screen.findByRole('region', { name: 'Detalle de Max' })).findByRole('button', { name: 'Iniciar consulta' })).toBeInTheDocument()
+  })
+
+  it('sin permiso de atender, la ficha no ofrece iniciar una consulta', async () => {
+    setup(['patients.patient.view'])
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Ver ficha/ }))
+    const detail = await screen.findByRole('region', { name: 'Detalle de Max' })
+    expect(within(detail).queryByRole('button', { name: 'Iniciar consulta' })).not.toBeInTheDocument()
+  })
+
   it('busca con una pequeña espera y manda el texto al servidor', async () => {
     const mock = setup(['patients.patient.view'])
     const user = userEvent.setup()

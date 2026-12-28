@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
 import { fieldErrors } from '../../../shared/api'
 import { usePermissions, useSession } from '../../../shared/auth'
 import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
@@ -41,6 +42,8 @@ function Content({ admission, step, onStep, onClose }: ContentProps) {
   const { can } = usePermissions()
   const canManage = can('admission.admission.manage')
   const canTriage = can('admission.triage.perform')
+  const canAttend = can('clinical.encounter.edit')
+  const navigate = useNavigate()
   const alerts = usePatientAlerts(admission.patient.id)
   const { transition } = useAdmissionMutations()
   const session = useSession().data
@@ -114,6 +117,9 @@ function Content({ admission, step, onStep, onClose }: ContentProps) {
                   <Button variant="secondary" onClick={() => onStep('destination')}>
                     Destino
                   </Button>
+                )}
+                {canAttend && (admission.status === 'in_care' || next('in_care')) && (
+                  <Button onClick={() => void navigate(`/historias?admision=${admission.id}`)}>Atender en consulta</Button>
                 )}
                 {canTriage && next('in_care') && (
                   <Button disabled={transition.isPending} onClick={() => go('in_care')}>

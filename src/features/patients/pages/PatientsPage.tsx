@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
 import { useCatalog } from '../../../shared/catalogs'
 import { MergeDialog, type MergeCandidate } from '../../../shared/merge'
@@ -38,6 +38,7 @@ export function PatientsPage() {
   const [page, setPage] = useState(1)
   // Si se llega desde el buscador global (?ficha=ID), la ficha se abre directamente.
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
   const linked = searchParams.get('ficha')
   const [mode, setMode] = useState<Mode>(linked ? { kind: 'detail', id: linked } : { kind: 'none' })
   const [seenLink, setSeenLink] = useState(linked)
@@ -151,6 +152,7 @@ export function PatientsPage() {
             patient={selected.data}
             onClose={close}
             onMerge={() => setMode({ kind: 'merge', id: selected.data.id })}
+            onConsult={() => void navigate(`/historias?paciente=${selected.data.id}`)}
             onEdit={() => {
               mutations.update.reset()
               setMode({ kind: 'edit', id: selected.data.id })

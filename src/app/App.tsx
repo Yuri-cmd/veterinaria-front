@@ -5,6 +5,7 @@ import { AdminPage } from '../features/admin'
 import { AuditPage } from '../features/audit'
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from '../features/auth'
 import { ClientsPage } from '../features/clients'
+import { ClinicalPage } from '../features/clinical'
 import { PrivacyPage } from '../features/privacy'
 import { InboxPage } from '../features/inbox'
 import { PatientsPage } from '../features/patients'
@@ -34,6 +35,7 @@ const SCREENS: Record<string, ReactNode> = {
   '/auditoria': <AuditPage />,
   '/bandeja': <InboxPage />,
   '/clientes': <ClientsPage />,
+  '/historias': <ClinicalPage />,
   '/pacientes': <PatientsPage />,
   '/plataforma': <PlatformPage />,
   '/privacidad': <PrivacyPage />,

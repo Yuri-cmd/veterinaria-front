@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearActiveBranch } from '../../../shared/branch/activeBranch'
 import { makeSession } from '../../../test/session'
@@ -47,7 +48,9 @@ function setup(permissions: string[], queue: unknown[] = [WAITING, IN_CARE]) {
   vi.stubGlobal('fetch', fetchMock)
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AdmissionPage />
+      <MemoryRouter>
+        <AdmissionPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
   return fetchMock
@@ -150,6 +153,25 @@ describe('AdmissionPage', () => {
 
     const call = posts(mock).find(([url]) => String(url).endsWith('/admission/admissions/AD1/triage'))
     expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ pain: 6, flags: ['bleeding'], priority: 'urgent', vitals: { temperature_c: 39.4 } })
+  })
+
+  it('quien puede atender ve «Atender en consulta»; recepción, no', async () => {
+    setup(['admission.admission.view', 'admission.triage.perform', 'clinical.encounter.view', 'clinical.encounter.edit'])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Abrir admisión de Max' }))
+
+    expect(await screen.findByRole('button', { name: 'Atender en consulta' })).toBeInTheDocument()
+  })
+
+  it('recepción no ve el botón de atender en consulta', async () => {
+    setup(['admission.admission.view', 'admission.admission.manage'])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Abrir admisión de Max' }))
+
+    await screen.findByText('Muerde al manipular')
+    expect(screen.queryByRole('button', { name: 'Atender en consulta' })).not.toBeInTheDocument()
   })
 
   it('recepción cancela con un motivo de lista y no ve acciones clínicas', async () => {

@@ -5,8 +5,8 @@ export interface SegmentedOption {
   label: string
   /** Opción que no aplica en este caso: se ve apagada y no se puede elegir, para que las demás no cambien de lugar. */
   disabled?: boolean
-  /** `neutral` para «ninguno / apagado»: seleccionada no debe verse como algo concedido. */
-  tone?: 'default' | 'neutral'
+  /** `neutral` para «ninguno / apagado»: seleccionada no debe verse como algo concedido. `danger` para lo que debe llamar la atención (p. ej. «anormal»). */
+  tone?: 'default' | 'neutral' | 'danger'
 }
 
 export interface SegmentedControlProps {
@@ -54,7 +54,9 @@ export function SegmentedControl({ options, value, onChange, label, disabled }: 
               selected
                 ? option.tone === 'neutral'
                   ? 'bg-inverse-surface text-inverse-on-surface'
-                  : 'bg-primary text-on-primary'
+                  : option.tone === 'danger'
+                    ? 'bg-error text-on-error'
+                    : 'bg-primary text-on-primary'
                 : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low',
             )}
           >

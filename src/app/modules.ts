@@ -69,7 +69,7 @@ export const APP_MODULES: readonly AppModule[] = [
     icon: 'clinical_notes',
     anyOf: ['clinical.encounter.view'],
     milestone: 'H03',
-    description: 'Consultas, diagnósticos, adendas y firma; los registros cerrados no se editan.',
+    description: 'Consultas con anamnesis, examen y plan; se guardan solas, y las cerradas solo admiten adendas.',
     placement: 'main',
   },
   {
