@@ -34,6 +34,19 @@ export interface OwnerInput {
   can_authorize_procedures?: boolean
 }
 
+export type GuardianStatus = 'active' | 'scheduled' | 'ended'
+
+/** Una persona vinculada al paciente: el titular principal o un responsable alterno con su alcance, respaldo y vigencia. */
+export type PatientOwnerLink = Required<OwnerInput> & {
+  full_name: string | null
+  evidence: string | null
+  starts_at: string | null
+  ends_at: string | null
+  ended_at: string | null
+  status: GuardianStatus
+  granted_at: string | null
+}
+
 export interface Patient extends Omit<PatientSummary, 'primary_owner'> {
   reproductive_status: string | null
   birth_date: string | null
@@ -43,7 +56,7 @@ export interface Patient extends Omit<PatientSummary, 'primary_owner'> {
   tattoo: string | null
   notes: string | null
   death: { deceased_at: string; type: DeathType; cause: string | null; place: string | null } | null
-  owners: (Required<OwnerInput> & { full_name: string | null })[]
+  owners: PatientOwnerLink[]
   weights: { id: string; weight_kg: string; measured_at: string; note: string | null }[]
   lock_version: number
 }
@@ -132,6 +145,97 @@ export function patientMessage(error: unknown): string | null {
   if (error.status === 422 && error.code !== 'invalid_death_date' && error.code !== 'invalid_weight_date') return null
   if (error.status === 409 && error.code === 'stale_record') return 'Otra persona cambió este paciente. Se actualizó la ficha; revisa y vuelve a intentarlo.'
   return error.message
+}
+
+// ── Responsables alternos y autorizaciones ───────────────────────────────────────────────────────────────────────
+
+export type GuardianRelationship = Exclude<Relationship, 'owner'>
+
+export interface GuardianInput {
+  relationship: GuardianRelationship
+  can_pick_up: boolean
+  can_receive_info: boolean
+  can_receive_results: boolean
+  can_authorize_procedures: boolean
+  /** Con qué se respalda la autorización. */
+  evidence: string
+  starts_at: string | null
+  ends_at: string | null
+}
+
+/** Alta, cambio y término de la autorización de un responsable alterno. Refresca la ficha del paciente. */
+export function useGuardianMutations(patientId: string) {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: patientsKey })
+
+  return {
+    save: useMutation({
+      mutationFn: async ({ clientId, input, isNew }: { clientId: string; input: GuardianInput; isNew: boolean }) =>
+        (
+          await apiFetch<{ data: PatientOwnerLink }>(isNew ? `/patients/${patientId}/guardians` : `/patients/${patientId}/guardians/${clientId}`, {
+            method: isNew ? 'POST' : 'PUT',
+            body: isNew ? { ...input, client_id: clientId } : input,
+          })
+        ).data,
+      onSettled: refresh,
+    }),
+    end: useMutation({
+      mutationFn: async (clientId: string) => (await apiFetch<{ data: PatientOwnerLink }>(`/patients/${patientId}/guardians/${clientId}/end`, { method: 'POST' })).data,
+      onSettled: refresh,
+    }),
+  }
+}
+
+// ── Verificación de identidad (R14) ────────────────────────────────────────────────────────────────────────────
+
+export type VerificationScope = 'pick_up' | 'receive_info' | 'receive_results' | 'authorize_procedures'
+export type VerificationChannel = 'phone' | 'whatsapp' | 'in_person' | 'email'
+export type VerificationMethod = 'document_and_pet' | 'callback' | 'in_person_id' | 'other'
+
+export interface IdentityVerification {
+  id: string
+  person: { id: string; name: string } | null
+  scope: VerificationScope
+  scope_label: string
+  channel: VerificationChannel
+  method: VerificationMethod
+  outcome: 'verified' | 'denied'
+  authorized: boolean
+  reason: string | null
+  caller_phone: string | null
+  phone_matches: boolean | null
+  note: string | null
+  verified_by: { id: string; name: string } | null
+  created_at: string
+}
+
+export interface VerificationInput {
+  client_id: string | null
+  scope: VerificationScope
+  channel: VerificationChannel
+  method: VerificationMethod
+  caller_phone?: string | null
+  note?: string | null
+}
+
+const verificationsKey = (patientId: string) => ['patients', 'verifications', patientId] as const
+
+export function useVerifications(patientId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: verificationsKey(patientId),
+    queryFn: async ({ signal }) => (await apiFetch<{ data: IdentityVerification[] }>(`/patients/${patientId}/verifications`, { signal })).data,
+    enabled,
+  })
+}
+
+/** Registra quién pidió algo, cómo se comprobó y si estaba autorizado; devuelve el resultado para mostrarlo al instante. */
+export function useRecordVerification(patientId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: VerificationInput) => (await apiFetch<{ data: IdentityVerification }>(`/patients/${patientId}/verifications`, { method: 'POST', body: input })).data,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: verificationsKey(patientId) }),
+  })
 }
 
 // ── Antecedentes y alergias (información clínica, con permisos propios) ──────────────────────────────────────────

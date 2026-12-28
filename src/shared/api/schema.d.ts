@@ -782,6 +782,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/patients/{patient}/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["patients.verifications.index"];
+        put?: never;
+        post: operations["patients.verifications.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inbox/summary": {
         parameters: {
             query?: never;
@@ -1424,6 +1440,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["patients.allergies.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/guardians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["patients.guardians.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/guardians/{client}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["patients.guardians.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient}/guardians/{client}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["patients.guardians.end"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2403,6 +2467,36 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        /**
+         * GuardianRequest
+         * @description Alta (POST) y edición (PUT) de un responsable alterno. La evidencia es obligatoria: toda autorización tiene respaldo.
+         */
+        GuardianRequest: {
+            client_id: string;
+            /** @enum {string} */
+            relationship: "family" | "caretaker" | "breeder" | "other";
+            can_pick_up?: boolean;
+            can_receive_info?: boolean;
+            can_receive_results?: boolean;
+            can_authorize_procedures?: boolean;
+            evidence: string;
+            /** Format: date */
+            starts_at?: string | null;
+            /** Format: date */
+            ends_at?: string | null;
+        };
+        /** IdentityVerificationRequest */
+        IdentityVerificationRequest: {
+            client_id?: string | null;
+            /** @enum {string} */
+            scope: "pick_up" | "receive_info" | "receive_results" | "authorize_procedures";
+            /** @enum {string} */
+            channel: "phone" | "whatsapp" | "in_person" | "email";
+            /** @enum {string} */
+            method: "document_and_pet" | "callback" | "in_person_id" | "other";
+            caller_phone?: string | null;
+            note?: string | null;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Format: email */
@@ -2534,8 +2628,13 @@ export interface components {
                 can_receive_info: boolean;
                 can_receive_results: boolean;
                 can_authorize_procedures: boolean;
+                evidence: string | null;
                 starts_at: string | null;
                 ends_at: string | null;
+                ended_at: string | null;
+                /** @enum {string} */
+                status: "scheduled" | "active" | "ended";
+                granted_at: string | null;
             }[];
             weights: {
                 id: string;
@@ -3037,7 +3136,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -5701,6 +5800,105 @@ export interface operations {
             };
         };
     };
+    "patients.verifications.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            person: {
+                                client_id: string | null;
+                                name: string | null;
+                            } | null;
+                            scope: string;
+                            scope_label: string;
+                            channel: string;
+                            method: string;
+                            outcome: string;
+                            authorized: boolean;
+                            reason: string | null;
+                            /** @description Solo los últimos 3 dígitos: sirve para reconocer la llamada sin exponer el número completo. */
+                            caller_phone: string | null;
+                            phone_matches: boolean | null;
+                            note: string | null;
+                            verified_by: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            created_at: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "patients.verifications.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityVerificationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            person: {
+                                client_id: string | null;
+                                name: string | null;
+                            } | null;
+                            scope: string;
+                            scope_label: string;
+                            channel: string;
+                            method: string;
+                            outcome: string;
+                            authorized: boolean;
+                            reason: string | null;
+                            /** @description Solo los últimos 3 dígitos: sirve para reconocer la llamada sin exponer el número completo. */
+                            caller_phone: string | null;
+                            phone_matches: boolean | null;
+                            note: string | null;
+                            verified_by: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            created_at: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "inbox.summary": {
         parameters: {
             query?: never;
@@ -7213,6 +7411,141 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.guardians.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardianRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            client_id: string;
+                            full_name: string;
+                            is_primary: boolean;
+                            relationship: string;
+                            can_pick_up: boolean;
+                            can_receive_info: boolean;
+                            can_receive_results: boolean;
+                            can_authorize_procedures: boolean;
+                            evidence: string | null;
+                            starts_at: string | null;
+                            ends_at: string | null;
+                            ended_at: string | null;
+                            /** @enum {string} */
+                            status: "scheduled" | "active" | "ended";
+                            granted_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.guardians.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardianRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            client_id: string;
+                            full_name: string;
+                            is_primary: boolean;
+                            relationship: string;
+                            can_pick_up: boolean;
+                            can_receive_info: boolean;
+                            can_receive_results: boolean;
+                            can_authorize_procedures: boolean;
+                            evidence: string | null;
+                            starts_at: string | null;
+                            ends_at: string | null;
+                            ended_at: string | null;
+                            /** @enum {string} */
+                            status: "scheduled" | "active" | "ended";
+                            granted_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "patients.guardians.end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            client_id: string;
+                            full_name: string;
+                            is_primary: boolean;
+                            relationship: string;
+                            can_pick_up: boolean;
+                            can_receive_info: boolean;
+                            can_receive_results: boolean;
+                            can_authorize_procedures: boolean;
+                            evidence: string | null;
+                            starts_at: string | null;
+                            ends_at: string | null;
+                            ended_at: string | null;
+                            /** @enum {string} */
+                            status: "scheduled" | "active" | "ended";
+                            granted_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "auth.pin.show": {

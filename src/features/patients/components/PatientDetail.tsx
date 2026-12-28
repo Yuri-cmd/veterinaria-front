@@ -8,6 +8,8 @@ import { Alert, Badge, Button, FormField, Icon, Input, Select, Tabs } from '../.
 import { patientFieldErrors, patientMessage, usePatientMutations, type DeathType, type Patient } from '../api'
 import { AlertsPanel } from './AlertsPanel'
 import { BackgroundPanel } from './BackgroundPanel'
+import { GuardiansPanel } from './GuardiansPanel'
+import { VerificationPanel } from './VerificationPanel'
 import { EmergencySummary } from './EmergencySummary'
 import { printLabel } from '../label'
 import { DEATH_LABEL, RELATIONSHIP_LABEL, STATUS_LABEL, nameOf } from '../labels'
@@ -199,7 +201,7 @@ export function PatientDetail({ patient, onEdit, onMerge, onClose }: PatientDeta
   const sexes = useCatalog('sex').data ?? []
   const deceased = patient.status === 'deceased'
   const canBackground = can('patients.background.view')
-  const [tab, setTab] = useState<'summary' | 'emergency' | 'alerts' | 'background'>('summary')
+  const [tab, setTab] = useState<'summary' | 'emergency' | 'alerts' | 'guardians' | 'background'>('summary')
   const session = useSession().data
   const activeBranch = session?.branches.find((branch) => branch.id === session.active_branch_id)
   const printLabelNow = () =>
@@ -254,11 +256,12 @@ export function PatientDetail({ patient, onEdit, onMerge, onClose }: PatientDeta
         label="Secciones de la ficha"
         variant="pill"
         value={tab}
-        onChange={(value) => setTab(value as 'summary' | 'emergency' | 'alerts' | 'background')}
+        onChange={(value) => setTab(value as 'summary' | 'emergency' | 'alerts' | 'guardians' | 'background')}
         items={[
           { value: 'summary', label: 'Resumen' },
           ...(merged ? [] : [{ value: 'emergency', label: 'Emergencia' }]),
           { value: 'alerts', label: alerts.data && alerts.data.length > 0 ? `Alertas (${alerts.data.length})` : 'Alertas' },
+          ...(merged ? [] : [{ value: 'guardians', label: 'Responsables' }]),
           ...(canBackground ? [{ value: 'background', label: 'Antecedentes y alergias' }] : []),
         ]}
       />
@@ -267,6 +270,11 @@ export function PatientDetail({ patient, onEdit, onMerge, onClose }: PatientDeta
         <EmergencySummary patient={patient} />
       ) : tab === 'alerts' ? (
         <AlertsPanel patient={patient} />
+      ) : tab === 'guardians' && !merged ? (
+        <div className="flex flex-col gap-gutter-xl">
+          <GuardiansPanel patient={patient} />
+          <VerificationPanel patient={patient} />
+        </div>
       ) : tab === 'background' && canBackground ? (
         <BackgroundPanel patient={patient} />
       ) : (
