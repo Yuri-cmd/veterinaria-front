@@ -97,6 +97,27 @@ test('el veterinario atiende desde la admisión: la consulta se guarda sola, se 
   await vet.getByRole('button', { name: 'Confirmar', exact: true }).click()
   await expect(vet.getByText('Confirmado', { exact: true })).toBeVisible()
   await expect(vet.getByRole('heading', { name: 'Problemas activos del paciente' })).toBeVisible()
+
+  // Receta: borrador con posología estructurada (dosis por kilo con el peso registrado), emisión con número legal y anulación con motivo.
+  await vet.getByRole('button', { name: 'Nueva receta' }).click()
+  const recipe = vet.getByRole('dialog', { name: 'Nueva receta' })
+  await recipe.getByLabel('Buscar medicamento').fill('amoxicilina')
+  await recipe.getByRole('button', { name: /250 mg/ }).click()
+  await recipe.getByLabel('Dosis', { exact: true }).fill('20')
+  await recipe.getByRole('combobox', { name: 'Unidad de Amoxicilina' }).click()
+  await vet.getByRole('option', { name: 'mg por kilo' }).click()
+  await recipe.getByRole('combobox', { name: 'Vía de Amoxicilina' }).click()
+  await vet.getByRole('option', { name: 'Oral' }).click()
+  await recipe.getByRole('button', { name: 'Guardar borrador' }).click()
+  await expect(vet.getByText(/250 mg por toma/)).toBeVisible()
+  await vet.getByRole('button', { name: 'Emitir receta' }).click()
+  await expect(vet.getByText(/REC-\d{4}-\d{6}/)).toBeVisible()
+  await expect(vet.getByRole('button', { name: 'Imprimir', exact: true })).toBeVisible()
+  await vet.getByRole('button', { name: 'Anular', exact: true }).click()
+  const voidDialog = vet.getByRole('dialog', { name: 'Anular receta' })
+  await voidDialog.getByLabel('Motivo de la anulación').fill('Error de dosis')
+  await voidDialog.getByRole('button', { name: 'Anular receta' }).click()
+  await expect(vet.getByText('Anulada: Error de dosis')).toBeVisible()
   await expect(vet.getByText('Todo guardado')).toBeVisible({ timeout: 8000 })
 
   // Cierre.

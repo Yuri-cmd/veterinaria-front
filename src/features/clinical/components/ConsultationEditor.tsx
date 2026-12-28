@@ -18,6 +18,7 @@ import {
 import { AddendumForm } from './AddendumForm'
 import { DiagnosisPanel } from './DiagnosisPanel'
 import { ExamPanel } from './ExamPanel'
+import { PrescriptionPanel } from './PrescriptionPanel'
 import { VitalsPanel } from './VitalsPanel'
 
 const EMPTY: EncounterPatch = { fields: {}, exam: {} }
@@ -259,6 +260,7 @@ export function ConsultationEditor({ id, onBack }: { id: string; onBack: () => v
       {tab === 'assessment' && (
         <div role="region" aria-label="Evaluación y plan" className="flex flex-col gap-gutter-md">
           <DiagnosisPanel encounterId={id} patientId={encounter.patient?.id ?? null} species={encounter.patient?.species ?? null} rows={encounter.diagnoses} readOnly={closed} />
+          <PrescriptionPanel encounterId={id} patientId={encounter.patient?.id ?? null} patientName={encounter.patient?.name ?? null} readOnly={closed} />
           <FormField label="Evaluación o impresión clínica" error={errors['assessment']}>
             {(controlProps) => <Textarea {...controlProps} rows={4} disabled={readOnly} value={value('assessment')} onChange={(event) => setField('assessment', event.target.value)} />}
           </FormField>

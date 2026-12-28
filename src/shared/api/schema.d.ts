@@ -1228,6 +1228,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pharmacy/dosage-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pharmacy.dosage.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/medications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pharmacy.medications.index"];
+        put?: never;
+        post: operations["pharmacy.medications.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/medications/{medication}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["pharmacy.medications.update"];
+        trace?: never;
+    };
     "/clients/{client}/merge": {
         parameters: {
             query?: never;
@@ -1881,6 +1929,86 @@ export interface paths {
         get?: never;
         put: operations["platform.organizations.features.update"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/prescriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pharmacy.prescriptions.index"];
+        put?: never;
+        post: operations["pharmacy.prescriptions.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/prescriptions/{prescription}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pharmacy.prescriptions.show"];
+        put?: never;
+        post?: never;
+        delete: operations["pharmacy.prescriptions.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["pharmacy.prescriptions.update"];
+        trace?: never;
+    };
+    "/pharmacy/prescriptions/{prescription}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pharmacy.prescriptions.issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/prescriptions/{prescription}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pharmacy.prescriptions.revise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/prescriptions/{prescription}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pharmacy.prescriptions.void"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2922,6 +3050,17 @@ export interface components {
             note?: string | null;
         };
         /**
+         * IssuePrescriptionRequest
+         * @description Emitir una receta: la versión vista y, si hay alergias, el motivo de prescribir igualmente.
+         */
+        IssuePrescriptionRequest: {
+            lock_version: number;
+            overrides?: {
+                medication_id: string;
+                reason: string;
+            }[] | null;
+        };
+        /**
          * LockedRequest
          * @description Para acciones que solo necesitan la versión que la persona tenía a la vista.
          */
@@ -2934,6 +3073,19 @@ export interface components {
             email: string;
             password: string;
             remember?: boolean;
+        };
+        /**
+         * MedicationRequest
+         * @description Alta y edición de un medicamento del catálogo.
+         */
+        MedicationRequest: {
+            name: string;
+            active_ingredient: string;
+            form: string;
+            concentration?: string | null;
+            presentation?: string | null;
+            is_controlled?: boolean;
+            is_active?: boolean;
         };
         /** MergeLogResource */
         MergeLogResource: {
@@ -3103,6 +3255,28 @@ export interface components {
                 id: string;
                 full_name: string;
             } | null;
+        };
+        /**
+         * PrescriptionRequest
+         * @description Alta y edición del borrador de una receta: la posología va estructurada, con unidades y vías del catálogo.
+         */
+        PrescriptionRequest: {
+            patient_id: string;
+            encounter_id?: string | null;
+            lock_version?: number;
+            instructions?: string | null;
+            items: {
+                medication_id: string;
+                dose_amount: number;
+                /** @enum {string} */
+                dose_unit: "mcg_kg" | "mg_kg" | "g_kg" | "ml_kg" | "iu_kg" | "mcg" | "mg" | "g" | "ml" | "iu" | "tablet" | "capsule" | "drop" | "puff" | "ampoule";
+                route: string;
+                frequency_hours?: number | null;
+                duration_days?: number | null;
+                quantity?: number | null;
+                quantity_unit?: string | null;
+                instructions?: string | null;
+            }[];
         };
         /** PriorityRequest */
         PriorityRequest: {
@@ -3674,7 +3848,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "pharmacy.medication.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -3744,6 +3918,13 @@ export interface components {
             bp_diastolic?: number | null;
             spo2?: number | null;
             note?: string | null;
+        };
+        /**
+         * VoidPrescriptionRequest
+         * @description Anular una receta emitida: el motivo es obligatorio y el número se conserva.
+         */
+        VoidPrescriptionRequest: {
+            reason: string;
         };
     };
     responses: {
@@ -7537,6 +7718,153 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "pharmacy.dosage.options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            dose_units_per_kg: [
+                                "mcg_kg",
+                                "mg_kg",
+                                "g_kg",
+                                "ml_kg",
+                                "iu_kg"
+                            ];
+                            dose_units: [
+                                "mcg",
+                                "mg",
+                                "g",
+                                "ml",
+                                "iu",
+                                "tablet",
+                                "capsule",
+                                "drop",
+                                "puff",
+                                "ampoule"
+                            ];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "pharmacy.medications.index": {
+        parameters: {
+            query?: {
+                search?: string | null;
+                all?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string[] | string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.medications.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            active_ingredient: string;
+                            form: string;
+                            concentration: string | null;
+                            presentation: string | null;
+                            is_controlled: boolean;
+                            is_active: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.medications.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                medication: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            active_ingredient: string;
+                            form: string;
+                            concentration: string | null;
+                            presentation: string | null;
+                            is_controlled: boolean;
+                            is_active: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "clients.merge": {
         parameters: {
             query?: never;
@@ -9353,6 +9681,477 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.prescriptions.index": {
+        parameters: {
+            query: {
+                patient_id: string;
+                encounter_id?: string | null;
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            version: number;
+                            replaces_id: string | null;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "superseded" | "void";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada";
+                            patient_id: string;
+                            encounter_id: string | null;
+                            prescriber: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            weight_kg: number | null;
+                            weight_measured_at: string | null;
+                            instructions: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            lock_version: number;
+                            created_at: string;
+                            allergy_overrides: number;
+                            items: string[];
+                            warnings: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.prescriptions.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            version: number;
+                            replaces_id: string | null;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "superseded" | "void";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada";
+                            patient_id: string;
+                            encounter_id: string | null;
+                            prescriber: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            weight_kg: number | null;
+                            weight_measured_at: string | null;
+                            instructions: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            lock_version: number;
+                            created_at: string;
+                            allergy_overrides: number;
+                            items: string[];
+                            warnings: ({
+                                /** @constant */
+                                code: "weight_missing";
+                                /** @constant */
+                                message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
+                            } | {
+                                /** @constant */
+                                code: "weight_stale";
+                                message: string;
+                            } | {
+                                /** @constant */
+                                code: "controlled";
+                                message: string;
+                            })[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.prescriptions.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prescription: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            version: number;
+                            replaces_id: string | null;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "superseded" | "void";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada";
+                            patient_id: string;
+                            encounter_id: string | null;
+                            prescriber: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            weight_kg: number | null;
+                            weight_measured_at: string | null;
+                            instructions: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            lock_version: number;
+                            created_at: string;
+                            allergy_overrides: number;
+                            items: string[];
+                            warnings: ({
+                                /** @constant */
+                                code: "weight_missing";
+                                /** @constant */
+                                message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
+                            } | {
+                                /** @constant */
+                                code: "weight_stale";
+                                message: string;
+                            } | {
+                                /** @constant */
+                                code: "controlled";
+                                message: string;
+                            })[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "pharmacy.prescriptions.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prescription: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "pharmacy.prescriptions.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prescription: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            version: number;
+                            replaces_id: string | null;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "superseded" | "void";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada";
+                            patient_id: string;
+                            encounter_id: string | null;
+                            prescriber: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            weight_kg: number | null;
+                            weight_measured_at: string | null;
+                            instructions: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            lock_version: number;
+                            created_at: string;
+                            allergy_overrides: number;
+                            items: string[];
+                            warnings: ({
+                                /** @constant */
+                                code: "weight_missing";
+                                /** @constant */
+                                message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
+                            } | {
+                                /** @constant */
+                                code: "weight_stale";
+                                message: string;
+                            } | {
+                                /** @constant */
+                                code: "controlled";
+                                message: string;
+                            })[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.prescriptions.issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prescription: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssuePrescriptionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            version: number;
+                            replaces_id: string | null;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "superseded" | "void";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada";
+                            patient_id: string;
+                            encounter_id: string | null;
+                            prescriber: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            weight_kg: number | null;
+                            weight_measured_at: string | null;
+                            instructions: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            lock_version: number;
+                            created_at: string;
+                            allergy_overrides: number;
+                            items: string[];
+                            warnings: ({
+                                /** @constant */
+                                code: "weight_missing";
+                                /** @constant */
+                                message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
+                            } | {
+                                /** @constant */
+                                code: "weight_stale";
+                                message: string;
+                            } | {
+                                /** @constant */
+                                code: "controlled";
+                                message: string;
+                            })[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.prescriptions.revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prescription: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            version: number;
+                            replaces_id: string | null;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "superseded" | "void";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada";
+                            patient_id: string;
+                            encounter_id: string | null;
+                            prescriber: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            weight_kg: number | null;
+                            weight_measured_at: string | null;
+                            instructions: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            lock_version: number;
+                            created_at: string;
+                            allergy_overrides: number;
+                            items: string[];
+                            warnings: ({
+                                /** @constant */
+                                code: "weight_missing";
+                                /** @constant */
+                                message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
+                            } | {
+                                /** @constant */
+                                code: "weight_stale";
+                                message: string;
+                            } | {
+                                /** @constant */
+                                code: "controlled";
+                                message: string;
+                            })[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "pharmacy.prescriptions.void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prescription: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidPrescriptionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            version: number;
+                            replaces_id: string | null;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "superseded" | "void";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada";
+                            patient_id: string;
+                            encounter_id: string | null;
+                            prescriber: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            weight_kg: number | null;
+                            weight_measured_at: string | null;
+                            instructions: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            lock_version: number;
+                            created_at: string;
+                            allergy_overrides: number;
+                            items: string[];
+                            warnings: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };
