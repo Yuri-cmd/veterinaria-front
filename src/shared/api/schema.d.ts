@@ -1767,6 +1767,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clinical/patients/{patient}/history/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Datos para imprimir o guardar como PDF la historia (completa o de las consultas elegidas). Pide un motivo y deja
+         *     constancia en `access_logs` como exportación. Solo incluye consultas cerradas y nunca las notas restringidas
+         */
+        post: operations["clinical.history.export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/pin": {
         parameters: {
             query?: never;
@@ -2857,6 +2877,14 @@ export interface components {
             bp_diastolic?: number | null;
             spo2?: number | null;
             note?: string | null;
+        };
+        /**
+         * ExportHistoryRequest
+         * @description Exportar la historia: exige un motivo, que queda en el registro de accesos.
+         */
+        ExportHistoryRequest: {
+            reason: string;
+            encounter_ids?: string[] | null;
         };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
@@ -8868,6 +8896,7 @@ export interface operations {
                 from?: string | null;
                 to?: string | null;
                 diagnosis?: string | null;
+                staff_id?: string | null;
             };
             header?: never;
             path: {
@@ -8892,6 +8921,10 @@ export interface operations {
                                 status: string;
                             };
                             total: number;
+                            staff_options: {
+                                id: string;
+                                name: string;
+                            }[];
                             latest_vitals: {
                                 id: string;
                                 /** @enum {string} */
@@ -8937,6 +8970,49 @@ export interface operations {
                                     is_primary: boolean;
                                 }[];
                             }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.history.export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportHistoryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                species: string;
+                                breed: string | null;
+                                sex: string | null;
+                            };
+                            generated_at: string;
+                            generated_by: string;
+                            reason: string;
+                            encounters: unknown[][];
                         };
                     };
                 };

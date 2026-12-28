@@ -253,6 +253,7 @@ export interface HistoryFilters {
   from: string
   to: string
   diagnosis: string
+  staff_id: string
 }
 
 export interface HistoryEncounter {
@@ -273,6 +274,7 @@ export interface HistoryEncounter {
 export interface PatientHistory {
   patient: { id: string; name: string | null; code: string | null; species: string | null; status: string }
   total: number
+  staff_options: { id: string; name: string }[]
   latest_vitals: VitalReading | null
   weights: { id: string; measured_at: string; weight_kg: number }[]
   encounters: HistoryEncounter[]
@@ -289,6 +291,22 @@ export function usePatientHistory(patientId: string | null, filters: HistoryFilt
     },
     enabled: patientId !== null,
     placeholderData: (previous) => previous,
+  })
+}
+
+export interface HistoryExport {
+  patient: { id: string; name: string | null; code: string | null; species: string | null; breed: string | null; sex: string | null }
+  generated_at: string
+  generated_by: string | null
+  reason: string
+  encounters: Encounter[]
+}
+
+/** Pide los datos para imprimir la historia. El motivo queda en el registro de accesos. */
+export function useHistoryExport(patientId: string) {
+  return useMutation({
+    mutationFn: async (reason: string) =>
+      (await apiFetch<{ data: HistoryExport }>(`/clinical/patients/${patientId}/history/export`, { method: 'POST', body: { reason } })).data,
   })
 }
 

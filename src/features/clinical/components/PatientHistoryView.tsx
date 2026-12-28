@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
 import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
-import { Alert, Badge, Button, FormField, Input, SegmentedControl, Select, Spinner } from '../../../shared/ui'
+import { Alert, Badge, Button, FormField, Input, Modal, SegmentedControl, Select, Spinner } from '../../../shared/ui'
 import { usePatientHistory, usePatientProblems, useEncounterForm, type HistoryFilters } from '../api'
 import { describeVitals } from '../vitals'
+import { ExportHistoryForm } from './ExportHistoryForm'
 import { WeightChart } from './WeightChart'
 
-const NO_FILTERS: HistoryFilters = { kind: '', status: '', from: '', to: '', diagnosis: '' }
+const NO_FILTERS: HistoryFilters = { kind: '', status: '', from: '', to: '', diagnosis: '', staff_id: '' }
 const STATUS = [
   { value: '', label: 'Todas' },
   { value: 'closed', label: 'Cerradas' },
@@ -21,6 +22,7 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
   const { can } = usePermissions()
   const navigate = useNavigate()
   const [filters, setFilters] = useState<HistoryFilters>(NO_FILTERS)
+  const [exporting, setExporting] = useState(false)
   const history = usePatientHistory(patientId, filters)
   const problems = usePatientProblems(patientId)
   const alerts = usePatientAlerts(patientId)
@@ -33,6 +35,7 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
   if (history.isLoading) return <Spinner />
   if (history.isError || !data) return <Alert tone="error">No se pudo cargar la historia clínica.</Alert>
 
+  const staff = [{ value: '', label: 'Todos los profesionales' }, ...data.staff_options.map((option) => ({ value: option.id, label: option.name }))]
   const kinds = [{ value: '', label: 'Todos los tipos' }, ...Object.entries(definition.data?.kinds ?? {}).map(([value, label]) => ({ value, label }))]
 
   return (
@@ -50,7 +53,14 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
               {data.patient.code} · {data.total === 0 ? 'Sin consultas todavía' : `${data.total} ${data.total === 1 ? 'consulta' : 'consultas'}`}
             </p>
           </div>
-          {can('clinical.encounter.edit') && data.patient.status === 'active' && <Button onClick={() => void navigate(`/historias?paciente=${patientId}`)}>Iniciar consulta</Button>}
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            {can('records.record.export') && data.encounters.some((encounter) => encounter.status === 'closed') && (
+              <Button variant="secondary" onClick={() => setExporting(true)}>
+                Exportar historia
+              </Button>
+            )}
+            {can('clinical.encounter.edit') && data.patient.status === 'active' && <Button onClick={() => void navigate(`/historias?paciente=${patientId}`)}>Iniciar consulta</Button>}
+          </div>
         </div>
       </header>
 
@@ -96,6 +106,9 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
         <div className="flex flex-wrap items-end gap-gutter-md">
           <div className="w-52">
             <Select aria-label="Tipo de consulta" options={kinds} value={filters.kind} onChange={(value) => set('kind', value)} />
+          </div>
+          <div className="w-60">
+            <Select aria-label="Profesional" options={staff} value={filters.staff_id} onChange={(value) => set('staff_id', value)} />
           </div>
           <SegmentedControl label="Estado de las consultas" options={STATUS} value={filters.status} onChange={(value) => set('status', value)} />
           <div className="w-44">
@@ -150,6 +163,11 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
           </ol>
         )}
       </section>
+      {exporting && (
+        <Modal label="Exportar historia clínica" onClose={() => setExporting(false)}>
+          <ExportHistoryForm patientId={patientId} onDone={() => setExporting(false)} onCancel={() => setExporting(false)} />
+        </Modal>
+      )}
     </section>
   )
 }
