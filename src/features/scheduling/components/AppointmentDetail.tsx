@@ -8,6 +8,8 @@ import { bookingMessage, useAppointmentMutations, useReasons, useSlots, type App
 import { formatLong, todayIso } from '../dates'
 import { ACTION_LABEL, CHANNEL_LABEL, REASON_STATES, STATUS_TONE } from '../labels'
 import { RemindersBlock } from './RemindersBlock'
+import { SeriesScope } from './SeriesScope'
+import type { SeriesScopeValue } from '../series'
 
 interface AppointmentDetailProps {
   appointment: Appointment
@@ -168,24 +170,31 @@ interface ReasonStepProps {
 
 function ReasonStep({ appointment, category, title, confirmLabel, to, onBack, onDone }: ReasonStepProps) {
   const reasons = useReasons(category)
-  const { transition } = useAppointmentMutations()
+  const { transition, cancelSeries } = useAppointmentMutations()
+  const [scope, setScope] = useState<SeriesScopeValue>('one')
   const [code, setCode] = useState('')
   const [note, setNote] = useState('')
   const [missing, setMissing] = useState('')
+  const action = scope === 'following' && to === 'cancelled' ? cancelSeries : transition
   const chosen = (reasons.data ?? []).find((reason) => reason.code === code)
-  const errors = fieldErrors(transition.error)
+  const errors = fieldErrors(action.error)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!code) return setMissing('Elige un motivo.')
     if (chosen?.requires_note && note.trim() === '') return setMissing('Cuéntanos el detalle.')
     setMissing('')
+    if (scope === 'following' && to === 'cancelled') {
+      closeAfter(cancelSeries.mutateAsync({ id: appointment.id, lockVersion: appointment.lock_version, reasonCode: code, reasonNote: note.trim() || undefined }), onDone)
+      return
+    }
     closeAfter(transition.mutateAsync({ id: appointment.id, to, lockVersion: appointment.lock_version, reasonCode: code, reasonNote: note.trim() || undefined }), onDone)
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-gutter-md border-t border-outline-variant pt-gutter-md">
       <h3 className="font-title text-title-lg text-on-surface">{title}</h3>
+      {to === 'cancelled' && <SeriesScope appointment={appointment} value={scope} onChange={setScope} />}
       {reasons.isLoading ? (
         <Spinner />
       ) : (
@@ -200,13 +209,13 @@ function ReasonStep({ appointment, category, title, confirmLabel, to, onBack, on
           )}
         </>
       )}
-      {transition.error && !errors.reason_code && !errors.reason_note && <Alert tone="error">{bookingMessage(transition.error)}</Alert>}
+      {action.error && !errors.reason_code && !errors.reason_note && <Alert tone="error">{bookingMessage(action.error)}</Alert>}
       <div className="flex items-center justify-between gap-gutter-md">
         <Button variant="secondary" onClick={onBack}>
           Volver
         </Button>
-        <Button type="submit" variant="danger" disabled={transition.isPending}>
-          {transition.isPending ? 'Guardando…' : confirmLabel}
+        <Button type="submit" variant="danger" disabled={action.isPending}>
+          {action.isPending ? 'Guardando…' : scope === 'following' ? 'Cancelar la serie' : confirmLabel}
         </Button>
       </div>
     </form>
@@ -215,7 +224,9 @@ function ReasonStep({ appointment, category, title, confirmLabel, to, onBack, on
 
 function RescheduleStep({ appointment, initialDate, onBack, onDone }: { appointment: Appointment; initialDate?: string; onBack: () => void; onDone: () => void }) {
   const reasons = useReasons('appointment_cancellation')
-  const { reschedule } = useAppointmentMutations()
+  const { reschedule, rescheduleSeries } = useAppointmentMutations()
+  const [scope, setScope] = useState<SeriesScopeValue>('one')
+  const action = scope === 'following' ? rescheduleSeries : reschedule
   const [date, setDate] = useState(initialDate ?? appointment.date)
   const [time, setTime] = useState('')
   const [code, setCode] = useState('')
@@ -223,7 +234,7 @@ function RescheduleStep({ appointment, initialDate, onBack, onDone }: { appointm
   const [missing, setMissing] = useState<Record<string, string>>({})
   const slots = useSlots({ date, serviceId: appointment.service.id, staffId: appointment.staff?.id ?? '', resourceId: appointment.resource?.id ?? '' })
   const chosen = (reasons.data ?? []).find((reason) => reason.code === code)
-  const errors = { ...missing, ...fieldErrors(reschedule.error) }
+  const errors = { ...missing, ...fieldErrors(action.error) }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -233,12 +244,13 @@ function RescheduleStep({ appointment, initialDate, onBack, onDone }: { appointm
     else if (chosen?.requires_note && note.trim() === '') problems.reason_note = 'Cuéntanos el detalle.'
     setMissing(problems)
     if (Object.keys(problems).length > 0) return
-    closeAfter(reschedule.mutateAsync({ id: appointment.id, lockVersion: appointment.lock_version, date, startTime: time, reasonCode: code, reasonNote: note.trim() || undefined }), onDone)
+    closeAfter(action.mutateAsync({ id: appointment.id, lockVersion: appointment.lock_version, date, startTime: time, reasonCode: code, reasonNote: note.trim() || undefined }), onDone)
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-gutter-md border-t border-outline-variant pt-gutter-md">
       <h3 className="font-title text-title-lg text-on-surface">Reprogramar la cita</h3>
+      <SeriesScope appointment={appointment} value={scope} onChange={setScope} />
       <FormField label="Nuevo día" error={errors.date}>
         {(control) => (
           <Input
@@ -286,13 +298,13 @@ function RescheduleStep({ appointment, initialDate, onBack, onDone }: { appointm
           {(control) => <Textarea {...control} rows={2} maxLength={240} value={note} onChange={(event) => setNote(event.target.value)} />}
         </FormField>
       )}
-      {reschedule.error && Object.keys(fieldErrors(reschedule.error)).length === 0 && <Alert tone="error">{bookingMessage(reschedule.error)}</Alert>}
+      {action.error && Object.keys(fieldErrors(action.error)).length === 0 && <Alert tone="error">{bookingMessage(action.error)}</Alert>}
       <div className="flex items-center justify-between gap-gutter-md">
         <Button variant="secondary" onClick={onBack}>
           Volver
         </Button>
-        <Button type="submit" disabled={reschedule.isPending}>
-          {reschedule.isPending ? 'Guardando…' : 'Reprogramar'}
+        <Button type="submit" disabled={action.isPending}>
+          {action.isPending ? 'Guardando…' : scope === 'following' ? 'Reprogramar la serie' : 'Reprogramar'}
         </Button>
       </div>
     </form>

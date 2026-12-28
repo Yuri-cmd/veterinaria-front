@@ -16,6 +16,9 @@ export interface InboxTask {
   assignee_role: string | null
   due_at: string | null
   overdue: boolean
+  /** Sobre qué trata la tarea (por ejemplo, la cita cancelada de una oferta de horario). */
+  subject_type: string | null
+  subject_id: string | null
   completed_at: string | null
   created_at: string | null
   lock_version: number

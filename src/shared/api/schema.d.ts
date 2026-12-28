@@ -181,6 +181,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scheduling/appointments/{appointment}/series/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancela esta cita y las siguientes de su serie, todo o nada */
+        post: operations["scheduling.appointments.series.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduling/appointments/{appointment}/series/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mueve esta cita y las siguientes de su serie el mismo número de días, todo o nada */
+        post: operations["scheduling.appointments.series.reschedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scheduling/appointments/{appointment}/reschedule": {
         parameters: {
             query?: never;
@@ -2011,6 +2045,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scheduling/appointments/{appointment}/freed-slot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El horario que dejó una cita cancelada y quién de la lista de espera podría tomarlo. `free` dice si ese horario
+         *     sigue libre ahora (nadie más lo ocupó ni se bloqueó el recurso)
+         */
+        get: operations["scheduling.appointments.freed-slot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scheduling/waiting-list": {
         parameters: {
             query?: never;
@@ -2203,6 +2257,7 @@ export interface components {
             staff_id?: string | null;
             resource_id?: string | null;
             confirm?: boolean | null;
+            freed_from?: string | null;
             lock_version: number;
         };
         /** Branch */
@@ -2226,6 +2281,12 @@ export interface components {
             code: string;
             address: string | null;
             status: string;
+            lock_version: number;
+        };
+        /** CancelSeriesRequest */
+        CancelSeriesRequest: {
+            reason_code: string;
+            reason_note?: string | null;
             lock_version: number;
         };
         /** CancelTaskRequest */
@@ -2529,6 +2590,15 @@ export interface components {
             start_time: string;
             staff_id?: string | null;
             resource_id?: string | null;
+            reason_code: string;
+            reason_note?: string | null;
+            lock_version: number;
+        };
+        /** RescheduleSeriesRequest */
+        RescheduleSeriesRequest: {
+            /** Format: date */
+            date: string;
+            start_time: string;
             reason_code: string;
             reason_note?: string | null;
             lock_version: number;
@@ -4073,6 +4143,72 @@ export interface operations {
                                 total: number | null;
                             } | null;
                             lock_version: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.appointments.series.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelSeriesRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            changed: number;
+                            untouched: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "scheduling.appointments.series.reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleSeriesRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            changed: number;
+                            untouched: number;
                         };
                     };
                 };
@@ -8650,6 +8786,87 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "scheduling.appointments.freed-slot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            slot: {
+                                appointment_id: string;
+                                service: {
+                                    id: string;
+                                    name: string;
+                                };
+                                date: string;
+                                start_time: string;
+                                end_time: string;
+                                staff: {
+                                    id: string | null;
+                                    name: unknown;
+                                } | null;
+                                resource: {
+                                    id: string | null;
+                                    name: unknown;
+                                } | null;
+                                free: boolean;
+                            };
+                            entries: {
+                                [key: string]: {
+                                    id: string;
+                                    patient: {
+                                        id: string;
+                                        name: string;
+                                        code: string;
+                                        alert_level: string | null;
+                                    };
+                                    client: {
+                                        id: string;
+                                        name: string;
+                                    };
+                                    service: {
+                                        id: string;
+                                        name: string;
+                                    };
+                                    staff: {
+                                        id: string | null;
+                                        name: string | null;
+                                    } | null;
+                                    preferred_from: string;
+                                    preferred_to: string | null;
+                                    time_of_day: string;
+                                    priority: string;
+                                    notes: string | null;
+                                    /** @enum {string} */
+                                    status: "waiting" | "booked" | "cancelled";
+                                    /** @enum {string} */
+                                    status_label: "En espera" | "Agendada" | "Retirada";
+                                    status_reason: string | null;
+                                    appointment_id: string | null;
+                                    created_at: string | null;
+                                    lock_version: number;
+                                };
+                            };
+                        };
                     };
                 };
             };

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { roleName } from '../../../shared/auth'
+import { Link } from 'react-router'
+import { roleName, usePermissions } from '../../../shared/auth'
 import { ApiError } from '../../../shared/api'
 import { Alert, Badge, Button, FormField, Input, Spinner } from '../../../shared/ui'
 import { useInboxTasks, useTaskAction, type InboxTask, type TaskListStatus } from '../api'
@@ -53,6 +54,7 @@ function CancelForm({ task, pending, onCancel, onSubmit }: { task: InboxTask; pe
 export function TaskList({ status, timeZone }: { status: TaskListStatus; timeZone: string }) {
   const tasks = useInboxTasks(status)
   const act = useTaskAction()
+  const canOfferSlots = usePermissions().can('scheduling.appointment.manage')
   const [cancelling, setCancelling] = useState<string | null>(null)
 
   if (tasks.isPending) {
@@ -94,6 +96,15 @@ export function TaskList({ status, timeZone }: { status: TaskListStatus; timeZon
               </div>
               {status === 'pending' && cancelling !== task.id ? (
                 <div className="flex shrink-0 flex-wrap gap-gutter-sm">
+                  {task.type === 'scheduling.waitlist' && task.subject_id && canOfferSlots ? (
+                    <Link
+                      to={`/agenda?horario=${task.subject_id}`}
+                      aria-label={`Ofrecer el horario: ${task.title}`}
+                      className="inline-flex min-h-[40px] items-center justify-center rounded-base bg-primary px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                      Ofrecer el horario
+                    </Link>
+                  ) : null}
                   {task.status === 'open' ? (
                     <Button variant="secondary" aria-label={`Tomar: ${task.title}`} disabled={act.isPending} onClick={() => act.mutate({ task, action: 'start' })}>
                       Tomar

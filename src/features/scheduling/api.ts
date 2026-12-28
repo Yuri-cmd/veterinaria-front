@@ -34,6 +34,11 @@ export interface Appointment {
   lock_version: number
 }
 
+export interface SeriesChange {
+  changed: number
+  untouched: number
+}
+
 export interface ServiceOption {
   id: string
   name: string
@@ -187,6 +192,30 @@ export function useAppointmentMutations() {
     },
   })
 
+  // «Esta y las siguientes» de una serie: todo o nada en el servidor. Devuelve cuántas citas cambiaron y cuántas no se tocaron.
+  const cancelSeries = useMutation({
+    mutationFn: (input: { id: string; lockVersion: number; reasonCode: string; reasonNote?: string }) =>
+      apiFetch<{ data: SeriesChange }>(`/scheduling/appointments/${input.id}/series/cancel`, {
+        method: 'POST',
+        body: { reason_code: input.reasonCode, reason_note: input.reasonNote, lock_version: input.lockVersion },
+      }).then((response) => response.data),
+    onSuccess: refresh,
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) void refresh()
+    },
+  })
+  const rescheduleSeries = useMutation({
+    mutationFn: (input: { id: string; lockVersion: number; date: string; startTime: string; reasonCode: string; reasonNote?: string }) =>
+      apiFetch<{ data: SeriesChange }>(`/scheduling/appointments/${input.id}/series/reschedule`, {
+        method: 'POST',
+        body: { date: input.date, start_time: input.startTime, reason_code: input.reasonCode, reason_note: input.reasonNote, lock_version: input.lockVersion },
+      }).then((response) => response.data),
+    onSuccess: refresh,
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) void refresh()
+    },
+  })
+
   // La llegada se registra en Admisión; esta feature solo llama a la API y refresca la cola. El backend ya mueve la cita a «en espera».
   const arrive = useMutation({
     mutationFn: (appointmentId: string) =>
@@ -200,7 +229,7 @@ export function useAppointmentMutations() {
     },
   })
 
-  return { book, transition, reschedule, arrive }
+  return { book, transition, reschedule, cancelSeries, rescheduleSeries, arrive }
 }
 
 /** Mensaje claro para el formulario: los choques de horario y de estado traen su propia explicación. */
@@ -262,10 +291,10 @@ export function useWaitingMutations() {
     onError,
   })
   const book = useMutation({
-    mutationFn: (input: { id: string; lockVersion: number; date: string; startTime: string; staffId?: string; resourceId?: string; confirm?: boolean }) =>
+    mutationFn: (input: { id: string; lockVersion: number; date: string; startTime: string; staffId?: string; resourceId?: string; confirm?: boolean; freedFrom?: string }) =>
       apiFetch<{ data: { id: string; code: string; date: string; start_time: string } }>(`/scheduling/waiting-list/${input.id}/book`, {
         method: 'POST',
-        body: { date: input.date, start_time: input.startTime, staff_id: input.staffId, resource_id: input.resourceId, confirm: input.confirm, lock_version: input.lockVersion },
+        body: { date: input.date, start_time: input.startTime, staff_id: input.staffId, resource_id: input.resourceId, confirm: input.confirm, freed_from: input.freedFrom, lock_version: input.lockVersion },
       }).then((response) => response.data),
     onSuccess: refresh,
     onError,
@@ -278,6 +307,30 @@ export function useWaitingMutations() {
   })
 
   return { add, book, cancel }
+}
+
+export interface FreedSlot {
+  slot: {
+    appointment_id: string
+    service: { id: string; name: string | null }
+    date: string
+    start_time: string
+    end_time: string
+    staff: { id: string; name: string | null } | null
+    resource: { id: string; name: string | null } | null
+    /** Falso si el horario ya se ocupó, se bloqueó o ya pasó. */
+    free: boolean
+  }
+  entries: WaitingEntry[]
+}
+
+/** El horario que dejó una cita cancelada y a quién de la lista de espera se le puede ofrecer. */
+export function useFreedSlot(appointmentId: string) {
+  return useQuery({
+    queryKey: [...schedulingKey, 'freed-slot', appointmentId],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: FreedSlot }>(`/scheduling/appointments/${appointmentId}/freed-slot`, { signal })).data,
+    retry: false,
+  })
 }
 
 export type ReminderStatus = 'queued' | 'sent' | 'failed' | 'suppressed' | 'cancelled'

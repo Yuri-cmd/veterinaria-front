@@ -21,6 +21,8 @@ const task = (patch: Partial<InboxTask> = {}): InboxTask => ({
   assignee_role: 'receptionist',
   due_at: '2026-12-20T15:00:00.000000Z',
   overdue: true,
+  subject_type: null,
+  subject_id: null,
   completed_at: null,
   created_at: '2026-12-20T13:00:00.000000Z',
   lock_version: 3,
@@ -43,11 +45,11 @@ const alert = (patch: Partial<InboxAlert> = {}): InboxAlert => ({
 
 type Handler = (url: string, init?: RequestInit) => Response | undefined
 
-function setup(extra: Handler = () => undefined, tasks: InboxTask[] = [task()], alerts: InboxAlert[] = [alert()]) {
+function setup(extra: Handler = () => undefined, tasks: InboxTask[] = [task()], alerts: InboxAlert[] = [alert()], permissions: string[] = []) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const handled = extra(url, init)
     if (handled) return handled
-    if (url.includes('/auth/me')) return json({ data: makeSession() })
+    if (url.includes('/auth/me')) return json({ data: makeSession({ permissions }) })
     if (url.includes('/inbox/summary')) return json({ data: { pending_tasks: 2, overdue_tasks: 0, unacknowledged_alerts: 1 } })
     if (url.includes('/inbox/tasks?status=pending')) return json({ data: tasks })
     if (url.includes('/inbox/tasks?status=closed')) return json({ data: [task({ id: 't9', title: 'Tarea vieja', status: 'done', completed_at: '2026-12-19T10:00:00Z' })] })
@@ -99,6 +101,21 @@ describe('InboxPage', () => {
 
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('la tarea de un horario liberado ofrece abrirlo en la agenda, solo a quien agenda', async () => {
+    const waitlist = task({ id: 't2', type: 'scheduling.waitlist', title: 'Se liberó un horario de Consulta general', subject_type: 'appointment', subject_id: 'A1' })
+    setup(() => undefined, [waitlist], [], ['scheduling.appointment.manage'])
+
+    expect(await screen.findByRole('link', { name: /Ofrecer el horario/ })).toHaveAttribute('href', '/agenda?horario=A1')
+  })
+
+  it('sin permiso de agendar la tarea de horario liberado no ofrece el enlace', async () => {
+    const waitlist = task({ id: 't2', type: 'scheduling.waitlist', title: 'Se liberó un horario de Consulta general', subject_type: 'appointment', subject_id: 'A1' })
+    setup(() => undefined, [waitlist])
+
+    await screen.findByText('Se liberó un horario de Consulta general')
+    expect(screen.queryByRole('link', { name: /Ofrecer el horario/ })).not.toBeInTheDocument()
   })
 
   it('tomar una tarea envía la versión que se vio', async () => {

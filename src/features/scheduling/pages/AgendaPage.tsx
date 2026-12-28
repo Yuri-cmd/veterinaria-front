@@ -9,6 +9,7 @@ import { AppointmentDetail } from '../components/AppointmentDetail'
 import { BlockNotice } from '../components/BlockNotice'
 import { BookingForm } from '../components/BookingForm'
 import { DayDropZone } from '../components/DayDropZone'
+import { FreedSlotPanel } from '../components/FreedSlotPanel'
 import { MonthGrid } from '../components/MonthGrid'
 import { SeriesSummary } from '../components/SeriesSummary'
 import { WaitingListPanel } from '../components/WaitingListPanel'
@@ -16,7 +17,7 @@ import { blocksByDay } from '../blocks'
 import { addDays, addMonths, formatLong, formatMonth, formatRange, formatShort, monthGrid, monthStart, todayIso, weekStart } from '../dates'
 
 type View = 'day' | 'week' | 'month'
-type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'detail'; id: string; rescheduleTo?: string } | { kind: 'waiting' } | { kind: 'series'; result: SeriesResult; firstId: string }
+type Mode = { kind: 'none' } | { kind: 'create' } | { kind: 'detail'; id: string; rescheduleTo?: string } | { kind: 'waiting' } | { kind: 'offer'; appointmentId: string } | { kind: 'series'; result: SeriesResult; firstId: string }
 
 const ALL = ''
 
@@ -36,6 +37,17 @@ export function AgendaPage() {
     setSeenNew(wantsNew)
     if (wantsNew) setMode({ kind: 'create' })
   }
+  // «Ofrecer el horario» de la bandeja llega como ?horario=ID de la cita cancelada.
+  const offerId = searchParams.get('horario')
+  const wantsOffer = offerId !== null && canManage
+  const [seenOffer, setSeenOffer] = useState<string | null>(null)
+  if (wantsOffer && offerId !== seenOffer) {
+    setSeenOffer(offerId)
+    setMode({ kind: 'offer', appointmentId: offerId })
+  }
+  useEffect(() => {
+    if (wantsOffer) setSearchParams({}, { replace: true })
+  }, [wantsOffer, setSearchParams])
   useEffect(() => {
     // Solo se limpia cuando ya se atendió: la sesión puede tardar en llegar y sin permiso el enlace no debe perderse.
     if (wantsNew) setSearchParams({}, { replace: true })
@@ -156,6 +168,20 @@ export function AgendaPage() {
       {mode.kind === 'waiting' && (
         <Modal label="Lista de espera" onClose={close}>
           <WaitingListPanel
+            canManage={canManage}
+            onClose={close}
+            onBooked={(booked) => {
+              setDate(booked)
+              setView('day')
+              close()
+            }}
+          />
+        </Modal>
+      )}
+      {mode.kind === 'offer' && (
+        <Modal label="Horario liberado" onClose={close}>
+          <FreedSlotPanel
+            appointmentId={mode.appointmentId}
             canManage={canManage}
             onClose={close}
             onBooked={(booked) => {
