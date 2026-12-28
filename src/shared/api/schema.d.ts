@@ -681,6 +681,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clinical/diagnosis-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinical.diagnoses.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/diagnoses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinical.diagnoses.index"];
+        put?: never;
+        post: operations["clinical.diagnoses.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/diagnoses/{diagnosis}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["clinical.diagnoses.update"];
+        trace?: never;
+    };
+    "/clinical/encounters/{encounter}/diagnoses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clinical.encounters.diagnoses.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/encounters/{encounter}/diagnoses/{row}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["clinical.encounters.diagnoses.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["clinical.encounters.diagnoses.update"];
+        trace?: never;
+    };
+    "/clinical/patients/{patient}/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinical.problems.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/problems/{problem}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clinical.problems.resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/problems/{problem}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clinical.problems.reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/encounter-form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinical.encounters.form"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/encounters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinical.encounters.index"];
+        put?: never;
+        post: operations["clinical.encounters.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/encounters/{encounter}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinical.encounters.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["clinical.encounters.update"];
+        trace?: never;
+    };
+    "/clinical/encounters/{encounter}/all-normal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clinical.encounters.all-normal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/encounters/{encounter}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clinical.encounters.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/encounters/{encounter}/addenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clinical.encounters.addenda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinical/encounters/{encounter}/vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clinical.encounters.vitals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/facility-types": {
         parameters: {
             query?: never;
@@ -2271,6 +2511,11 @@ export interface components {
             measured_at?: string | null;
             note?: string | null;
         };
+        /** AddendumRequest */
+        AddendumRequest: {
+            reason: string;
+            body: string;
+        };
         /**
          * AdmissionPriority
          * @description Clasificación de prioridad bajo el protocolo de la clínica. El número más bajo se atiende primero.
@@ -2503,6 +2748,11 @@ export interface components {
             primary_phone: string | null;
             primary_email: string | null;
         };
+        /** CloseEncounterRequest */
+        CloseEncounterRequest: {
+            lock_version: number;
+            closing_summary: string;
+        };
         /** ConfirmBackgroundRequest */
         ConfirmBackgroundRequest: {
             lock_version: number;
@@ -2533,6 +2783,22 @@ export interface components {
             destination: components["schemas"]["Destination"];
             note?: string | null;
         };
+        /**
+         * DiagnosisRequest
+         * @description Alta y edición de un diagnóstico del catálogo.
+         */
+        DiagnosisRequest: {
+            name: string;
+            /** @enum {string} */
+            classification: "infectious" | "parasitic" | "digestive" | "respiratory" | "urinary" | "skin" | "musculoskeletal" | "cardiovascular" | "neurologic" | "eye_ear" | "dental" | "metabolic" | "trauma" | "neoplastic" | "reproductive" | "other";
+            /** @enum {string} */
+            risk: "low" | "medium" | "high";
+            synonyms?: string[] | null;
+            species?: string[] | null;
+            is_zoonotic?: boolean;
+            is_active?: boolean;
+            replaced_by?: string | null;
+        };
         /** DuplicateCheckRequest */
         DuplicateCheckRequest: {
             full_name: string;
@@ -2544,6 +2810,37 @@ export interface components {
                 value: string;
             }[];
             ignore_id?: string | null;
+        };
+        /**
+         * EncounterDiagnosisRequest
+         * @description Agregar o cambiar un diagnóstico dentro de una consulta.
+         */
+        EncounterDiagnosisRequest: {
+            diagnosis_id: string;
+            /** @enum {string} */
+            type: "presumptive" | "differential" | "confirmed";
+            note?: string | null;
+            is_primary?: boolean;
+        };
+        /**
+         * EncounterKind
+         * @description Tipo de atención. Define qué formulario se usa y, más adelante, qué plantillas se ofrecen.
+         * @enum {string}
+         */
+        EncounterKind: "general" | "follow_up" | "emergency" | "preventive" | "specialty";
+        /**
+         * EncounterVitalsRequest
+         * @description Signos vitales tomados durante la consulta: mismos rangos que en el triaje.
+         */
+        EncounterVitalsRequest: {
+            weight_kg?: number | null;
+            temperature_c?: number | null;
+            heart_rate?: number | null;
+            respiratory_rate?: number | null;
+            bp_systolic?: number | null;
+            bp_diastolic?: number | null;
+            spo2?: number | null;
+            note?: string | null;
         };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
@@ -2579,6 +2876,13 @@ export interface components {
             method: "document_and_pet" | "callback" | "in_person_id" | "other";
             caller_phone?: string | null;
             note?: string | null;
+        };
+        /**
+         * LockedRequest
+         * @description Para acciones que solo necesitan la versión que la persona tenía a la vista.
+         */
+        LockedRequest: {
+            lock_version: number;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -2633,6 +2937,16 @@ export interface components {
             admin_email: string;
             /** @enum {string} */
             plan: "essential" | "professional" | "complete";
+        };
+        /** OpenEncounterRequest */
+        OpenEncounterRequest: {
+            admission_id?: string | null;
+            patient_id?: string | null;
+            kind?: components["schemas"]["EncounterKind"] | null;
+            reason?: string | null;
+            /** Format: date-time */
+            occurred_at?: string | null;
+            late_reason?: string | null;
         };
         /**
          * PatientAlertRequest
@@ -2879,6 +3193,40 @@ export interface components {
             address?: string | null;
             /** @enum {string} */
             status?: "active" | "inactive";
+        };
+        /** SaveEncounterRequest */
+        SaveEncounterRequest: {
+            lock_version: number;
+            kind?: components["schemas"]["EncounterKind"];
+            reason?: string | null;
+            /** @enum {string|null} */
+            reported_by?: "owner" | "caretaker" | "other" | null;
+            assessment?: string | null;
+            /** @enum {string|null} */
+            severity?: "mild" | "moderate" | "severe" | "critical" | null;
+            /** @enum {string|null} */
+            prognosis?: "good" | "reserved" | "guarded" | "poor" | null;
+            plan?: string | null;
+            restricted_note?: string | null;
+            /** Format: date-time */
+            occurred_at?: string;
+            late_reason?: string | null;
+            exam?: {
+                /** @enum {string} */
+                status?: "normal" | "abnormal" | "not_evaluated";
+                /** @enum {string} */
+                source?: "reported" | "observed";
+                finding?: string | null;
+            }[];
+            an_onset?: string | null;
+            an_evolution?: string | null;
+            an_symptoms?: string | null;
+            an_diet?: string | null;
+            an_water?: string | null;
+            an_elimination?: string | null;
+            an_behavior?: string | null;
+            an_exposure?: string | null;
+            an_previous_meds?: string | null;
         };
         /** SaveResourceBlockRequest */
         SaveResourceBlockRequest: {
@@ -3282,7 +3630,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -5749,6 +6097,717 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["CredentialResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.diagnoses.options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            classifications: {
+                                value: string;
+                                label: string;
+                            }[];
+                            risks: {
+                                value: string;
+                                label: string;
+                            }[];
+                            types: {
+                                [key: string]: {
+                                    /** @enum {string} */
+                                    value: "presumptive" | "differential" | "confirmed";
+                                    /** @enum {string} */
+                                    label: "Presuntivo" | "Diferencial" | "Confirmado";
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "clinical.diagnoses.index": {
+        parameters: {
+            query?: {
+                search?: string | null;
+                species?: string | null;
+                all?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string[] | string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.diagnoses.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagnosisRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            synonyms: string[];
+                            classification: string;
+                            classification_label: string;
+                            species: string[];
+                            is_zoonotic: boolean;
+                            risk: string;
+                            risk_label: string;
+                            is_active: boolean;
+                            replaced_by: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.diagnoses.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                diagnosis: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagnosisRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            synonyms: string[];
+                            classification: string;
+                            classification_label: string;
+                            species: string[];
+                            is_zoonotic: boolean;
+                            risk: string;
+                            risk_label: string;
+                            is_active: boolean;
+                            replaced_by: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.encounters.diagnoses.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncounterDiagnosisRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.encounters.diagnoses.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter: string;
+                row: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "clinical.encounters.diagnoses.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter: string;
+                row: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncounterDiagnosisRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.problems.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "clinical.problems.resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            status: string;
+                            /** @enum {string} */
+                            status_label: "Activo" | "Resuelto";
+                            onset_date: string;
+                            resolved_on: string | null;
+                            source_encounter_id: string | null;
+                            diagnosis: {
+                                id: string;
+                                name: string;
+                                synonyms: string[];
+                                classification: string;
+                                classification_label: string;
+                                species: string[];
+                                is_zoonotic: boolean;
+                                risk: string;
+                                risk_label: string;
+                                is_active: boolean;
+                                replaced_by: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "clinical.problems.reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            status: string;
+                            /** @enum {string} */
+                            status_label: "Activo" | "Resuelto";
+                            onset_date: string;
+                            resolved_on: string | null;
+                            source_encounter_id: string | null;
+                            diagnosis: {
+                                id: string;
+                                name: string;
+                                synonyms: string[];
+                                classification: string;
+                                classification_label: string;
+                                species: string[];
+                                is_zoonotic: boolean;
+                                risk: string;
+                                risk_label: string;
+                                is_active: boolean;
+                                replaced_by: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "clinical.encounters.form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            kinds: {
+                                [key: string]: string;
+                            };
+                            general: {
+                                /** @constant */
+                                attitude: "Actitud";
+                                /** @constant */
+                                body_condition: "Condición corporal";
+                                /** @constant */
+                                hydration: "Hidratación";
+                                /** @constant */
+                                mucous: "Mucosas";
+                                /** @constant */
+                                pain: "Dolor";
+                                /** @constant */
+                                mobility: "Movilidad";
+                                /** @constant */
+                                general_state: "Estado general";
+                            };
+                            systems: {
+                                /** @constant */
+                                cardiovascular: "Cardiovascular";
+                                /** @constant */
+                                respiratory: "Respiratorio";
+                                /** @constant */
+                                digestive: "Digestivo";
+                                /** @constant */
+                                neurological: "Neurológico";
+                                /** @constant */
+                                integumentary: "Piel y pelaje";
+                                /** @constant */
+                                musculoskeletal: "Musculoesquelético";
+                                /** @constant */
+                                ophthalmic: "Ojos";
+                                /** @constant */
+                                auditory: "Oídos";
+                                /** @constant */
+                                genitourinary: "Genitourinario";
+                                /** @constant */
+                                lymphatic: "Ganglios linfáticos";
+                                /** @constant */
+                                oral: "Boca y dientes";
+                            };
+                            anamnesis: {
+                                /** @constant */
+                                an_onset: "Inicio";
+                                /** @constant */
+                                an_evolution: "Evolución";
+                                /** @constant */
+                                an_symptoms: "Síntomas";
+                                /** @constant */
+                                an_diet: "Alimentación";
+                                /** @constant */
+                                an_water: "Agua";
+                                /** @constant */
+                                an_elimination: "Eliminación";
+                                /** @constant */
+                                an_behavior: "Comportamiento";
+                                /** @constant */
+                                an_exposure: "Exposición";
+                                /** @constant */
+                                an_previous_meds: "Medicamentos previos";
+                            };
+                            statuses: {
+                                /** @constant */
+                                normal: "Normal";
+                                /** @constant */
+                                abnormal: "Anormal";
+                                /** @constant */
+                                not_evaluated: "No evaluado";
+                            };
+                            sources: {
+                                /** @constant */
+                                reported: "Reportado";
+                                /** @constant */
+                                observed: "Observado";
+                            };
+                            severities: {
+                                /** @constant */
+                                mild: "Leve";
+                                /** @constant */
+                                moderate: "Moderada";
+                                /** @constant */
+                                severe: "Grave";
+                                /** @constant */
+                                critical: "Crítica";
+                            };
+                            prognoses: {
+                                /** @constant */
+                                good: "Bueno";
+                                /** @constant */
+                                reserved: "Reservado";
+                                /** @constant */
+                                guarded: "Cuidado";
+                                /** @constant */
+                                poor: "Malo";
+                            };
+                            reporters: {
+                                /** @constant */
+                                owner: "El titular";
+                                /** @constant */
+                                caretaker: "Un cuidador";
+                                /** @constant */
+                                other: "Otra persona";
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "clinical.encounters.index": {
+        parameters: {
+            query?: {
+                patient_id?: string | null;
+                status?: "draft" | "closed" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.encounters.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OpenEncounterRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.encounters.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "clinical.encounters.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEncounterRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.encounters.all-normal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockedRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.encounters.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseEncounterRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.encounters.addenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddendumRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "clinical.encounters.vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                encounter: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EncounterVitalsRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
                     };
                 };
             };

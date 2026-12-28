@@ -18,7 +18,7 @@ export interface EncounterSummary {
   status_label: string
   kind: string
   kind_label: string
-  patient: { id: string; name: string | null; code: string | null } | null
+  patient: { id: string; name: string | null; code: string | null; species: string | null } | null
   client: { id: string; name: string | null } | null
   staff: { id: string; name: string | null } | null
   reason: string | null
@@ -37,6 +37,57 @@ export interface Addendum {
   created_at: string
 }
 
+export type DiagnosisKind = 'presumptive' | 'differential' | 'confirmed'
+
+export interface Diagnosis {
+  id: string
+  name: string
+  synonyms: string[]
+  classification: string
+  classification_label: string
+  species: string[]
+  is_zoonotic: boolean
+  risk: 'low' | 'medium' | 'high'
+  risk_label: string
+  is_active: boolean
+  replaced_by: string | null
+}
+
+export interface EncounterDiagnosis {
+  id: string
+  type: DiagnosisKind
+  type_label: string
+  is_primary: boolean
+  note: string | null
+  diagnosis: Diagnosis
+}
+
+export interface PatientProblem {
+  id: string
+  status: 'active' | 'resolved'
+  status_label: string
+  onset_date: string
+  resolved_on: string | null
+  source_encounter_id: string | null
+  diagnosis: Diagnosis
+}
+
+export interface VitalReading {
+  id: string
+  source: 'consulta' | 'triaje'
+  measured_at: string
+  weight_kg: number | null
+  temperature_c: number | null
+  heart_rate: number | null
+  respiratory_rate: number | null
+  bp_systolic: number | null
+  bp_diastolic: number | null
+  spo2: number | null
+  note: string | null
+}
+
+export type VitalsInput = Partial<Record<'weight_kg' | 'temperature_c' | 'heart_rate' | 'respiratory_rate' | 'bp_systolic' | 'bp_diastolic' | 'spo2', number>> & { note?: string }
+
 export interface Encounter extends EncounterSummary {
   admission: { id: string; code: string } | null
   late_reason: string | null
@@ -52,6 +103,8 @@ export interface Encounter extends EncounterSummary {
   has_restricted_note: boolean
   closing_summary: string | null
   addenda: Addendum[]
+  diagnoses: EncounterDiagnosis[]
+  vitals: VitalReading[]
   /** Lo que falta para poder cerrar, en frases listas para mostrar. */
   missing: string[]
 }
@@ -143,10 +196,77 @@ export function useEncounterMutations(id: string | null) {
         ).data,
       onSuccess: store,
     }),
+    vitals: useMutation({
+      mutationFn: async (input: VitalsInput) =>
+        (await apiFetch<{ data: Encounter }>(`/clinical/encounters/${id}/vitals`, { method: 'POST', body: input })).data,
+      onSuccess: store,
+    }),
+    addDiagnosis: useMutation({
+      mutationFn: async (input: { diagnosis_id: string; type: DiagnosisKind; note?: string; is_primary?: boolean }) =>
+        (await apiFetch<{ data: Encounter }>(`/clinical/encounters/${id}/diagnoses`, { method: 'POST', body: input })).data,
+      onSuccess: (encounter) => {
+        store(encounter)
+        void queryClient.invalidateQueries({ queryKey: [...clinicalKey, 'problems'] })
+      },
+    }),
+    changeDiagnosis: useMutation({
+      mutationFn: async ({ row, ...input }: { row: string; type?: DiagnosisKind; is_primary?: boolean }) =>
+        (await apiFetch<{ data: Encounter }>(`/clinical/encounters/${id}/diagnoses/${row}`, { method: 'PATCH', body: input })).data,
+      onSuccess: (encounter) => {
+        store(encounter)
+        void queryClient.invalidateQueries({ queryKey: [...clinicalKey, 'problems'] })
+      },
+    }),
+    removeDiagnosis: useMutation({
+      mutationFn: async (row: string) =>
+        (await apiFetch<{ data: Encounter }>(`/clinical/encounters/${id}/diagnoses/${row}`, { method: 'DELETE' })).data,
+      onSuccess: (encounter) => {
+        store(encounter)
+        void queryClient.invalidateQueries({ queryKey: [...clinicalKey, 'problems'] })
+      },
+    }),
     addendum: useMutation({
       mutationFn: async (input: { reason: string; body: string }) =>
         (await apiFetch<{ data: Encounter }>(`/clinical/encounters/${id}/addenda`, { method: 'POST', body: input })).data,
       onSuccess: store,
+    }),
+  }
+}
+
+/** Diagnósticos del catálogo que aplican a la especie, con búsqueda por nombre o sinónimo. */
+export function useDiagnosisSearch(search: string, species: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: [...clinicalKey, 'diagnoses', search, species],
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams()
+      if (search.trim() !== '') params.set('search', search.trim())
+      if (species) params.set('species', species)
+      return (await apiFetch<{ data: Diagnosis[] }>(`/clinical/diagnoses?${params.toString()}`, { signal })).data
+    },
+    enabled,
+  })
+}
+
+export function usePatientProblems(patientId: string | null) {
+  return useQuery({
+    queryKey: [...clinicalKey, 'problems', patientId],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: PatientProblem[] }>(`/clinical/patients/${patientId}/problems`, { signal })).data,
+    enabled: patientId !== null,
+  })
+}
+
+export function useProblemMutations(patientId: string | null) {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [...clinicalKey, 'problems', patientId] })
+
+  return {
+    resolve: useMutation({
+      mutationFn: async (id: string) => (await apiFetch<{ data: PatientProblem }>(`/clinical/problems/${id}/resolve`, { method: 'POST' })).data,
+      onSuccess: refresh,
+    }),
+    reopen: useMutation({
+      mutationFn: async (id: string) => (await apiFetch<{ data: PatientProblem }>(`/clinical/problems/${id}/reopen`, { method: 'POST' })).data,
+      onSuccess: refresh,
     }),
   }
 }

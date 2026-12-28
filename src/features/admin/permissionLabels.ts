@@ -58,6 +58,8 @@ const FULL_LABELS: Record<string, string> = {
   'patients.background.confirm': 'Confirmar antecedentes y alergias',
   'patients.alert.manage': 'Gestionar alertas del paciente',
   'patients.verification.record': 'Registrar verificaciones de identidad',
+  'clinical.diagnosis.validate': 'Confirmar diagnósticos y resolver problemas',
+  'clinical.diagnosis.manage': 'Administrar el catálogo de diagnósticos',
   'staff.schedule.manage': 'Gestionar horarios, ausencias y guardias',
 }
 

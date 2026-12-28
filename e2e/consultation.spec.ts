@@ -74,12 +74,28 @@ test('el veterinario atiende desde la admisión: la consulta se guarda sola, se 
   await vet.getByLabel('Hallazgo en Digestivo').fill('Abdomen sensible a la palpación')
   await expect(vet.getByText('Todo guardado')).toBeVisible({ timeout: 8000 })
 
+  // Signos vitales de la consulta, con el botón «+».
+  await vet.getByRole('button', { name: 'Registrar signos vitales' }).click()
+  const vitals = vet.getByRole('dialog', { name: 'Registrar signos vitales' })
+  await vitals.getByLabel('Temperatura (°C)').fill('39.1')
+  await vitals.getByRole('button', { name: 'Guardar signos vitales' }).click()
+  await expect(vet.getByText(/Temp\. 39\.1 °C/)).toBeVisible()
+
   // Evaluación. Aún no se puede cerrar: falta una evaluación.
   await vet.getByRole('tab', { name: 'Cierre' }).click()
   await expect(vet.getByText('Escribe la evaluación o impresión clínica.')).toBeVisible()
   await expect(vet.getByRole('button', { name: 'Cerrar consulta' })).toBeDisabled()
   await vet.getByRole('tab', { name: 'Evaluación y plan' }).click()
   await vet.getByLabel('Evaluación o impresión clínica').fill('Gastritis probable')
+  // Diagnóstico del catálogo: se anota como presuntivo y el veterinario lo confirma; pasa a los problemas del paciente.
+  await vet.getByRole('button', { name: 'Agregar diagnóstico' }).click()
+  const picker = vet.getByRole('dialog', { name: 'Agregar diagnóstico' })
+  await picker.getByLabel('Buscar diagnóstico').fill('gastritis')
+  await picker.getByRole('button', { name: /^Gastritis/ }).click()
+  await expect(vet.getByText('Presuntivo', { exact: true })).toBeVisible()
+  await vet.getByRole('button', { name: 'Confirmar', exact: true }).click()
+  await expect(vet.getByText('Confirmado', { exact: true })).toBeVisible()
+  await expect(vet.getByRole('heading', { name: 'Problemas activos del paciente' })).toBeVisible()
   await expect(vet.getByText('Todo guardado')).toBeVisible({ timeout: 8000 })
 
   // Cierre.

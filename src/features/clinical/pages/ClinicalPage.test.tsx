@@ -21,18 +21,24 @@ const DEFINITION = {
   reporters: { owner: 'El titular', caretaker: 'Un cuidador' },
 }
 
+const GASTRITIS = {
+  id: 'D1', name: 'Gastritis', synonyms: [], classification: 'digestive', classification_label: 'Digestivo', species: [], is_zoonotic: false, risk: 'low', risk_label: 'Bajo', is_active: true, replaced_by: null,
+}
+const LEPTO = { ...GASTRITIS, id: 'D2', name: 'Leptospirosis', is_zoonotic: true, risk: 'high', risk_label: 'Alto' }
+const CATALOG = [GASTRITIS, LEPTO]
+
 const ITEMS = ['general.attitude', 'general.hydration', 'system.cardiovascular', 'system.digestive']
 
 function encounter(overrides: Record<string, unknown> = {}) {
   return {
     id: 'E1', code: 'CON-2027-000001', status: 'draft', status_label: 'En curso', kind: 'general', kind_label: 'Consulta general',
-    patient: { id: 'P1', name: 'Max', code: 'PAC-000001' }, client: { id: 'C1', name: 'José Pérez' }, staff: { id: 'S1', name: 'Dra. Rosa Vega' },
+    patient: { id: 'P1', name: 'Max', code: 'PAC-000001', species: 'dog' }, client: { id: 'C1', name: 'José Pérez' }, staff: { id: 'S1', name: 'Dra. Rosa Vega' },
     reason: 'Control general', occurred_at: '2027-01-20T15:00:00Z', recorded_at: '2027-01-20T15:00:00Z', is_late: false, closed_at: null, lock_version: 0,
     admission: { id: 'A1', code: 'ADM-2027-000001' }, late_reason: null, reported_by: null,
     anamnesis: { an_symptoms: null, an_diet: null },
     exam: Object.fromEntries(ITEMS.map((key) => [key, { status: 'not_evaluated', source: 'observed', finding: null }])),
     assessment: null, severity: null, prognosis: null, plan: null, restricted_note: null, has_restricted_note: false, closing_summary: null,
-    addenda: [], missing: ['Escribe el motivo de la consulta.', 'Escribe la evaluación o impresión clínica.'],
+    addenda: [], diagnoses: [], vitals: [], missing: ['Escribe el motivo de la consulta.', 'Escribe la evaluación o impresión clínica.'],
     ...overrides,
   }
 }
@@ -62,6 +68,8 @@ function setup(permissions: string[], route: string, current = encounter(), resp
     if (url.includes('/clinical/encounters?')) return json({ data: [{ ...current }] })
     if (/\/clinical\/encounters\/E1$/.test(url)) return json({ data: current })
     if (url.includes('/alerts')) return json({ data: [] })
+    if (url.includes('/problems')) return json({ data: [] })
+    if (url.includes('/clinical/diagnoses')) return json({ data: CATALOG })
     return json({}, 404)
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -207,5 +215,59 @@ describe('ConsultationEditor', () => {
     await user.click(screen.getByRole('tab', { name: 'Evaluación y plan' }))
 
     expect(screen.getByLabelText('Nota restringida')).toBeInTheDocument()
+  })
+
+  it('registra signos vitales con un botón «+» y los muestra junto a los del triaje', async () => {
+    const user = userEvent.setup()
+    const reading = { id: 'V1', source: 'triaje', measured_at: '2027-01-20T14:30:00Z', weight_kg: 12.4, temperature_c: null, heart_rate: 90, respiratory_rate: null, bp_systolic: null, bp_diastolic: null, spo2: null, note: null }
+    const calls = setup(VET, '/historias?consulta=E1', encounter({ vitals: [reading] }))
+    await screen.findByRole('heading', { name: /Max · Consulta general/ })
+
+    await user.click(screen.getByRole('tab', { name: 'Examen físico' }))
+    expect(screen.getByText(/Peso 12.4 kg · FC 90 lpm/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Registrar signos vitales' }))
+    const form = screen.getByRole('form', { name: 'Registrar signos vitales' })
+    expect(within(form).getByRole('button', { name: 'Guardar signos vitales' })).toBeDisabled()
+    await user.type(within(form).getByLabelText('Temperatura (°C)'), '39,1')
+    await user.click(within(form).getByRole('button', { name: 'Guardar signos vitales' }))
+
+    await waitFor(() => expect(calls.posts.find((post) => post.url.endsWith('/vitals'))?.body).toEqual({ temperature_c: 39.1 }))
+  })
+
+  it('agrega un diagnóstico del catálogo y lo anota como presuntivo', async () => {
+    const user = userEvent.setup()
+    const calls = setup(VET, '/historias?consulta=E1')
+    await screen.findByRole('heading', { name: /Max · Consulta general/ })
+
+    await user.click(screen.getByRole('tab', { name: 'Evaluación y plan' }))
+    expect(screen.getByText(/Aún no hay diagnósticos/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Agregar diagnóstico' }))
+    expect(screen.queryByRole('radio', { name: 'Confirmado' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Zoonosis')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: /Gastritis/ }))
+
+    await waitFor(() => expect(calls.posts.find((post) => post.url.endsWith('/diagnoses'))?.body).toEqual({ diagnosis_id: 'D1', type: 'presumptive', is_primary: true }))
+  })
+
+  it('quien valida diagnósticos puede confirmar; quien no, ve el diagnóstico confirmado sin acciones', async () => {
+    const user = userEvent.setup()
+    const confirmed = { id: 'R1', type: 'confirmed', type_label: 'Confirmado', is_primary: true, note: null, diagnosis: GASTRITIS }
+    setup(VET, '/historias?consulta=E1', encounter({ diagnoses: [confirmed] }))
+    await screen.findByRole('heading', { name: /Max · Consulta general/ })
+    await user.click(screen.getByRole('tab', { name: 'Evaluación y plan' }))
+    expect(screen.getByText('Gastritis')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Quitar Gastritis' })).not.toBeInTheDocument()
+  })
+
+  it('quien valida diagnósticos ve «Confirmar» en uno presuntivo y puede quitarlo', async () => {
+    const user = userEvent.setup()
+    const presumptive = { id: 'R1', type: 'presumptive', type_label: 'Presuntivo', is_primary: false, note: null, diagnosis: LEPTO }
+    setup([...VET, 'clinical.diagnosis.validate'], '/historias?consulta=E1', encounter({ diagnoses: [presumptive] }))
+    await screen.findByRole('heading', { name: /Max · Consulta general/ })
+    await user.click(screen.getByRole('tab', { name: 'Evaluación y plan' }))
+
+    expect(screen.getByRole('button', { name: 'Confirmar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quitar Leptospirosis' })).toBeInTheDocument()
+    expect(screen.getByText('Zoonosis')).toBeInTheDocument()
   })
 })
