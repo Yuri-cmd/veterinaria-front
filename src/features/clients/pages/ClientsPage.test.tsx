@@ -30,6 +30,7 @@ const HISTORY = {
   ],
   appointments: [{ id: 'A1', code: 'CIT-2027-000001', starts_at: '2027-02-01T15:00:00Z', status: 'confirmed', status_label: 'Confirmada', patient: 'Max', service: 'Consulta general' }],
   communications: [{ id: 'M1', template: 'appointment_reminder', channel: 'email', status: 'suppressed', status_label: 'No se envió', reason: 'Sin correo registrado', is_manual: false, at: '2027-01-31T15:00:00Z' }],
+  privacy_requests: [{ id: 'S1', code: 'SOL-2027-000001', type_label: 'Acceso: saber qué datos tenemos', status: 'received', status_label: 'Recibida', due_on: '2027-02-10', overdue: true }],
   consents: {
     current: { operational_opt_in: true, marketing_opt_in: true, marketing_opt_in_at: '2027-01-20T12:00:00Z', preferred_channel: 'whatsapp' },
     changes: [{ at: '2027-01-20 12:00:00.000000', by: 'Recepción', changes: [{ field: 'marketing_opt_in', label: 'Promociones y novedades', from: false, to: true }] }],
@@ -220,16 +221,20 @@ describe('ClientsPage', () => {
     const messages = screen.getByRole('list', { name: 'Avisos al cliente' })
     expect(within(messages).getByText('Recordatorio de cita')).toBeInTheDocument()
     expect(within(messages).getByText(/Sin correo registrado/)).toBeInTheDocument()
+    const requests = screen.getByRole('list', { name: 'Solicitudes de datos del cliente' })
+    expect(within(requests).getByRole('link', { name: 'SOL-2027-000001' })).toHaveAttribute('href', '/privacidad?solicitud=S1')
+    expect(within(requests).getByText('Vencida')).toBeInTheDocument()
     expect(within(screen.getByRole('list', { name: 'Cambios de consentimiento' })).getByText('Promociones y novedades: No → Sí')).toBeInTheDocument()
   })
 
   it('oculta mascotas y citas cuando quien consulta no tiene ese permiso', async () => {
-    setup(['clients.client.view'], { history: { ...HISTORY, pets: null, appointments: null } }, '/clientes?ficha=C1')
+    setup(['clients.client.view'], { history: { ...HISTORY, pets: null, appointments: null, privacy_requests: null } }, '/clientes?ficha=C1')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('tab', { name: 'Historial' }))
 
     expect(await screen.findByRole('region', { name: 'Consentimientos' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Mascotas' })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Citas recientes' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Solicitudes de datos personales' })).not.toBeInTheDocument()
   })
 })

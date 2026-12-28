@@ -100,6 +100,15 @@ export const APP_MODULES: readonly AppModule[] = [
     placement: 'main',
   },
   {
+    path: '/privacidad',
+    label: 'Datos personales',
+    icon: 'lock',
+    anyOf: ['privacy.request.view'],
+    milestone: 'H02',
+    description: 'Solicitudes de los clientes sobre sus datos personales (ver, corregir, eliminar u oponerse) y su plazo.',
+    placement: 'main',
+  },
+  {
     path: '/administracion',
     label: 'Administración',
     icon: 'admin_panel_settings',

@@ -135,11 +135,23 @@ export interface ClientHistoryConsentChange {
   changes: { field: string; label: string; from: boolean | string | null; to: boolean | string | null }[]
 }
 
+export interface ClientHistoryPrivacy {
+  id: string
+  code: string
+  type_label: string
+  status: string
+  status_label: string
+  due_on: string
+  overdue: boolean
+}
+
 export interface ClientHistory {
   /** `null` cuando quien consulta no tiene el permiso del módulo dueño del dato. */
   pets: ClientHistoryPet[] | null
   appointments: ClientHistoryAppointment[] | null
   communications: ClientHistoryMessage[]
+  /** Solicitudes de datos personales; `null` si quien consulta no puede verlas. */
+  privacy_requests: ClientHistoryPrivacy[] | null
   consents: {
     current: { operational_opt_in: boolean; marketing_opt_in: boolean; marketing_opt_in_at: string | null; preferred_channel: string | null }
     changes: ClientHistoryConsentChange[]

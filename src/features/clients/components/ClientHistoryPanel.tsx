@@ -39,7 +39,7 @@ export function ClientHistoryPanel({ clientId }: { clientId: string }) {
 
   if (history.isPending) return <p className="font-body text-body-md text-on-surface-variant">Cargando el historial…</p>
   if (history.isError) return <Alert tone="error">No se pudo cargar el historial de este cliente.</Alert>
-  const { pets, appointments, communications, consents } = history.data
+  const { pets, appointments, communications, consents, privacy_requests: privacyRequests } = history.data
 
   return (
     <div className="flex flex-col gap-gutter-xl">
@@ -116,6 +116,28 @@ export function ClientHistoryPanel({ clientId }: { clientId: string }) {
           </List>
         )}
       </Block>
+
+      {privacyRequests !== null && (
+        <Block title="Solicitudes de datos personales" hint="Cuando el cliente pidió ver, corregir, eliminar u oponerse al uso de sus datos.">
+          {privacyRequests.length === 0 ? (
+            <Empty>No ha hecho solicitudes sobre sus datos.</Empty>
+          ) : (
+            <List label="Solicitudes de datos del cliente">
+                {privacyRequests.map((request) => (
+                  <li key={request.id} className="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm">
+                    <span className="flex flex-col">
+                      <Link to={`/privacidad?solicitud=${request.id}`} className="font-title text-title-md text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">
+                        {request.code}
+                      </Link>
+                      <span className="font-label text-label-md text-on-surface-variant">{request.type_label.split(':')[0]} · Plazo {day.format(new Date(`${request.due_on}T12:00:00`))}</span>
+                    </span>
+                    <Badge tone={request.overdue ? 'danger' : request.status === 'fulfilled' ? 'success' : 'neutral'}>{request.overdue ? 'Vencida' : request.status_label}</Badge>
+                  </li>
+                ))}
+            </List>
+          )}
+        </Block>
+      )}
 
       <Block title="Consentimientos" hint="Lo que el cliente aceptó hoy y cada vez que cambió.">
         <p className="font-body text-body-md text-on-surface">

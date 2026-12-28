@@ -54,7 +54,9 @@ function CancelForm({ task, pending, onCancel, onSubmit }: { task: InboxTask; pe
 export function TaskList({ status, timeZone }: { status: TaskListStatus; timeZone: string }) {
   const tasks = useInboxTasks(status)
   const act = useTaskAction()
-  const canOfferSlots = usePermissions().can('scheduling.appointment.manage')
+  const permissions = usePermissions()
+  const canOfferSlots = permissions.can('scheduling.appointment.manage')
+  const canReviewPrivacy = permissions.can('privacy.request.view')
   const [cancelling, setCancelling] = useState<string | null>(null)
 
   if (tasks.isPending) {
@@ -103,6 +105,15 @@ export function TaskList({ status, timeZone }: { status: TaskListStatus; timeZon
                       className="inline-flex min-h-[40px] items-center justify-center rounded-base bg-primary px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       Ofrecer el horario
+                    </Link>
+                  ) : null}
+                  {task.type === 'privacy.request' && task.subject_id && canReviewPrivacy ? (
+                    <Link
+                      to={`/privacidad?solicitud=${task.subject_id}`}
+                      aria-label={`Ver la solicitud: ${task.title}`}
+                      className="inline-flex min-h-[40px] items-center justify-center rounded-base bg-primary px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                      Ver la solicitud
                     </Link>
                   ) : null}
                   {task.status === 'open' ? (

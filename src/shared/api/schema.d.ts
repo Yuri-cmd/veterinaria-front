@@ -1611,6 +1611,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/privacy-requests/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tipos de derecho, con el plazo en días hábiles de cada uno, para armar el formulario */
+        get: operations["privacy-requests.types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista: las abiertas primero y por plazo más cercano. `state=open|closed|all`, `client_id` y `overdue=1` filtran */
+        get: operations["privacy-requests.index"];
+        put?: never;
+        post: operations["privacy-requests.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy-requests/{privacyRequest}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["privacy-requests.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy-requests/{privacyRequest}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["privacy-requests.transition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reasons": {
         parameters: {
             query?: never;
@@ -2685,6 +2751,50 @@ export interface components {
             priority: components["schemas"]["AdmissionPriority"];
             note?: string | null;
         };
+        /** PrivacyRequestResource */
+        PrivacyRequestResource: {
+            id: string;
+            code: string;
+            /** @enum {string} */
+            type: "access" | "rectification" | "cancellation" | "opposition";
+            /** @enum {string} */
+            type_label: "Acceso: saber qué datos tenemos" | "Rectificación: corregir un dato" | "Cancelación: eliminar sus datos" | "Oposición: que no se usen sus datos";
+            channel: string;
+            received_on: string;
+            due_on: string;
+            /** @description Días hábiles que quedan (negativo si ya se pasó el plazo); nulo si la solicitud ya se cerró. */
+            days_left: number | null;
+            overdue: boolean;
+            /** @enum {string} */
+            status: "received" | "in_review" | "fulfilled" | "rejected" | "withdrawn";
+            /** @enum {string} */
+            status_label: "Recibida" | "En revisión" | "Atendida" | "Rechazada" | "Retirada";
+            client: {
+                id: string;
+                name: string;
+                document: string;
+            } | null;
+            requester_name: string | null;
+            detail: string;
+            identity_check: string;
+            resolution: string | null;
+            resolved_at: string | null;
+            resolved_by: string | null;
+            created_at: string | null;
+            lock_version: number;
+        };
+        /**
+         * PrivacyRequestStatus
+         * @description Estados de una solicitud de datos personales: recibida, en revisión y su cierre (atendida, rechazada o retirada).
+         * @enum {string}
+         */
+        PrivacyRequestStatus: "received" | "in_review" | "fulfilled" | "rejected" | "withdrawn";
+        /**
+         * PrivacyRequestType
+         * @description Derechos ARCO: acceso, rectificación, cancelación y oposición.
+         * @enum {string}
+         */
+        PrivacyRequestType: "access" | "rectification" | "cancellation" | "opposition";
         /** RegisterDeathRequest */
         RegisterDeathRequest: {
             lock_version: number;
@@ -2962,6 +3072,19 @@ export interface components {
                 ends_at?: string | null;
             }[];
         };
+        /** StorePrivacyRequestRequest */
+        StorePrivacyRequestRequest: {
+            client_id: string;
+            type: components["schemas"]["PrivacyRequestType"];
+            /** @enum {string} */
+            channel: "in_person" | "email" | "letter" | "web" | "other";
+            /** Format: date */
+            received_on: string;
+            requester_name?: string | null;
+            detail: string;
+            /** @enum {string} */
+            identity_check: "document_seen" | "callback" | "other";
+        };
         /** StoreProvisionalPatientRequest */
         StoreProvisionalPatientRequest: {
             species: string;
@@ -3036,6 +3159,12 @@ export interface components {
             to: components["schemas"]["AppointmentStatus"];
             reason_code?: string | null;
             reason_note?: string | null;
+            lock_version: number;
+        };
+        /** TransitionPrivacyRequestRequest */
+        TransitionPrivacyRequestRequest: {
+            to: components["schemas"]["PrivacyRequestStatus"];
+            resolution?: string | null;
             lock_version: number;
         };
         /** TriageRequest */
@@ -5545,6 +5674,18 @@ export interface operations {
                                     }[];
                                 }[];
                             };
+                            privacy_requests: {
+                                id: string;
+                                code: string;
+                                /** @enum {string} */
+                                type_label: "Acceso: saber qué datos tenemos" | "Rectificación: corregir un dato" | "Cancelación: eliminar sus datos" | "Oposición: que no se usen sus datos";
+                                /** @enum {string} */
+                                status: "received" | "in_review" | "fulfilled" | "rejected" | "withdrawn";
+                                /** @enum {string} */
+                                status_label: "Recibida" | "En revisión" | "Atendida" | "Rechazada" | "Retirada";
+                                due_on: string;
+                                overdue: boolean;
+                            }[] | null;
                         };
                     };
                 };
@@ -7970,6 +8111,157 @@ export interface operations {
                             enabled: unknown[];
                             read_only: unknown[];
                         };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "privacy-requests.types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "privacy-requests.index": {
+        parameters: {
+            query?: {
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `PrivacyRequestResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PrivacyRequestResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "privacy-requests.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePrivacyRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description `PrivacyRequestResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PrivacyRequestResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "privacy-requests.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                privacyRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PrivacyRequestResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PrivacyRequestResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "privacy-requests.transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                privacyRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionPrivacyRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description `PrivacyRequestResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PrivacyRequestResource"];
                     };
                 };
             };
