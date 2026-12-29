@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
 import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
 import { Alert, Badge, Button, FormField, Input, Modal, SegmentedControl, Select, Spinner } from '../../../shared/ui'
-import { usePatientHistory, usePatientProblems, useEncounterForm, type HistoryFilters } from '../api'
+import { doseUnitLabel } from '../prescriptionsApi'
+import { usePatientHistory, usePatientProblems, useEncounterForm, type ActiveMedication, type HistoryFilters } from '../api'
 import { describeVitals } from '../vitals'
 import { ExportHistoryForm } from './ExportHistoryForm'
 import { WeightChart } from './WeightChart'
@@ -14,6 +15,11 @@ const STATUS = [
   { value: 'closed', label: 'Cerradas' },
   { value: 'draft', label: 'En curso' },
 ]
+
+function medicationLine(row: ActiveMedication): string {
+  const every = row.frequency_hours === null ? '' : ` cada ${row.frequency_hours} h`
+  return `${row.dose_amount} ${doseUnitLabel(row.dose_unit)}${every}`
+}
 
 const when = (iso: string) => new Date(iso).toLocaleDateString('es-PE', { dateStyle: 'long' })
 
@@ -98,6 +104,30 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
           <WeightChart points={data.weights} />
         </section>
       </div>
+
+      <section aria-labelledby="history-medication" className="flex flex-col gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+        <h2 id="history-medication" className="font-title text-title-md text-on-surface">
+          Medicación activa
+        </h2>
+        {data.active_medications.length === 0 ? (
+          <p className="font-body text-body-md text-on-surface-variant">Sin medicación en curso.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-outline-variant">
+            {data.active_medications.map((row) => (
+              <li key={row.item_id} className="flex flex-col gap-gutter-xs py-gutter-sm font-body text-body-md text-on-surface">
+                <span>
+                  <strong>{row.medication ?? 'Medicamento'}</strong> · {medicationLine(row)} · {row.route}
+                </span>
+                <span className="text-on-surface-variant">
+                  Receta {row.prescription_code ?? ''} · desde {when(row.started_at)}
+                  {row.ends_at ? ` hasta ${when(row.ends_at)}` : ' · sin fecha de término'}
+                  {row.last_administration ? ` · última toma: ${row.last_administration.status_label.toLowerCase()} el ${when(row.last_administration.at)}` : ' · sin tomas registradas'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section aria-labelledby="history-timeline" className="flex flex-col gap-gutter-md">
         <h2 id="history-timeline" className="font-title text-title-lg text-on-surface">

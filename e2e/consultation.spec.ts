@@ -156,6 +156,9 @@ test('el veterinario atiende desde la admisión: la consulta se guarda sola, se 
   await expect(vet.getByRole('heading', { name: `Historia clínica de ${pet}` })).toBeVisible()
   await expect(vet.getByText(/Temp\. 39\.1 °C/)).toBeVisible()
   await expect(vet.getByRole('heading', { name: 'Problemas activos' })).toBeVisible()
+  // La receta de esta consulta se anuló arriba: no cuenta como medicación en curso.
+  await expect(vet.getByRole('heading', { name: 'Medicación activa' })).toBeVisible()
+  await expect(vet.getByText('Sin medicación en curso.')).toBeVisible()
   await expect(vet.getByRole('img', { name: /Curva de peso: 1 pesajes, el último de 12.5 kg/ })).toBeVisible()
   const timeline = vet.getByRole('list', { name: 'Consultas del paciente' })
   await expect(timeline.getByText('Gastritis · Confirmado')).toBeVisible()

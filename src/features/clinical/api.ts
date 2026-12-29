@@ -271,11 +271,28 @@ export interface HistoryEncounter {
   diagnoses: { id: string; name: string; type: DiagnosisKind; type_label: string; is_primary: boolean }[]
 }
 
+export interface ActiveMedication {
+  prescription_id: string
+  prescription_code: string | null
+  item_id: string
+  medication: string | null
+  dose_amount: number
+  dose_unit: string
+  route: string
+  frequency_hours: number | null
+  duration_days: number | null
+  prescriber: string | null
+  started_at: string
+  ends_at: string | null
+  last_administration: { status: string; status_label: string; at: string } | null
+}
+
 export interface PatientHistory {
   patient: { id: string; name: string | null; code: string | null; species: string | null; status: string }
   total: number
   staff_options: { id: string; name: string }[]
   latest_vitals: VitalReading | null
+  active_medications: ActiveMedication[]
   weights: { id: string; measured_at: string; weight_kg: number }[]
   encounters: HistoryEncounter[]
 }

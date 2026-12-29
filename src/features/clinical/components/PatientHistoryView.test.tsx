@@ -19,6 +19,9 @@ const HISTORY = {
   total: 2,
   staff_options: [{ id: 'S1', name: 'Dra. Rosa Vega' }],
   latest_vitals: { id: 'V1', source: 'consulta', measured_at: '2027-01-20T14:30:00Z', weight_kg: 12.4, temperature_c: 39.1, heart_rate: null, respiratory_rate: null, bp_systolic: null, bp_diastolic: null, spo2: null, note: null },
+  active_medications: [
+    { prescription_id: 'RX1', prescription_code: 'REC-2027-000001', item_id: 'I1', medication: 'Amoxicilina', dose_amount: 20, dose_unit: 'mg_kg', route: 'oral', frequency_hours: 12, duration_days: 7, prescriber: 'Dra. Rosa Vega', started_at: '2027-01-20T10:00:00Z', ends_at: '2027-01-27T10:00:00Z', last_administration: { status: 'given', status_label: 'Administrada', at: '2027-01-21T08:00:00Z' } },
+  ],
   weights: [
     { id: 'W1', measured_at: '2027-01-01T10:00:00Z', weight_kg: 11.8 },
     { id: 'W2', measured_at: '2027-01-20T10:00:00Z', weight_kg: 12.4 },
@@ -102,6 +105,16 @@ describe('PatientHistoryView', () => {
     expect(within(timeline).getByText('Gastritis · Confirmado')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Iniciar consulta' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Curva de peso: 2 pesajes, el último de 12.4 kg/ })).toBeInTheDocument()
+  })
+
+  it('muestra la medicación activa con su receta y su última toma', async () => {
+    setup()
+
+    const section = (await screen.findByRole('heading', { name: 'Medicación activa' })).closest('section') as HTMLElement
+    expect(within(section).getByText('Amoxicilina')).toBeInTheDocument()
+    expect(within(section).getByText(/20 mg por kilo cada 12 h/)).toBeInTheDocument()
+    expect(within(section).getByText(/Receta REC-2027-000001/)).toBeInTheDocument()
+    expect(within(section).getByText(/última toma: administrada/)).toBeInTheDocument()
   })
 
   it('al filtrar por diagnóstico envía el filtro y avisa si nada coincide', async () => {
