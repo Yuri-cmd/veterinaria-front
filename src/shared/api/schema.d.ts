@@ -2497,6 +2497,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pharmacy/prescriptions/{prescription}/treatment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pharmacy.treatment.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/prescriptions/{prescription}/dispensations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pharmacy.treatment.dispense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/prescriptions/{prescription}/administrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pharmacy.treatment.administer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/administrations/{administration}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pharmacy.treatment.void"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ubigeo": {
         parameters: {
             query?: never;
@@ -2679,6 +2743,23 @@ export interface components {
         AddendumRequest: {
             reason: string;
             body: string;
+        };
+        /**
+         * AdministerRequest
+         * @description Una toma: administrada (con dosis y vía), omitida o rechazada (con motivo).
+         */
+        AdministerRequest: {
+            prescription_item_id: string;
+            /** @enum {string} */
+            status: "given" | "omitted" | "refused";
+            /** Format: date-time */
+            administered_at?: string | null;
+            dose_amount?: number | null;
+            /** @enum {string|null} */
+            dose_unit?: "mcg" | "mg" | "g" | "ml" | "iu" | "tablet" | "capsule" | "drop" | "puff" | "ampoule" | null;
+            route?: string | null;
+            reason?: string | null;
+            note?: string | null;
         };
         /**
          * AdmissionPriority
@@ -2962,6 +3043,16 @@ export interface components {
             is_zoonotic?: boolean;
             is_active?: boolean;
             replaced_by?: string | null;
+        };
+        /**
+         * DispenseRequest
+         * @description Entrega de un medicamento recetado: cuánto se entregó, en qué unidad.
+         */
+        DispenseRequest: {
+            prescription_item_id: string;
+            quantity: number;
+            quantity_unit: string;
+            note?: string | null;
         };
         /** DuplicateCheckRequest */
         DuplicateCheckRequest: {
@@ -3848,7 +3939,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "pharmacy.medication.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "pharmacy.medication.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "pharmacy.dispensation.record" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -11356,6 +11447,240 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "pharmacy.treatment.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prescription: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            dispensations: {
+                                id: string;
+                                prescription_item_id: string;
+                                quantity: number;
+                                quantity_unit: string;
+                                note: string | null;
+                                dispensed_at: string;
+                                by: string | null;
+                            }[];
+                            administrations: {
+                                id: string;
+                                prescription_item_id: string;
+                                /** @enum {string} */
+                                status: "given" | "omitted" | "refused";
+                                /** @enum {string} */
+                                status_label: "Administrada" | "Omitida" | "Rechazada";
+                                administered_at: string;
+                                dose_amount: number | null;
+                                dose_unit: string | null;
+                                route: string | null;
+                                reason: string | null;
+                                note: string | null;
+                                by: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "pharmacy.treatment.dispense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prescription: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispenseRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            dispensations: {
+                                id: string;
+                                prescription_item_id: string;
+                                quantity: number;
+                                quantity_unit: string;
+                                note: string | null;
+                                dispensed_at: string;
+                                by: string | null;
+                            }[];
+                            administrations: {
+                                id: string;
+                                prescription_item_id: string;
+                                /** @enum {string} */
+                                status: "given" | "omitted" | "refused";
+                                /** @enum {string} */
+                                status_label: "Administrada" | "Omitida" | "Rechazada";
+                                administered_at: string;
+                                dose_amount: number | null;
+                                dose_unit: string | null;
+                                route: string | null;
+                                reason: string | null;
+                                note: string | null;
+                                by: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.treatment.administer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prescription: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdministerRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            dispensations: {
+                                id: string;
+                                prescription_item_id: string;
+                                quantity: number;
+                                quantity_unit: string;
+                                note: string | null;
+                                dispensed_at: string;
+                                by: string | null;
+                            }[];
+                            administrations: {
+                                id: string;
+                                prescription_item_id: string;
+                                /** @enum {string} */
+                                status: "given" | "omitted" | "refused";
+                                /** @enum {string} */
+                                status_label: "Administrada" | "Omitida" | "Rechazada";
+                                administered_at: string;
+                                dose_amount: number | null;
+                                dose_unit: string | null;
+                                route: string | null;
+                                reason: string | null;
+                                note: string | null;
+                                by: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
+                            }[];
+                        };
+                        warnings: [
+                            {
+                                /** @constant */
+                                code: "dose_above_prescribed";
+                                message: string;
+                            }
+                        ] | string[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.treatment.void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                administration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidPrescriptionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            dispensations: {
+                                id: string;
+                                prescription_item_id: string;
+                                quantity: number;
+                                quantity_unit: string;
+                                note: string | null;
+                                dispensed_at: string;
+                                by: string | null;
+                            }[];
+                            administrations: {
+                                id: string;
+                                prescription_item_id: string;
+                                /** @enum {string} */
+                                status: "given" | "omitted" | "refused";
+                                /** @enum {string} */
+                                status_label: "Administrada" | "Omitida" | "Rechazada";
+                                administered_at: string;
+                                dose_amount: number | null;
+                                dose_unit: string | null;
+                                route: string | null;
+                                reason: string | null;
+                                note: string | null;
+                                by: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "ubigeo.index": {

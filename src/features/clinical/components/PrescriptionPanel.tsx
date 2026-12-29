@@ -13,6 +13,7 @@ import {
   type Prescription,
 } from '../prescriptionsApi'
 import { PrescriptionForm } from './PrescriptionForm'
+import { TreatmentSection } from './TreatmentSection'
 
 const STATUS_TONE = { draft: 'neutral', issued: 'success', superseded: 'neutral', void: 'danger' } as const
 
@@ -172,6 +173,7 @@ function Card({ prescription, patientId, patientName, encounterId, readOnly }: {
           </Button>
         )}
       </div>
+      {prescription.status === 'issued' && <TreatmentSection prescription={prescription} />}
       {dialog === 'edit' && (
         <Modal label="Editar receta" onClose={() => setDialog(null)}>
           <PrescriptionForm patientId={patientId} encounterId={encounterId} existing={prescription} onDone={() => setDialog(null)} onCancel={() => setDialog(null)} />

@@ -201,3 +201,85 @@ export function allergyConflicts(error: unknown): AllergyConflict[] {
   const conflicts = error.extensions['conflicts']
   return Array.isArray(conflicts) ? (conflicts as AllergyConflict[]) : []
 }
+
+export interface Dispensation {
+  id: string
+  prescription_item_id: string
+  quantity: number
+  quantity_unit: string
+  note: string | null
+  dispensed_at: string
+  by: string | null
+}
+
+export type AdministrationStatus = 'given' | 'omitted' | 'refused'
+
+export interface Administration {
+  id: string
+  prescription_item_id: string
+  status: AdministrationStatus
+  status_label: string
+  administered_at: string
+  dose_amount: number | null
+  dose_unit: string | null
+  route: string | null
+  reason: string | null
+  note: string | null
+  by: string | null
+  voided_at: string | null
+  void_reason: string | null
+}
+
+export interface TreatmentHistory {
+  dispensations: Dispensation[]
+  administrations: Administration[]
+}
+
+export interface DispenseInput {
+  prescription_item_id: string
+  quantity: number
+  quantity_unit: string
+  note: string | null
+}
+
+export interface AdministerInput {
+  prescription_item_id: string
+  status: AdministrationStatus
+  administered_at: string | null
+  dose_amount: number | null
+  dose_unit: string | null
+  route: string | null
+  reason: string | null
+}
+
+/** Entregas y tomas de una receta emitida. Lo recetado, lo entregado y lo administrado se registran por separado. */
+export function useTreatment(prescriptionId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...pharmacyKey, 'treatment', prescriptionId],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: TreatmentHistory }>(`/pharmacy/prescriptions/${prescriptionId}/treatment`, { signal })).data,
+    enabled,
+  })
+}
+
+export function useTreatmentMutations(prescriptionId: string) {
+  const queryClient = useQueryClient()
+  const store = (history: TreatmentHistory) => queryClient.setQueryData([...pharmacyKey, 'treatment', prescriptionId], history)
+
+  return {
+    dispense: useMutation({
+      mutationFn: async (input: DispenseInput) =>
+        (await apiFetch<{ data: TreatmentHistory }>(`/pharmacy/prescriptions/${prescriptionId}/dispensations`, { method: 'POST', body: input })).data,
+      onSuccess: store,
+    }),
+    administer: useMutation({
+      mutationFn: async (input: AdministerInput) =>
+        await apiFetch<{ data: TreatmentHistory; warnings: PrescriptionWarning[] }>(`/pharmacy/prescriptions/${prescriptionId}/administrations`, { method: 'POST', body: input }),
+      onSuccess: (response) => store(response.data),
+    }),
+    voidAdministration: useMutation({
+      mutationFn: async (input: { id: string; reason: string }) =>
+        (await apiFetch<{ data: TreatmentHistory }>(`/pharmacy/administrations/${input.id}/void`, { method: 'POST', body: { reason: input.reason } })).data,
+      onSuccess: store,
+    }),
+  }
+}
