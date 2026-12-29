@@ -6,6 +6,7 @@ import { Alert, Badge, Button, FormField, Input, Modal, SegmentedControl, Select
 import { doseUnitLabel } from '../prescriptionsApi'
 import { usePatientHistory, usePatientProblems, useEncounterForm, type ActiveMedication, type HistoryFilters } from '../api'
 import { describeVitals } from '../vitals'
+import { AttachmentsSection } from './AttachmentsSection'
 import { ExportHistoryForm } from './ExportHistoryForm'
 import { WeightChart } from './WeightChart'
 
@@ -132,6 +133,8 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
           </ul>
         )}
       </section>
+
+      <AttachmentsSection patientId={patientId} />
 
       <section aria-labelledby="history-timeline" className="flex flex-col gap-gutter-md">
         <h2 id="history-timeline" className="font-title text-title-lg text-on-surface">

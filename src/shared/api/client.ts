@@ -84,7 +84,9 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {},
   }
 
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-  if (options.body !== undefined) {
+  // Un formulario con archivos viaja tal cual: el navegador pone el tipo y su separador.
+  const isForm = options.body instanceof FormData
+  if (options.body !== undefined && !isForm) {
     headers['Content-Type'] = 'application/json'
   }
   // La sede activa viaja en cada petición de datos. No en /auth/*: la sesión debe poder consultarse siempre,
@@ -102,7 +104,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {},
     method,
     headers,
     credentials: 'include',
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: isForm ? (options.body as FormData) : options.body === undefined ? undefined : JSON.stringify(options.body),
     signal: options.signal,
   })
 
