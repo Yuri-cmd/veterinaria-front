@@ -2787,6 +2787,23 @@ export interface paths {
         patch: operations["documents.templates.update"];
         trace?: never;
     };
+    "/documents/templates/{template}/branches/{branch}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Texto propio de una sede. Guardar otro texto crea una versión; los documentos ya hechos conservan la suya */
+        put: operations["documents.templates.branches.save"];
+        post?: never;
+        delete: operations["documents.templates.branches.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pharmacy/prescriptions/{prescription}/treatment": {
         parameters: {
             query?: never;
@@ -4197,6 +4214,13 @@ export interface components {
             subject_id: string | null;
             created_at: string | null;
             lock_version: number;
+        };
+        /**
+         * TemplateBranchRequest
+         * @description Texto propio de una sede para una plantilla.
+         */
+        TemplateBranchRequest: {
+            body: string;
         };
         /**
          * TemplateCategory
@@ -13051,6 +13075,11 @@ export interface operations {
                             is_active: boolean;
                             version: number;
                             body: string;
+                            variants: {
+                                branch_id: string;
+                                version: number;
+                                body: string;
+                            }[];
                         }[];
                     };
                 };
@@ -13090,6 +13119,11 @@ export interface operations {
                             is_active: boolean;
                             version: number;
                             body: string;
+                            variants: {
+                                branch_id: string;
+                                version: number;
+                                body: string;
+                            }[];
                         };
                     };
                 };
@@ -13132,6 +13166,11 @@ export interface operations {
                             is_active: boolean;
                             version: number;
                             body: string;
+                            variants: {
+                                branch_id: string;
+                                version: number;
+                                body: string;
+                            }[];
                         };
                     };
                 };
@@ -13140,6 +13179,99 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "documents.templates.branches.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template: string;
+                branch: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateBranchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            /** @enum {string} */
+                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Otro";
+                            requires_signature: boolean;
+                            requires_credential: boolean;
+                            is_active: boolean;
+                            version: number;
+                            body: string;
+                            variants: {
+                                branch_id: string;
+                                version: number;
+                                body: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documents.templates.branches.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template: string;
+                branch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            /** @enum {string} */
+                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Otro";
+                            requires_signature: boolean;
+                            requires_credential: boolean;
+                            is_active: boolean;
+                            version: number;
+                            body: string;
+                            variants: {
+                                branch_id: string;
+                                version: number;
+                                body: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "pharmacy.treatment.show": {

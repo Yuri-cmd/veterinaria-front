@@ -18,7 +18,7 @@ function SaveTemplateForm({ fields, onDone }: { fields: Record<string, string>; 
   const [name, setName] = useState('')
 
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div className="flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
       <h2 className="font-title text-title-lg text-on-surface">Guardar como plantilla</h2>
       <p className="font-body text-body-md text-on-surface-variant">
         Se guardan el motivo, la anamnesis, la evaluación y el plan que escribiste. No se guardan el examen ni los diagnósticos. Quita antes los datos propios de este paciente.

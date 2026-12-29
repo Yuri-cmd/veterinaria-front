@@ -34,7 +34,7 @@ function UploadForm({ patientId, encounterId, onDone }: { patientId: string; enc
   }
 
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div className="flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
       <h2 className="font-title text-title-lg text-on-surface">Subir archivo</h2>
       <FormField label="Archivo (foto, PDF o DICOM)">
         {(controlProps) => <Input {...controlProps} type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.dcm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />}
@@ -59,7 +59,7 @@ function VoidForm({ attachment, onDone }: { attachment: Attachment; onDone: () =
   const [reason, setReason] = useState('')
 
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div className="flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
       <h2 className="font-title text-title-lg text-on-surface">Anular archivo</h2>
       <p className="font-body text-body-md text-on-surface-variant">{attachment.name} quedará marcado como anulado; no se borra.</p>
       <FormField label="Motivo">{(controlProps) => <Input {...controlProps} value={reason} onChange={(event) => setReason(event.target.value)} />}</FormField>

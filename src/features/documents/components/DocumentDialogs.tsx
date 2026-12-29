@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useActiveBranch } from '../../../shared/branch'
 import { Alert, Button, CheckboxField, FormField, Input, Select, Textarea } from '../../../shared/ui'
 import { documentMessage, useDocumentMutations, useDocumentTemplates, type DocumentSigner, type DocumentTemplate, type PatientDocument } from '../api'
 import { SignaturePad } from './SignaturePad'
@@ -31,7 +32,7 @@ export function NewDocumentForm({ patientId, onDone }: { patientId: string; onDo
   const options = [{ value: '', label: 'Elige una plantilla' }, ...(templates.data ?? []).filter((template) => template.is_active).map((template) => ({ value: template.id, label: template.name }))]
 
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div className="flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
       <h2 className="font-title text-title-lg text-on-surface">Nuevo documento</h2>
       <Select aria-label="Plantilla" options={options} value={templateId} onChange={setTemplateId} />
       <FormField label="Detalle (opcional)">{(controlProps) => <Textarea {...controlProps} rows={4} value={detail} onChange={(event) => setDetail(event.target.value)} />}</FormField>
@@ -46,7 +47,7 @@ export function EditDocumentForm({ document, onDone }: { document: PatientDocume
   const [body, setBody] = useState(document.body)
 
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div className="flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
       <h2 className="font-title text-title-lg text-on-surface">Editar borrador · {document.title}</h2>
       <FormField label="Texto del documento">{(controlProps) => <Textarea {...controlProps} rows={14} value={body} onChange={(event) => setBody(event.target.value)} />}</FormField>
       {update.isError && <Alert tone="error">{documentMessage(update.error)}</Alert>}
@@ -63,7 +64,7 @@ export function SignForm({ document, signers, onDone }: { document: PatientDocum
   if (signers.length === 0) return <Alert tone="info">Este paciente no tiene un responsable vigente que pueda autorizar. Regístralo en la pestaña Responsables de su ficha.</Alert>
 
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div className="flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
       <h2 className="font-title text-title-lg text-on-surface">Firmar · {document.title}</h2>
       <p className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-outline-variant p-gutter-md font-body text-body-md text-on-surface">{document.body}</p>
       <Select aria-label="Quién firma" options={signers.map((option) => ({ value: option.client_id, label: option.name }))} value={signer} onChange={setSigner} />
@@ -79,7 +80,7 @@ export function VoidForm({ document, onDone }: { document: PatientDocument; onDo
   const [reason, setReason] = useState('')
 
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div className="flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
       <h2 className="font-title text-title-lg text-on-surface">Anular documento</h2>
       <p className="font-body text-body-md text-on-surface-variant">{document.code} quedará anulado; no se borra.</p>
       <FormField label="Motivo">{(controlProps) => <Input {...controlProps} value={reason} onChange={(event) => setReason(event.target.value)} />}</FormField>
@@ -99,7 +100,7 @@ export function TemplateForm({ template, onDone }: { template: DocumentTemplate 
   const [active, setActive] = useState(template?.is_active ?? true)
 
   return (
-    <div className="flex flex-col gap-gutter-md">
+    <div className="flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
       <h2 className="font-title text-title-lg text-on-surface">{template ? 'Editar plantilla' : 'Nueva plantilla'}</h2>
       <FormField label="Nombre">{(controlProps) => <Input {...controlProps} value={name} onChange={(event) => setName(event.target.value)} />}</FormField>
       <Select aria-label="Tipo de documento" options={CATEGORIES} value={category} onChange={setCategory} />
@@ -117,6 +118,48 @@ export function TemplateForm({ template, onDone }: { template: DocumentTemplate 
         disabled={name.trim() === '' || body.trim() === ''}
         label="Guardar plantilla"
         onClick={() => saveTemplate.mutate({ id: template?.id, name, category, body, requires_signature: signature, requires_credential: credential, is_active: active }, { onSuccess: onDone })}
+      />
+    </div>
+  )
+}
+
+/** Texto propio de una sede para una plantilla; las sedes sin texto propio usan el general. */
+export function BranchTextForm({ template, onDone }: { template: DocumentTemplate; onDone: () => void }) {
+  const { branches } = useActiveBranch()
+  const { saveBranchText, useGeneralText: backToGeneral } = useDocumentMutations()
+  const [branchId, setBranchId] = useState(branches[0]?.id ?? '')
+  const variant = template.variants?.find((row) => row.branch_id === branchId)
+  const [text, setText] = useState<string | null>(null)
+  const body = text ?? variant?.body ?? template.body
+  const failed = saveBranchText.isError ? saveBranchText.error : backToGeneral.isError ? backToGeneral.error : null
+
+  const choose = (next: string) => {
+    saveBranchText.reset()
+    backToGeneral.reset()
+    setText(null)
+    setBranchId(next)
+  }
+
+  return (
+    <div className="flex flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+      <h2 className="font-title text-title-lg text-on-surface">{template.name} por sede</h2>
+      <Select aria-label="Sede" options={branches.map((branch) => ({ value: branch.id, label: branch.name }))} value={branchId} onChange={choose} />
+      <p className="font-body text-body-md text-on-surface-variant">
+        {variant ? 'Esta sede usa su propio texto.' : 'Esta sede usa el texto general. Cámbialo y guárdalo para que tenga el suyo.'}
+      </p>
+      <FormField label="Texto para esta sede">{(controlProps) => <Textarea {...controlProps} rows={12} value={body} onChange={(event) => setText(event.target.value)} />}</FormField>
+      {failed && <Alert tone="error">{documentMessage(failed)}</Alert>}
+      {variant && (
+        <Button variant="ghost" className="self-start" disabled={backToGeneral.isPending} onClick={() => backToGeneral.mutate({ id: template.id, branch_id: branchId }, { onSuccess: onDone })}>
+          Volver al texto general
+        </Button>
+      )}
+      <Actions
+        onCancel={onDone}
+        busy={saveBranchText.isPending}
+        disabled={branchId === '' || body.trim() === '' || body.trim() === (variant?.body ?? template.body).trim()}
+        label="Guardar texto de la sede"
+        onClick={() => saveBranchText.mutate({ id: template.id, branch_id: branchId, body }, { onSuccess: onDone })}
       />
     </div>
   )

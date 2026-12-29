@@ -29,7 +29,14 @@ export interface PatientDocuments {
   documents: PatientDocument[]
 }
 
+export interface TemplateVariant {
+  branch_id: string
+  version: number
+  body: string
+}
+
 export interface DocumentTemplate {
+  variants?: TemplateVariant[]
   id: string
   name: string
   category: string
@@ -80,7 +87,7 @@ export function useDocumentTemplates() {
 export function useDocumentMutations() {
   const queryClient = useQueryClient()
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: key })
-  const send = async (path: string, method: 'POST' | 'PATCH' | 'DELETE', body?: unknown) => {
+  const send = async (path: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', body?: unknown) => {
     await apiFetch(path, { method, body })
   }
 
@@ -92,6 +99,14 @@ export function useDocumentMutations() {
     sign: useMutation({ mutationFn: (input: { id: string; client_id: string; image: string }) => send(`/documents/records/${input.id}/sign`, 'POST', { client_id: input.client_id, image: input.image }), onSuccess }),
     voidDocument: useMutation({ mutationFn: (input: { id: string; reason: string }) => send(`/documents/records/${input.id}/void`, 'POST', { reason: input.reason }), onSuccess }),
     replace: useMutation({ mutationFn: (id: string) => send(`/documents/records/${id}/replace`, 'POST'), onSuccess }),
+    saveBranchText: useMutation({
+      mutationFn: (input: { id: string; branch_id: string; body: string }) => send(`/documents/templates/${input.id}/branches/${input.branch_id}`, 'PUT', { body: input.body }),
+      onSuccess,
+    }),
+    useGeneralText: useMutation({
+      mutationFn: (input: { id: string; branch_id: string }) => send(`/documents/templates/${input.id}/branches/${input.branch_id}`, 'DELETE'),
+      onSuccess,
+    }),
     saveTemplate: useMutation({
       mutationFn: ({ id, ...body }: TemplateInput) => (id ? send(`/documents/templates/${id}`, 'PATCH', body) : send('/documents/templates', 'POST', body)),
       onSuccess,

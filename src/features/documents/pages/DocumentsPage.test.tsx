@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -17,11 +17,18 @@ const TEMPLATE = { id: 'T1', name: 'Informe clínico', category: 'report', categ
 
 const ALL = ['documents.document.create', 'documents.document.sign', 'documents.document.void', 'documents.template.manage']
 
+const BRANCHES = [{ id: 'B1', name: 'Sede Central', code: 'CEN' }, { id: 'B2', name: 'Sede Norte', code: 'NOR' }]
+
 function setup(path: string, permissions: string[] = ALL) {
+  const calls: { url: string; method: string; body: unknown }[] = []
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string) => {
-      if (url.includes('/auth/me')) return json({ data: makeSession({ permissions }) })
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/auth/me')) return json({ data: makeSession({ permissions, branches: BRANCHES }) })
+      if (init?.method === 'PUT') {
+        calls.push({ url, method: init.method, body: JSON.parse(String(init.body)) })
+        return json({ data: TEMPLATE })
+      }
       if (url.includes('/documents/records?')) return json({ data: { patient: { id: 'P1', name: 'Max', code: 'PAC-000001' }, signers: [{ client_id: 'C1', name: 'Ana Torres', relationship: 'owner' }], documents: [DOCUMENT] } })
       if (url.includes('/documents/templates')) return json({ data: [TEMPLATE] })
       return json({}, 404)
@@ -34,6 +41,7 @@ function setup(path: string, permissions: string[] = ALL) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  return { calls }
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -73,5 +81,24 @@ describe('DocumentsPage', () => {
     expect(html).toContain('Autorizo &lt;b&gt;todo&lt;/b&gt;')
     expect(html).toContain('ANULADO')
     expect(html).toContain('SHA-256: abc123')
+  })
+
+  it('guarda un texto propio para una sede, partiendo del general', async () => {
+    const { calls } = setup('/documentos')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Texto por sede de Informe clínico' }))
+    const dialog = screen.getByRole('dialog')
+    const field = within(dialog).getByLabelText('Texto para esta sede')
+    expect(field).toHaveValue('Texto')
+    expect(within(dialog).getByRole('button', { name: 'Guardar texto de la sede' })).toBeDisabled()
+
+    await user.clear(field)
+    await user.type(field, 'Texto de la central')
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar texto de la sede' }))
+
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0]?.url).toContain('/documents/templates/T1/branches/B1')
+    expect(calls[0]?.body).toEqual({ body: 'Texto de la central' })
   })
 })

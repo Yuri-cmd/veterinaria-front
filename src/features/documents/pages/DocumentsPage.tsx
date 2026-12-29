@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
+import { useActiveBranch } from '../../../shared/branch'
 import { printHtml } from '../../../shared/print'
 import { Alert, Badge, Button, Modal, Spinner } from '../../../shared/ui'
 import { documentMessage, fetchDocument, useDocumentMutations, useDocumentTemplates, usePatientDocuments, type DocumentTemplate, type PatientDocument } from '../api'
-import { EditDocumentForm, NewDocumentForm, SignForm, TemplateForm, VoidForm } from '../components/DocumentDialogs'
+import { BranchTextForm, EditDocumentForm, NewDocumentForm, SignForm, TemplateForm, VoidForm } from '../components/DocumentDialogs'
 import { buildDocumentHtml } from '../print'
 
 const TONE = { draft: 'neutral', issued: 'warning', signed: 'success', void: 'danger', superseded: 'neutral' } as const
 const CARD = 'flex flex-wrap items-center justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md'
 const when = (iso: string) => new Date(iso).toLocaleDateString('es-PE', { dateStyle: 'long' })
 
-type Dialog = { kind: 'new' } | { kind: 'edit' | 'sign' | 'void'; document: PatientDocument } | { kind: 'template'; template: DocumentTemplate | null }
+type Dialog = { kind: 'new' } | { kind: 'edit' | 'sign' | 'void'; document: PatientDocument } | { kind: 'template'; template: DocumentTemplate | null } | { kind: 'branch'; template: DocumentTemplate }
 
 /** Documentos de un paciente (`?paciente=`) o, sin paciente, las plantillas de la clínica. */
 export function DocumentsPage() {
@@ -19,6 +20,7 @@ export function DocumentsPage() {
   const patientId = params.get('paciente')
   const navigate = useNavigate()
   const { can } = usePermissions()
+  const { branches } = useActiveBranch()
   const records = usePatientDocuments(patientId)
   const templates = useDocumentTemplates()
   const { issue, discard, replace } = useDocumentMutations()
@@ -29,6 +31,8 @@ export function DocumentsPage() {
   const print = async (document: PatientDocument) => printHtml(buildDocumentHtml(await fetchDocument(document.id)))
 
   const data = records.data
+  const ownIn = (template: DocumentTemplate) =>
+    (template.variants ?? []).map((variant) => branches.find((branch) => branch.id === variant.branch_id)?.name).filter(Boolean).join(', ')
 
   return (
     <section aria-labelledby="documents-title" className="flex flex-col gap-gutter-lg">
@@ -107,10 +111,16 @@ export function DocumentsPage() {
                     <span className="font-body text-body-md text-on-surface-variant">
                       {template.category_label} · versión {template.version}
                       {template.requires_signature ? ' · la firma el tutor' : ''}
+                      {ownIn(template) ? ` · texto propio en ${ownIn(template)}` : ''}
                     </span>
                   </div>
                   <div className="flex items-center gap-gutter-sm">
                     {!template.is_active && <Badge tone="neutral">Desactivada</Badge>}
+                    {can('documents.template.manage') && branches.length > 1 && (
+                      <Button variant="ghost" size="sm" aria-label={`Texto por sede de ${template.name}`} onClick={() => setDialog({ kind: 'branch', template })}>
+                        Por sede
+                      </Button>
+                    )}
                     {can('documents.template.manage') && <Button variant="secondary" size="sm" aria-label={`Editar la plantilla ${template.name}`} onClick={() => setDialog({ kind: 'template', template })}>Editar</Button>}
                   </div>
                 </li>
@@ -127,6 +137,7 @@ export function DocumentsPage() {
           {dialog.kind === 'sign' && <SignForm document={dialog.document} signers={data?.signers ?? []} onDone={close} />}
           {dialog.kind === 'void' && <VoidForm document={dialog.document} onDone={close} />}
           {dialog.kind === 'template' && <TemplateForm template={dialog.template} onDone={close} />}
+          {dialog.kind === 'branch' && <BranchTextForm template={dialog.template} onDone={close} />}
         </Modal>
       )}
     </section>
