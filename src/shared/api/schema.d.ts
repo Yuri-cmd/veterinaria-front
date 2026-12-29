@@ -2835,6 +2835,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pharmacy/dispensations/{dispensation}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pharmacy.treatment.void-dispensation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pharmacy/administrations/{administration}/void": {
         parameters: {
             query?: never;
@@ -10843,6 +10859,16 @@ export interface operations {
                                 staff: string;
                                 medications: string[];
                             }[];
+                            documents: {
+                                id: string;
+                                code: string | null;
+                                title: string;
+                                /** @enum {string} */
+                                status: "draft" | "issued" | "signed" | "void" | "superseded";
+                                /** @enum {string} */
+                                status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
+                                occurred_at: string;
+                            }[];
                             weights: {
                                 id: string;
                                 measured_at: string;
@@ -10917,6 +10943,21 @@ export interface operations {
                             generated_by: string;
                             reason: string;
                             encounters: unknown[][];
+                            prescriptions: {
+                                code: string | null;
+                                version: number;
+                                issued_at: string;
+                                prescriber: string;
+                                items: {
+                                    medication: string;
+                                    dose_amount: number;
+                                    dose_unit: string;
+                                    route: string;
+                                    frequency_hours: number | null;
+                                    duration_days: number | null;
+                                    instructions: string | null;
+                                }[];
+                            }[];
                         };
                     };
                 };
@@ -13127,6 +13168,8 @@ export interface operations {
                                 note: string | null;
                                 dispensed_at: string;
                                 by: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
                             }[];
                             administrations: {
                                 id: string;
@@ -13184,6 +13227,8 @@ export interface operations {
                                 note: string | null;
                                 dispensed_at: string;
                                 by: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
                             }[];
                             administrations: {
                                 id: string;
@@ -13242,6 +13287,8 @@ export interface operations {
                                 note: string | null;
                                 dispensed_at: string;
                                 by: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
                             }[];
                             administrations: {
                                 id: string;
@@ -13268,6 +13315,66 @@ export interface operations {
                                 message: string;
                             }
                         ] | string[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.treatment.void-dispensation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispensation: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidPrescriptionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            dispensations: {
+                                id: string;
+                                prescription_item_id: string;
+                                quantity: number;
+                                quantity_unit: string;
+                                note: string | null;
+                                dispensed_at: string;
+                                by: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
+                            }[];
+                            administrations: {
+                                id: string;
+                                prescription_item_id: string;
+                                /** @enum {string} */
+                                status: "given" | "omitted" | "refused";
+                                /** @enum {string} */
+                                status_label: "Administrada" | "Omitida" | "Rechazada";
+                                administered_at: string;
+                                dose_amount: number | null;
+                                dose_unit: string | null;
+                                route: string | null;
+                                reason: string | null;
+                                note: string | null;
+                                by: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
+                            }[];
+                        };
                     };
                 };
             };
@@ -13307,6 +13414,8 @@ export interface operations {
                                 note: string | null;
                                 dispensed_at: string;
                                 by: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
                             }[];
                             administrations: {
                                 id: string;

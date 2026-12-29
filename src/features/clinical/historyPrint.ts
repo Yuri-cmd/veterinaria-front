@@ -1,5 +1,6 @@
 import { escapeHtml } from '../../shared/print'
 import type { Encounter, EncounterFormDefinition, HistoryExport } from './api'
+import { doseUnitLabel } from './prescriptionsApi'
 import { describeVitals } from './vitals'
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('es-PE', { dateStyle: 'long' })
@@ -46,6 +47,19 @@ function encounterHtml(encounter: Encounter, definition: EncounterFormDefinition
 </article>`
 }
 
+function prescriptionsHtml(prescriptions: NonNullable<HistoryExport['prescriptions']>): string {
+  if (prescriptions.length === 0) return ''
+  const list = prescriptions.map((prescription) => {
+    const items = prescription.items.map((item) => {
+      const every = item.frequency_hours === null ? '' : ` cada ${item.frequency_hours} h`
+      const days = item.duration_days === null ? '' : ` por ${item.duration_days} días`
+      return `<li><strong>${escapeHtml(item.medication ?? 'Medicamento')}</strong> · ${escapeHtml(`${item.dose_amount} ${doseUnitLabel(item.dose_unit)}${every}${days} · ${item.route}`)}${item.instructions ? `<br>${escapeHtml(item.instructions)}` : ''}</li>`
+    })
+    return `<p><strong>${escapeHtml(prescription.code ?? '')}${prescription.version > 1 ? ` v${prescription.version}` : ''}</strong> · ${escapeHtml(date(prescription.issued_at))} · ${escapeHtml(prescription.prescriber ?? '—')}</p><ul>${items.join('')}</ul>`
+  })
+  return `<article><h3>Recetas emitidas</h3>${list.join('')}</article>`
+}
+
 /** Documento imprimible (o «Guardar como PDF» desde el diálogo de impresión) con las consultas cerradas del paciente. */
 export function buildHistoryHtml(data: HistoryExport, definition: EncounterFormDefinition): string {
   return `<!DOCTYPE html>
@@ -70,6 +84,7 @@ export function buildHistoryHtml(data: HistoryExport, definition: EncounterFormD
     <p class="muted">Motivo de la exportación: ${escapeHtml(data.reason)}</p>
   </div>
   ${data.encounters.map((encounter) => encounterHtml(encounter, definition)).join('\n')}
-  <p class="foot">Generado el ${escapeHtml(dateTime(data.generated_at))}${data.generated_by ? ` por ${escapeHtml(data.generated_by)}` : ''}. Incluye solo consultas cerradas y no incluye notas restringidas. Copia de consulta: no es un documento emitido ni firmado.</p>
+  ${prescriptionsHtml(data.prescriptions ?? [])}
+  <p class="foot">Generado el ${escapeHtml(dateTime(data.generated_at))}${data.generated_by ? ` por ${escapeHtml(data.generated_by)}` : ''}. Incluye solo consultas cerradas y recetas vigentes; no incluye notas restringidas. Copia de consulta: no es un documento emitido ni firmado.</p>
 </body></html>`
 }

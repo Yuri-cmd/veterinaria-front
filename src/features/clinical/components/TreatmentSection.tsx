@@ -8,7 +8,6 @@ import {
   useDosageOptions,
   useTreatment,
   useTreatmentMutations,
-  type Administration,
   type AdministrationStatus,
   type Prescription,
   type PrescriptionWarning,
@@ -178,19 +177,26 @@ function AdministerForm({ prescription, onDone, onCancel }: { prescription: Pres
   )
 }
 
-function VoidForm({ prescriptionId, administration, onDone, onCancel }: { prescriptionId: string; administration: Administration; onDone: () => void; onCancel: () => void }) {
-  const { voidAdministration } = useTreatmentMutations(prescriptionId)
+interface Voiding {
+  kind: 'administration' | 'dispensation'
+  id: string
+}
+
+function VoidForm({ prescriptionId, target, onDone, onCancel }: { prescriptionId: string; target: Voiding; onDone: () => void; onCancel: () => void }) {
+  const { voidAdministration, voidDispensation } = useTreatmentMutations(prescriptionId)
+  const mutation = target.kind === 'administration' ? voidAdministration : voidDispensation
+  const title = target.kind === 'administration' ? 'Anular el registro de la toma' : 'Anular el registro de la entrega'
   const [reason, setReason] = useState('')
-  const message = formMessage(voidAdministration.error)
+  const message = formMessage(mutation.error)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (reason.trim().length >= 5 && !voidAdministration.isPending) voidAdministration.mutate({ id: administration.id, reason: reason.trim() }, { onSuccess: onDone })
+    if (reason.trim().length >= 5 && !mutation.isPending) mutation.mutate({ id: target.id, reason: reason.trim() }, { onSuccess: onDone })
   }
 
   return (
-    <form aria-label="Anular registro de toma" onSubmit={submit} className="flex w-[min(92vw,30rem)] flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
-      <h2 className="font-title text-title-lg text-on-surface">Anular el registro de la toma</h2>
+    <form aria-label={title} onSubmit={submit} className="flex w-[min(92vw,30rem)] flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+      <h2 className="font-title text-title-lg text-on-surface">{title}</h2>
       <p className="font-body text-body-md text-on-surface-variant">El registro no se borra: queda anulado con tu motivo.</p>
       {message && <Alert tone="error">{message}</Alert>}
       <FormField label="Motivo de la anulación">{(controlProps) => <Input {...controlProps} autoFocus value={reason} onChange={(event) => setReason(event.target.value)} />}</FormField>
@@ -198,7 +204,7 @@ function VoidForm({ prescriptionId, administration, onDone, onCancel }: { prescr
         <Button variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" variant="danger" disabled={reason.trim().length < 5 || voidAdministration.isPending}>
+        <Button type="submit" variant="danger" disabled={reason.trim().length < 5 || mutation.isPending}>
           Anular registro
         </Button>
       </div>
@@ -213,7 +219,7 @@ export function TreatmentSection({ prescription }: { prescription: Prescription 
   const { can } = usePermissions()
   const history = useTreatment(prescription.id, true)
   const [dialog, setDialog] = useState<'dispense' | 'administer' | null>(null)
-  const [voiding, setVoiding] = useState<Administration | null>(null)
+  const [voiding, setVoiding] = useState<Voiding | null>(null)
   const [warnings, setWarnings] = useState<PrescriptionWarning[]>([])
   const names = new Map(prescription.items.map((item) => [item.id, item.medication?.name ?? 'Medicamento']))
   const dispensations = history.data?.dispensations ?? []
@@ -246,11 +252,20 @@ export function TreatmentSection({ prescription }: { prescription: Prescription 
       ) : (
         <ul className="flex flex-col gap-gutter-xs font-body text-body-md text-on-surface">
           {dispensations.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-center gap-gutter-xs">
+            <li key={row.id} className={`flex flex-wrap items-center gap-gutter-xs ${row.voided_at ? 'text-on-surface-variant line-through' : ''}`}>
               <Badge tone="neutral">Entregada</Badge>
               <span>
                 {names.get(row.prescription_item_id)}: {row.quantity} {doseUnitLabel(row.quantity_unit)} · {when(row.dispensed_at)} · {row.by}
               </span>
+              {row.voided_at ? (
+                <span className="no-underline">Anulada: {row.void_reason}</span>
+              ) : (
+                can('pharmacy.dispensation.record') && (
+                  <Button variant="danger-ghost" size="sm" aria-label={`Anular la entrega de las ${when(row.dispensed_at)}`} onClick={() => setVoiding({ kind: 'dispensation', id: row.id })}>
+                    Anular
+                  </Button>
+                )
+              )}
             </li>
           ))}
           {administrations.map((row) => (
@@ -265,7 +280,7 @@ export function TreatmentSection({ prescription }: { prescription: Prescription 
                 <span className="no-underline">Anulada: {row.void_reason}</span>
               ) : (
                 can('clinical.medication.administer') && (
-                  <Button variant="danger-ghost" size="sm" aria-label={`Anular la toma de las ${when(row.administered_at)}`} onClick={() => setVoiding(row)}>
+                  <Button variant="danger-ghost" size="sm" aria-label={`Anular la toma de las ${when(row.administered_at)}`} onClick={() => setVoiding({ kind: 'administration', id: row.id })}>
                     Anular
                   </Button>
                 )
@@ -292,8 +307,8 @@ export function TreatmentSection({ prescription }: { prescription: Prescription 
         </Modal>
       )}
       {voiding && (
-        <Modal label="Anular registro de toma" onClose={() => setVoiding(null)}>
-          <VoidForm prescriptionId={prescription.id} administration={voiding} onDone={() => setVoiding(null)} onCancel={() => setVoiding(null)} />
+        <Modal label={voiding.kind === 'administration' ? 'Anular registro de toma' : 'Anular registro de entrega'} onClose={() => setVoiding(null)}>
+          <VoidForm prescriptionId={prescription.id} target={voiding} onDone={() => setVoiding(null)} onCancel={() => setVoiding(null)} />
         </Modal>
       )}
     </section>

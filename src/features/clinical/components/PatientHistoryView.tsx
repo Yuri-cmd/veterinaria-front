@@ -45,8 +45,9 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
   if (history.isError || !data) return <Alert tone="error">No se pudo cargar la historia clínica.</Alert>
 
   const events = [
-    ...data.encounters.map((encounter) => ({ at: encounter.occurred_at, encounter, prescription: null })),
-    ...data.prescriptions.map((prescription) => ({ at: prescription.occurred_at, encounter: null, prescription })),
+    ...data.encounters.map((encounter) => ({ at: encounter.occurred_at, encounter, prescription: null, document: null })),
+    ...data.prescriptions.map((prescription) => ({ at: prescription.occurred_at, encounter: null, prescription, document: null })),
+    ...(data.documents ?? []).map((document) => ({ at: document.occurred_at, encounter: null, prescription: null, document })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   const staff = [{ value: '', label: 'Todos los profesionales' }, ...data.staff_options.map((option) => ({ value: option.id, label: option.name }))]
   const kinds = [{ value: '', label: 'Todos los tipos' }, ...Object.entries(definition.data?.kinds ?? {}).map(([value, label]) => ({ value, label }))]
@@ -172,11 +173,23 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
           )}
         </div>
         {events.length === 0 ? (
-          <p className="font-body text-body-md text-on-surface-variant">{filtered ? 'Nada coincide con esos filtros.' : 'Este paciente aún no tiene consultas ni recetas.'}</p>
+          <p className="font-body text-body-md text-on-surface-variant">{filtered ? 'Nada coincide con esos filtros.' : 'Este paciente aún no tiene consultas, recetas ni documentos.'}</p>
         ) : (
           <ol aria-label="Eventos del paciente" className="flex flex-col gap-gutter-sm border-l-2 border-outline-variant pl-gutter-md">
-            {events.map(({ encounter, prescription }) =>
-              prescription ? (
+            {events.map(({ encounter, prescription, document }) =>
+              document ? (
+                <li key={document.id} className="flex flex-wrap items-start justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md">
+                  <div className="flex flex-col gap-gutter-xs">
+                    <span className="font-title text-title-md text-on-surface">
+                      {when(document.occurred_at)} <span className="font-body text-body-md text-on-surface-variant">· Documento</span>
+                    </span>
+                    <span className="font-body text-body-md text-on-surface-variant">
+                      {document.code} · {document.title}
+                    </span>
+                  </div>
+                  <Badge tone={document.status === 'void' ? 'danger' : 'success'}>{document.status_label}</Badge>
+                </li>
+              ) : prescription ? (
                 <li key={prescription.id} className="flex flex-wrap items-start justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md">
                   <div className="flex flex-col gap-gutter-xs">
                     <span className="font-title text-title-md text-on-surface">
@@ -196,7 +209,7 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
                     )}
                   </div>
                 </li>
-              ) : (
+              ) : encounter && (
               <li key={encounter.id} className="flex flex-wrap items-start justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md">
                 <div className="flex flex-col gap-gutter-xs">
                   <span className="font-title text-title-md text-on-surface">

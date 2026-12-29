@@ -306,6 +306,23 @@ export interface HistoryPrescription {
   medications: string[]
 }
 
+export interface HistoryDocument {
+  id: string
+  code: string | null
+  title: string
+  status: string
+  status_label: string
+  occurred_at: string
+}
+
+export interface ExportedPrescription {
+  code: string | null
+  version: number
+  issued_at: string
+  prescriber: string | null
+  items: { medication: string | null; dose_amount: number; dose_unit: string; route: string; frequency_hours: number | null; duration_days: number | null; instructions: string | null }[]
+}
+
 export interface PatientHistory {
   patient: { id: string; name: string | null; code: string | null; species: string | null; status: string }
   total: number
@@ -314,6 +331,7 @@ export interface PatientHistory {
   active_medications: ActiveMedication[]
   adverse_reactions?: AdverseReaction[]
   prescriptions: HistoryPrescription[]
+  documents?: HistoryDocument[]
   weights: { id: string; measured_at: string; weight_kg: number }[]
   encounters: HistoryEncounter[]
 }
@@ -338,6 +356,7 @@ export interface HistoryExport {
   generated_by: string | null
   reason: string
   encounters: Encounter[]
+  prescriptions?: ExportedPrescription[]
 }
 
 /** Pide los datos para imprimir la historia. El motivo queda en el registro de accesos. */

@@ -227,6 +227,8 @@ export interface Dispensation {
   note: string | null
   dispensed_at: string
   by: string | null
+  voided_at: string | null
+  void_reason: string | null
 }
 
 export type AdministrationStatus = 'given' | 'omitted' | 'refused'
@@ -292,6 +294,11 @@ export function useTreatmentMutations(prescriptionId: string) {
       mutationFn: async (input: AdministerInput) =>
         await apiFetch<{ data: TreatmentHistory; warnings: PrescriptionWarning[] }>(`/pharmacy/prescriptions/${prescriptionId}/administrations`, { method: 'POST', body: input }),
       onSuccess: (response) => store(response.data),
+    }),
+    voidDispensation: useMutation({
+      mutationFn: async (input: { id: string; reason: string }) =>
+        (await apiFetch<{ data: TreatmentHistory }>(`/pharmacy/dispensations/${input.id}/void`, { method: 'POST', body: { reason: input.reason } })).data,
+      onSuccess: store,
     }),
     voidAdministration: useMutation({
       mutationFn: async (input: { id: string; reason: string }) =>

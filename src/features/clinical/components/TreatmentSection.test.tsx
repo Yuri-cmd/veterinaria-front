@@ -22,7 +22,7 @@ const PRESCRIPTION: Prescription = {
 const EMPTY: TreatmentHistory = { dispensations: [], administrations: [] }
 
 const FULL: TreatmentHistory = {
-  dispensations: [{ id: 'D1', prescription_item_id: 'I1', quantity: 14, quantity_unit: 'tablet', note: null, dispensed_at: '2027-01-20T13:00:00Z', by: 'Enf. Rosa' }],
+  dispensations: [{ id: 'D1', prescription_item_id: 'I1', quantity: 14, quantity_unit: 'tablet', note: null, dispensed_at: '2027-01-20T13:00:00Z', by: 'Enf. Rosa', voided_at: null, void_reason: null }],
   administrations: [
     { id: 'A1', prescription_item_id: 'I1', status: 'given', status_label: 'Administrada', administered_at: '2027-01-20T14:00:00Z', dose_amount: 250, dose_unit: 'mg', route: 'oral', reason: null, note: null, by: 'Enf. Rosa', voided_at: null, void_reason: null },
     { id: 'A2', prescription_item_id: 'I1', status: 'omitted', status_label: 'Omitida', administered_at: '2027-01-20T02:00:00Z', dose_amount: null, dose_unit: null, route: null, reason: 'Estaba dormido', note: null, by: 'Enf. Rosa', voided_at: '2027-01-20T03:00:00Z', void_reason: 'Registro duplicado' },
@@ -147,5 +147,18 @@ describe('TreatmentSection', () => {
 
     await waitFor(() => expect(calls[0]?.url).toMatch(/\/administrations\/A1\/void$/))
     expect(calls[0]?.body).toEqual({ reason: 'Paciente equivocado' })
+  })
+
+  it('anula una entrega mal registrada con su motivo', async () => {
+    const { calls } = setup({ history: FULL })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: /Anular la entrega/ }))
+    const form = screen.getByRole('form', { name: 'Anular el registro de la entrega' })
+    await user.type(within(form).getByLabelText('Motivo de la anulación'), 'Se entregó a otro tutor')
+    await user.click(within(form).getByRole('button', { name: 'Anular registro' }))
+
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0]).toEqual({ url: expect.stringContaining('/pharmacy/dispensations/D1/void'), body: { reason: 'Se entregó a otro tutor' } })
   })
 })
