@@ -138,6 +138,20 @@ test('el veterinario atiende desde la admisión: la consulta se guarda sola, se 
   await voidDialog.getByLabel('Motivo de la anulación').fill('Error de dosis')
   await voidDialog.getByRole('button', { name: 'Anular receta' }).click()
   await expect(vet.getByText('Anulada: Error de dosis')).toBeVisible()
+
+  // Plan de tratamiento: se crea, se anota cómo va y se suspende con motivo.
+  await vet.getByRole('button', { name: 'Nuevo plan' }).click()
+  await vet.getByLabel('Nombre del plan').fill('Reposo de la pata')
+  await vet.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(vet.getByText('Reposo de la pata')).toBeVisible()
+  await vet.getByRole('button', { name: 'Anotar seguimiento' }).click()
+  await vet.getByLabel('Cómo va').fill('Camina mejor')
+  await vet.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await vet.getByRole('button', { name: 'Suspender' }).click()
+  await vet.getByLabel('Motivo', { exact: true }).fill('Ya no lo necesita')
+  await vet.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(vet.getByText('Motivo: Ya no lo necesita')).toBeVisible()
+  await vet.screenshot({ path: 'e2e/_tmp/treatment-plan.png', fullPage: true })
   await expect(vet.getByText('Todo guardado')).toBeVisible({ timeout: 8000 })
 
   // Cierre.

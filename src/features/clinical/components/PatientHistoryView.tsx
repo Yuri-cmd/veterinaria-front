@@ -8,6 +8,7 @@ import { usePatientHistory, usePatientProblems, useEncounterForm, type ActiveMed
 import { describeVitals } from '../vitals'
 import { AttachmentsSection } from './AttachmentsSection'
 import { ReactionList } from './ReactionList'
+import { TreatmentPlansSection } from './TreatmentPlansSection'
 import { ExportHistoryForm } from './ExportHistoryForm'
 import { WeightChart } from './WeightChart'
 
@@ -134,6 +135,8 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
           </ul>
         )}
       </section>
+
+      <TreatmentPlansSection patientId={patientId} />
 
       <ReactionList reactions={data.adverse_reactions ?? []} />
 

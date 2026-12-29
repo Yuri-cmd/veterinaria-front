@@ -2851,6 +2851,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pharmacy/treatment-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pharmacy.plans.index"];
+        put?: never;
+        post: operations["pharmacy.plans.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/treatment-plans/{plan}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["pharmacy.plans.update"];
+        trace?: never;
+    };
+    "/pharmacy/treatment-plans/{plan}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pharmacy.plans.status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/treatment-plans/{plan}/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pharmacy.plans.follow_up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ubigeo": {
         parameters: {
             query?: never;
@@ -4152,6 +4216,26 @@ export interface components {
             resolution?: string | null;
             lock_version: number;
         };
+        /** TreatmentPlanRequest */
+        TreatmentPlanRequest: {
+            patient_id: string;
+            encounter_id?: string | null;
+            prescription_id?: string | null;
+            title: string;
+            instructions?: string | null;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            ends_on?: string | null;
+            /** Format: date */
+            next_control_on?: string | null;
+        };
+        /**
+         * TreatmentStatus
+         * @description Estado de un plan de tratamiento. «Modificado» no es un estado: cada cambio queda en su historial.
+         * @enum {string}
+         */
+        TreatmentStatus: "pending" | "in_progress" | "finished" | "suspended" | "cancelled";
         /** TriageRequest */
         TriageRequest: {
             pain?: number | null;
@@ -13240,6 +13324,293 @@ export interface operations {
                                 by: string | null;
                                 voided_at: string | null;
                                 void_reason: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.plans.index": {
+        parameters: {
+            query: {
+                patient_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            instructions: string | null;
+                            starts_on: string;
+                            ends_on: string | null;
+                            next_control_on: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "in_progress" | "finished" | "suspended" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "Pendiente" | "En curso" | "Finalizado" | "Suspendido" | "Cancelado";
+                            status_reason: string | null;
+                            transitions: unknown[];
+                            prescription_id: string | null;
+                            prescription_code: string | null;
+                            author: string | null;
+                            lock_version: number;
+                            events: {
+                                id: string;
+                                kind: string;
+                                adherence: string | null;
+                                note: string | null;
+                                status_label: string | null;
+                                author: string | null;
+                                at: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.plans.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TreatmentPlanRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            instructions: string | null;
+                            starts_on: string;
+                            ends_on: string | null;
+                            next_control_on: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "in_progress" | "finished" | "suspended" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "Pendiente" | "En curso" | "Finalizado" | "Suspendido" | "Cancelado";
+                            status_reason: string | null;
+                            transitions: unknown[];
+                            prescription_id: string | null;
+                            prescription_code: string | null;
+                            author: string | null;
+                            lock_version: number;
+                            events: {
+                                id: string;
+                                kind: string;
+                                adherence: string | null;
+                                note: string | null;
+                                status_label: string | null;
+                                author: string | null;
+                                at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.plans.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TreatmentPlanRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            instructions: string | null;
+                            starts_on: string;
+                            ends_on: string | null;
+                            next_control_on: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "in_progress" | "finished" | "suspended" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "Pendiente" | "En curso" | "Finalizado" | "Suspendido" | "Cancelado";
+                            status_reason: string | null;
+                            transitions: unknown[];
+                            prescription_id: string | null;
+                            prescription_code: string | null;
+                            author: string | null;
+                            lock_version: number;
+                            events: {
+                                id: string;
+                                kind: string;
+                                adherence: string | null;
+                                note: string | null;
+                                status_label: string | null;
+                                author: string | null;
+                                at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.plans.status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    status: components["schemas"]["TreatmentStatus"];
+                    reason?: string | null;
+                    lock_version: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            instructions: string | null;
+                            starts_on: string;
+                            ends_on: string | null;
+                            next_control_on: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "in_progress" | "finished" | "suspended" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "Pendiente" | "En curso" | "Finalizado" | "Suspendido" | "Cancelado";
+                            status_reason: string | null;
+                            transitions: unknown[];
+                            prescription_id: string | null;
+                            prescription_code: string | null;
+                            author: string | null;
+                            lock_version: number;
+                            events: {
+                                id: string;
+                                kind: string;
+                                adherence: string | null;
+                                note: string | null;
+                                status_label: string | null;
+                                author: string | null;
+                                at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.plans.follow_up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string|null} */
+                    adherence?: "good" | "partial" | "poor" | null;
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            instructions: string | null;
+                            starts_on: string;
+                            ends_on: string | null;
+                            next_control_on: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "in_progress" | "finished" | "suspended" | "cancelled";
+                            /** @enum {string} */
+                            status_label: "Pendiente" | "En curso" | "Finalizado" | "Suspendido" | "Cancelado";
+                            status_reason: string | null;
+                            transitions: unknown[];
+                            prescription_id: string | null;
+                            prescription_code: string | null;
+                            author: string | null;
+                            lock_version: number;
+                            events: {
+                                id: string;
+                                kind: string;
+                                adherence: string | null;
+                                note: string | null;
+                                status_label: string | null;
+                                author: string | null;
+                                at: string;
                             }[];
                         };
                     };
