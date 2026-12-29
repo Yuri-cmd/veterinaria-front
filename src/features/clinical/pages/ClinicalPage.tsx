@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { usePermissions } from '../../../shared/auth'
 import { Alert, Badge, Button, SegmentedControl, Spinner } from '../../../shared/ui'
 import { clinicalMessage, useEncounterMutations, useEncounters, type EncounterStatus, type EncounterSummary } from '../api'
+import { BlankConsultationButton } from '../components/BlankConsultationButton'
 import { ConsultationEditor } from '../components/ConsultationEditor'
 import { PatientHistoryView } from '../components/PatientHistoryView'
 
@@ -86,13 +87,14 @@ export function ClinicalPage() {
 
   return (
     <section aria-labelledby="clinical-title" className="flex flex-col gap-gutter-lg">
-      <header className="flex flex-col gap-gutter-xs">
+      <header className="flex flex-col items-start gap-gutter-xs">
         <h1 id="clinical-title" className="font-headline text-headline-lg text-on-surface">
           Historias clínicas
         </h1>
         <p className="font-body text-body-md text-on-surface-variant">
           Las consultas de esta sede. Para atender a un paciente, ábrelo desde Admisión (Atender) o desde su ficha en Pacientes.
         </p>
+        <BlankConsultationButton />
       </header>
 
       <SegmentedControl label="Estado de las consultas" options={FILTERS} value={filter} onChange={(next) => setFilter(next as EncounterStatus | 'all')} />

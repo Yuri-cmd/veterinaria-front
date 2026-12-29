@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { fieldErrors } from '../../../shared/api'
 import { usePermissions, useSession } from '../../../shared/auth'
+import { useActiveBranch } from '../../../shared/branch'
 import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
 import { Alert, Badge, Button, FormField, Input, Select, Spinner } from '../../../shared/ui'
 import { admissionMessage, useAdmission, useAdmissionMutations, useCancellationReasons, useScales, type AdmissionDetail as AdmissionData, type DestinationCode } from '../api'
@@ -47,7 +48,7 @@ function Content({ admission, step, onStep, onClose }: ContentProps) {
   const alerts = usePatientAlerts(admission.patient.id)
   const { transition } = useAdmissionMutations()
   const session = useSession().data
-  const activeBranch = session?.branches.find((branch) => branch.id === session.active_branch_id)
+  const activeBranch = useActiveBranch().active
   const next = (to: string) => admission.allowed_next.some((entry) => entry.value === to)
   const closed = admission.status === 'done' || admission.status === 'cancelled'
   const go = (to: 'in_triage' | 'in_care' | 'done') => transition.mutate({ id: admission.id, to, lockVersion: admission.lock_version }, { onSuccess: to === 'in_triage' ? undefined : onClose })

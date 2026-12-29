@@ -6,6 +6,7 @@ import { useQueueRealtime } from '../realtime'
 import { AdmissionCard } from '../components/AdmissionCard'
 import { AdmissionDetail } from '../components/AdmissionDetail'
 import { ArrivalForm } from '../components/ArrivalForm'
+import { BlankTriageButton } from '../components/BlankTriageButton'
 
 type Mode = { kind: 'none' } | { kind: 'arrive' } | { kind: 'detail'; id: string }
 
@@ -35,7 +36,10 @@ export function AdmissionPage() {
           </h1>
           <p className="font-body text-body-md text-on-surface-variant">Quién llegó, quién espera y quién está en atención en esta sede.</p>
         </div>
-        {canArrive && <Button onClick={() => setMode({ kind: 'arrive' })}>Registrar llegada</Button>}
+        <div className="flex flex-wrap gap-gutter-sm">
+          <BlankTriageButton />
+          {canArrive && <Button onClick={() => setMode({ kind: 'arrive' })}>Registrar llegada</Button>}
+        </div>
       </header>
 
       {mode.kind === 'arrive' && (

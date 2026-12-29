@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useSession } from '../../../shared/auth'
+import { useActiveBranch } from '../../../shared/branch'
 import { usePermissions } from '../../../shared/auth'
 import { useCatalog } from '../../../shared/catalogs'
 import { MergeHistory } from '../../../shared/merge'
@@ -207,7 +208,7 @@ export function PatientDetail({ patient, onEdit, onMerge, onConsult, onHistory, 
   const canBackground = can('patients.background.view')
   const [tab, setTab] = useState<'summary' | 'emergency' | 'alerts' | 'guardians' | 'background'>('summary')
   const session = useSession().data
-  const activeBranch = session?.branches.find((branch) => branch.id === session.active_branch_id)
+  const activeBranch = useActiveBranch().active
   const printLabelNow = () =>
     void printLabel(
       { id: patient.id, code: patient.code, name: patient.name, description: [nameOf(species, patient.species), patient.breed ? nameOf(breeds, patient.breed) : null].filter(Boolean).join(' · ') },
