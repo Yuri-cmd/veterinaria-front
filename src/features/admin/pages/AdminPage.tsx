@@ -4,6 +4,7 @@ import { Tabs } from '../../../shared/ui'
 import { BranchesPanel } from '../components/BranchesPanel'
 import { BranchListPanel } from '../components/BranchListPanel'
 import { CatalogsPanel } from '../components/CatalogsPanel'
+import { DiagnosesPanel } from '../components/DiagnosesPanel'
 import { ClinicDataPanel, ClinicPlanPanel, ClinicSecurityView } from '../components/ClinicPanels'
 import { HolidaysPanel } from '../components/HolidaysPanel'
 import { MedicationsPanel } from '../components/MedicationsPanel'
@@ -84,8 +85,11 @@ const SECTIONS: readonly AdminSection[] = [
   {
     value: 'catalogos',
     label: 'Catálogos',
-    hint: 'Las listas que usa el sistema: especies, razas, unidades, vías de administración…',
-    views: [{ value: 'catalogos', label: 'Catálogos', anyOf: ['catalogs.catalog.view', 'admin.catalogs.manage'], panel: () => <CatalogsPanel /> }],
+    hint: 'Las listas que usa el sistema: especies, razas, unidades, vías de administración, diagnósticos…',
+    views: [
+      { value: 'catalogos', label: 'Listas', anyOf: ['catalogs.catalog.view', 'admin.catalogs.manage'], panel: () => <CatalogsPanel /> },
+      { value: 'diagnosticos', label: 'Diagnósticos', anyOf: ['clinical.diagnosis.manage'], panel: () => <DiagnosesPanel /> },
+    ],
   },
 ]
 
