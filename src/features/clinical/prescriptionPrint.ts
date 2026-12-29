@@ -12,11 +12,14 @@ function doseText(item: Prescription['items'][number]): string {
   return `${base}${total}${every}${days}`
 }
 
+/** La concentración con que se recetó; las recetas anteriores a guardarla usan la del catálogo. */
+const concentrationOf = (item: { concentration?: string | null; medication: { concentration: string | null } | null }) => item.concentration ?? item.medication?.concentration ?? null
+
 /** Documento imprimible de una receta emitida (A5 vertical). Todo texto de la persona va escapado. */
 export function buildPrescriptionHtml(prescription: Prescription, patientName: string | null, clinicName: string | null): string {
   const rows = prescription.items
     .map(
-      (item, index) => `<li><strong>${index + 1}. ${escapeHtml(item.medication?.name ?? '')}</strong>${item.medication?.concentration ? ` · ${escapeHtml(item.medication.concentration)}` : ''}
+      (item, index) => `<li><strong>${index + 1}. ${escapeHtml(item.medication?.name ?? '')}</strong>${concentrationOf(item) ? ` · ${escapeHtml(concentrationOf(item) as string)}` : ''}
         <div>${escapeHtml(doseText(item))} · vía ${escapeHtml(item.route)}</div>${item.instructions ? `<div class="note">${escapeHtml(item.instructions)}</div>` : ''}</li>`,
     )
     .join('')

@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { formMessage } from '../../../shared/api'
 import { usePermissions } from '../../../shared/auth'
 import { Alert, Badge, Button, FormField, Icon, Input, Modal, Select, Textarea } from '../../../shared/ui'
+import { usePrescriptions } from '../prescriptionsApi'
 import { usePlanMutations, useTreatmentPlans, type PlanEvent, type TreatmentPlan } from '../plansApi'
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date())
@@ -58,10 +59,14 @@ function PlanForm({ patientId, encounterId, plan, onClose }: { patientId: string
   const [starts, setStarts] = useState(plan?.starts_on ?? today())
   const [ends, setEnds] = useState(plan?.ends_on ?? '')
   const [control, setControl] = useState(plan?.next_control_on ?? '')
+  const [prescription, setPrescription] = useState(plan?.prescription_id ?? '')
+  const prescriptions = usePrescriptions(patientId, null).data ?? []
   const mutation = plan === null ? create : update
+  // Las emitidas, más la que ya estaba enlazada aunque después se haya anulado o reemplazado.
+  const linkable = prescriptions.filter((row) => row.status === 'issued' || row.id === plan?.prescription_id)
 
   const submit = () => {
-    const input = { title: title.trim(), instructions: instructions.trim() || null, starts_on: starts, ends_on: ends || null, next_control_on: control || null }
+    const input = { title: title.trim(), instructions: instructions.trim() || null, starts_on: starts, ends_on: ends || null, next_control_on: control || null, prescription_id: prescription || null }
     if (plan === null) create.mutate({ patient_id: patientId, encounter_id: encounterId, ...input }, { onSuccess: onClose })
     else update.mutate({ id: plan.id, lock_version: plan.lock_version, ...input }, { onSuccess: onClose })
   }
@@ -71,6 +76,21 @@ function PlanForm({ patientId, encounterId, plan, onClose }: { patientId: string
       <FormField label="Nombre del plan" hint="Por ejemplo: recuperación de la pata, control de peso.">
         {(controlProps) => <Input {...controlProps} maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} />}
       </FormField>
+      {linkable.length > 0 && (
+        <FormField label="Receta del plan" hint="Opcional.">
+          {(controlProps) => (
+            <Select
+              {...controlProps}
+              value={prescription}
+              onChange={setPrescription}
+              options={[
+                { value: '', label: 'Ninguna' },
+                ...linkable.map((row) => ({ value: row.id, label: [row.code, row.items.map((item) => item.medication?.name).filter(Boolean).join(', ')].filter(Boolean).join(' · ') })),
+              ]}
+            />
+          )}
+        </FormField>
+      )}
       <FormField label="Indicaciones" hint="Opcional. Cuidados, dieta, reposo, terapias.">
         {(controlProps) => <Textarea {...controlProps} rows={4} maxLength={2000} value={instructions} onChange={(event) => setInstructions(event.target.value)} />}
       </FormField>
@@ -184,6 +204,12 @@ export function TreatmentPlansSection({ patientId, encounterId = null, readOnly 
                   {plan.next_control_on && open ? ` · control el ${day(plan.next_control_on)}` : ''}
                   {plan.author ? ` · ${plan.author}` : ''}
                 </span>
+                {plan.prescription_code && (
+                  <span className="text-on-surface-variant">
+                    Receta {plan.prescription_code}: {plan.prescription_medications.join(', ')}
+                    {plan.prescription_status_label && plan.prescription_status_label !== 'Emitida' ? ` (${plan.prescription_status_label.toLowerCase()})` : ''}
+                  </span>
+                )}
                 {plan.status_reason && <span className="text-on-surface-variant">Motivo: {plan.status_reason}</span>}
                 <details>
                   <summary className="cursor-pointer text-primary">Historial ({plan.events.length})</summary>

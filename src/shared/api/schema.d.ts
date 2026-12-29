@@ -13367,6 +13367,9 @@ export interface operations {
                             transitions: unknown[];
                             prescription_id: string | null;
                             prescription_code: string | null;
+                            /** @enum {string|null} */
+                            prescription_status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada" | null;
+                            prescription_medications: string[];
                             author: string | null;
                             lock_version: number;
                             events: {
@@ -13422,6 +13425,9 @@ export interface operations {
                             transitions: unknown[];
                             prescription_id: string | null;
                             prescription_code: string | null;
+                            /** @enum {string|null} */
+                            prescription_status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada" | null;
+                            prescription_medications: string[];
                             author: string | null;
                             lock_version: number;
                             events: {
@@ -13479,6 +13485,9 @@ export interface operations {
                             transitions: unknown[];
                             prescription_id: string | null;
                             prescription_code: string | null;
+                            /** @enum {string|null} */
+                            prescription_status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada" | null;
+                            prescription_medications: string[];
                             author: string | null;
                             lock_version: number;
                             events: {
@@ -13540,6 +13549,9 @@ export interface operations {
                             transitions: unknown[];
                             prescription_id: string | null;
                             prescription_code: string | null;
+                            /** @enum {string|null} */
+                            prescription_status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada" | null;
+                            prescription_medications: string[];
                             author: string | null;
                             lock_version: number;
                             events: {
@@ -13601,6 +13613,9 @@ export interface operations {
                             transitions: unknown[];
                             prescription_id: string | null;
                             prescription_code: string | null;
+                            /** @enum {string|null} */
+                            prescription_status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada" | null;
+                            prescription_medications: string[];
                             author: string | null;
                             lock_version: number;
                             events: {

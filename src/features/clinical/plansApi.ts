@@ -24,6 +24,8 @@ export interface TreatmentPlan {
   transitions: TreatmentPlan['status'][]
   prescription_id: string | null
   prescription_code: string | null
+  prescription_status_label: string | null
+  prescription_medications: string[]
   author: string | null
   lock_version: number
   events: PlanEvent[]
@@ -35,6 +37,7 @@ export interface PlanInput {
   starts_on: string
   ends_on: string | null
   next_control_on: string | null
+  prescription_id: string | null
 }
 
 const plansKey = ['treatment-plans'] as const

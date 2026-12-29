@@ -17,6 +17,7 @@ export interface Medication {
 export interface PrescriptionItem {
   id: string
   medication: Medication | null
+  concentration?: string | null
   dose_amount: number
   dose_unit: string
   route: string
