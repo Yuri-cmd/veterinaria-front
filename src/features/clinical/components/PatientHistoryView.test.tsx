@@ -22,6 +22,9 @@ const HISTORY = {
   active_medications: [
     { prescription_id: 'RX1', prescription_code: 'REC-2027-000001', item_id: 'I1', medication: 'Amoxicilina', dose_amount: 20, dose_unit: 'mg_kg', route: 'oral', frequency_hours: 12, duration_days: 7, prescriber: 'Dra. Rosa Vega', started_at: '2027-01-20T10:00:00Z', ends_at: '2027-01-27T10:00:00Z', last_administration: { status: 'given', status_label: 'Administrada', at: '2027-01-21T08:00:00Z' } },
   ],
+  prescriptions: [
+    { id: 'RX1', code: 'REC-2027-000001', version: 1, status: 'issued', status_label: 'Emitida', occurred_at: '2027-01-10T15:00:00Z', encounter_id: 'E1', staff: 'Dra. Rosa Vega', medications: ['Amoxicilina'] },
+  ],
   weights: [
     { id: 'W1', measured_at: '2027-01-01T10:00:00Z', weight_kg: 11.8 },
     { id: 'W2', measured_at: '2027-01-20T10:00:00Z', weight_kg: 12.4 },
@@ -69,7 +72,7 @@ function setup(permissions = ['clinical.encounter.view', 'clinical.encounter.edi
       }
       if (url.includes('/history')) {
         queries.push(url.split('?')[1] ?? '')
-        return json({ data: url.includes('diagnosis=lepto') ? { ...HISTORY, encounters: [] } : HISTORY })
+        return json({ data: url.includes('diagnosis=lepto') ? { ...HISTORY, encounters: [], prescriptions: [] } : HISTORY })
       }
       if (url.includes('/problems')) return json({ data: [{ id: 'PR1', status: 'active', status_label: 'Activo', onset_date: '2027-01-02', resolved_on: null, source_encounter_id: 'E1', diagnosis: { id: 'D1', name: 'Gastritis' } }] })
       if (url.includes('/alerts')) return json({ data: [] })
@@ -100,8 +103,11 @@ describe('PatientHistoryView', () => {
     expect(screen.getByText(/PAC-000001 · 2 consultas/)).toBeInTheDocument()
     expect(await screen.findByText(/desde 2 de enero de 2027/)).toBeInTheDocument()
     expect(await screen.findByText(/Temp\. 39\.1 °C/)).toBeInTheDocument()
-    const timeline = screen.getByRole('list', { name: 'Consultas del paciente' })
-    expect(within(timeline).getAllByRole('listitem')).toHaveLength(2)
+    const timeline = screen.getByRole('list', { name: 'Eventos del paciente' })
+    const items = within(timeline).getAllByRole('listitem')
+    expect(items).toHaveLength(3)
+    // Ordenadas por fecha: la receta queda entre las dos consultas.
+    expect(within(items[1]).getByText(/REC-2027-000001/)).toBeInTheDocument()
     expect(within(timeline).getByText('Gastritis · Confirmado')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Iniciar consulta' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Curva de peso: 2 pesajes, el último de 12.4 kg/ })).toBeInTheDocument()
@@ -125,7 +131,7 @@ describe('PatientHistoryView', () => {
     await user.type(screen.getByLabelText('Diagnóstico'), 'lepto')
 
     await waitFor(() => expect(queries.some((query) => query.includes('diagnosis=lepto'))).toBe(true))
-    expect(await screen.findByText('Ninguna consulta coincide con esos filtros.')).toBeInTheDocument()
+    expect(await screen.findByText('Nada coincide con esos filtros.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Quitar filtros' })).toBeInTheDocument()
   })
 

@@ -287,12 +287,25 @@ export interface ActiveMedication {
   last_administration: { status: string; status_label: string; at: string } | null
 }
 
+export interface HistoryPrescription {
+  id: string
+  code: string | null
+  version: number
+  status: string
+  status_label: string
+  occurred_at: string
+  encounter_id: string | null
+  staff: string | null
+  medications: string[]
+}
+
 export interface PatientHistory {
   patient: { id: string; name: string | null; code: string | null; species: string | null; status: string }
   total: number
   staff_options: { id: string; name: string }[]
   latest_vitals: VitalReading | null
   active_medications: ActiveMedication[]
+  prescriptions: HistoryPrescription[]
   weights: { id: string; measured_at: string; weight_kg: number }[]
   encounters: HistoryEncounter[]
 }

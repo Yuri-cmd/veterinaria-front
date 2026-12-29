@@ -41,6 +41,10 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
   if (history.isLoading) return <Spinner />
   if (history.isError || !data) return <Alert tone="error">No se pudo cargar la historia clínica.</Alert>
 
+  const events = [
+    ...data.encounters.map((encounter) => ({ at: encounter.occurred_at, encounter, prescription: null })),
+    ...data.prescriptions.map((prescription) => ({ at: prescription.occurred_at, encounter: null, prescription })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   const staff = [{ value: '', label: 'Todos los profesionales' }, ...data.staff_options.map((option) => ({ value: option.id, label: option.name }))]
   const kinds = [{ value: '', label: 'Todos los tipos' }, ...Object.entries(definition.data?.kinds ?? {}).map(([value, label]) => ({ value, label }))]
 
@@ -158,11 +162,32 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
             </Button>
           )}
         </div>
-        {data.encounters.length === 0 ? (
-          <p className="font-body text-body-md text-on-surface-variant">{filtered ? 'Ninguna consulta coincide con esos filtros.' : 'Este paciente aún no tiene consultas.'}</p>
+        {events.length === 0 ? (
+          <p className="font-body text-body-md text-on-surface-variant">{filtered ? 'Nada coincide con esos filtros.' : 'Este paciente aún no tiene consultas ni recetas.'}</p>
         ) : (
-          <ol aria-label="Consultas del paciente" className="flex flex-col gap-gutter-sm border-l-2 border-outline-variant pl-gutter-md">
-            {data.encounters.map((encounter) => (
+          <ol aria-label="Eventos del paciente" className="flex flex-col gap-gutter-sm border-l-2 border-outline-variant pl-gutter-md">
+            {events.map(({ encounter, prescription }) =>
+              prescription ? (
+                <li key={prescription.id} className="flex flex-wrap items-start justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md">
+                  <div className="flex flex-col gap-gutter-xs">
+                    <span className="font-title text-title-md text-on-surface">
+                      {when(prescription.occurred_at)} <span className="font-body text-body-md text-on-surface-variant">· Receta</span>
+                    </span>
+                    <span className="font-body text-body-md text-on-surface-variant">
+                      {prescription.code}
+                      {prescription.version > 1 ? ` v${prescription.version}` : ''} · {prescription.staff ?? 'sin profesional'} · {prescription.medications.join(', ')}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-gutter-sm">
+                    <Badge tone={prescription.status === 'void' ? 'danger' : 'success'}>{prescription.status_label}</Badge>
+                    {prescription.encounter_id && (
+                      <Button variant="secondary" size="sm" aria-label={`Ver la receta ${prescription.code ?? ''}`} onClick={() => void navigate(`/historias?consulta=${prescription.encounter_id}`)}>
+                        Ver
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ) : (
               <li key={encounter.id} className="flex flex-wrap items-start justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md">
                 <div className="flex flex-col gap-gutter-xs">
                   <span className="font-title text-title-md text-on-surface">
@@ -189,7 +214,8 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
                   </Button>
                 </div>
               </li>
-            ))}
+              ),
+            )}
           </ol>
         )}
       </section>
