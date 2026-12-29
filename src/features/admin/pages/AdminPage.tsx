@@ -6,6 +6,7 @@ import { BranchListPanel } from '../components/BranchListPanel'
 import { CatalogsPanel } from '../components/CatalogsPanel'
 import { ClinicDataPanel, ClinicPlanPanel, ClinicSecurityView } from '../components/ClinicPanels'
 import { HolidaysPanel } from '../components/HolidaysPanel'
+import { MedicationsPanel } from '../components/MedicationsPanel'
 import { RolesPanel } from '../components/RolesPanel'
 import { BlocksPanel } from '../components/BlocksPanel'
 import { ServicesPanel } from '../components/ServicesPanel'
@@ -63,6 +64,12 @@ const SECTIONS: readonly AdminSection[] = [
       { value: 'servicios', label: 'Servicios', anyOf: ['scheduling.service.manage'], panel: () => <ServicesPanel /> },
       { value: 'bloqueos', label: 'Bloqueos', anyOf: ['scheduling.resource_block.manage'], panel: () => <BlocksPanel /> },
     ],
+  },
+  {
+    value: 'farmacia',
+    label: 'Farmacia',
+    hint: 'Los medicamentos que se recetan y sus dosis máximas por especie.',
+    views: [{ value: 'medicamentos', label: 'Medicamentos', anyOf: ['pharmacy.medication.manage'], panel: () => <MedicationsPanel /> }],
   },
   {
     value: 'equipo',

@@ -1468,6 +1468,23 @@ export interface paths {
         patch: operations["pharmacy.medications.update"];
         trace?: never;
     };
+    "/pharmacy/medications/{medication}/dose-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reemplaza los máximos por especie de un medicamento */
+        put: operations["pharmacy.medications.limits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clients/{client}/merge": {
         parameters: {
             query?: never;
@@ -8959,6 +8976,12 @@ export interface operations {
                             presentation: string | null;
                             is_controlled: boolean;
                             is_active: boolean;
+                            dose_limits: {
+                                species: string;
+                                unit: string;
+                                max_per_dose: number;
+                                max_per_day: number | null;
+                            }[];
                         };
                     };
                 };
@@ -8998,6 +9021,66 @@ export interface operations {
                             presentation: string | null;
                             is_controlled: boolean;
                             is_active: boolean;
+                            dose_limits: {
+                                species: string;
+                                unit: string;
+                                max_per_dose: number;
+                                max_per_day: number | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.medications.limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                medication: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    limits: {
+                        species: string;
+                        /** @enum {string} */
+                        unit: "mcg_kg" | "mg_kg" | "g_kg" | "ml_kg" | "iu_kg";
+                        max_per_dose: number;
+                        max_per_day?: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            active_ingredient: string;
+                            form: string;
+                            concentration: string | null;
+                            presentation: string | null;
+                            is_controlled: boolean;
+                            is_active: boolean;
+                            dose_limits: {
+                                species: string;
+                                unit: string;
+                                max_per_dose: number;
+                                max_per_day: number | null;
+                            }[];
                         };
                     };
                 };
@@ -10903,7 +10986,22 @@ export interface operations {
                             created_at: string;
                             allergy_overrides: number;
                             items: string[];
-                            warnings: string;
+                            warnings: ({
+                                /** @constant */
+                                code: "controlled";
+                                message: string;
+                            } & {
+                                [key: string]: {
+                                    /** @constant */
+                                    code: "weight_missing";
+                                    /** @constant */
+                                    message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
+                                } | {
+                                    /** @constant */
+                                    code: "weight_stale";
+                                    message: string;
+                                };
+                            }) | string[];
                         }[];
                     };
                 };
@@ -10957,20 +11055,22 @@ export interface operations {
                             created_at: string;
                             allergy_overrides: number;
                             items: string[];
-                            warnings: ({
-                                /** @constant */
-                                code: "weight_missing";
-                                /** @constant */
-                                message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
-                            } | {
-                                /** @constant */
-                                code: "weight_stale";
-                                message: string;
-                            } | {
+                            warnings: {
                                 /** @constant */
                                 code: "controlled";
                                 message: string;
-                            })[];
+                            } & {
+                                [key: string]: {
+                                    /** @constant */
+                                    code: "weight_missing";
+                                    /** @constant */
+                                    message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
+                                } | {
+                                    /** @constant */
+                                    code: "weight_stale";
+                                    message: string;
+                                };
+                            };
                         };
                     };
                 };
@@ -11022,20 +11122,22 @@ export interface operations {
                             created_at: string;
                             allergy_overrides: number;
                             items: string[];
-                            warnings: ({
-                                /** @constant */
-                                code: "weight_missing";
-                                /** @constant */
-                                message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
-                            } | {
-                                /** @constant */
-                                code: "weight_stale";
-                                message: string;
-                            } | {
+                            warnings: {
                                 /** @constant */
                                 code: "controlled";
                                 message: string;
-                            })[];
+                            } & {
+                                [key: string]: {
+                                    /** @constant */
+                                    code: "weight_missing";
+                                    /** @constant */
+                                    message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
+                                } | {
+                                    /** @constant */
+                                    code: "weight_stale";
+                                    message: string;
+                                };
+                            };
                         };
                     };
                 };
@@ -11114,20 +11216,22 @@ export interface operations {
                             created_at: string;
                             allergy_overrides: number;
                             items: string[];
-                            warnings: ({
-                                /** @constant */
-                                code: "weight_missing";
-                                /** @constant */
-                                message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
-                            } | {
-                                /** @constant */
-                                code: "weight_stale";
-                                message: string;
-                            } | {
+                            warnings: {
                                 /** @constant */
                                 code: "controlled";
                                 message: string;
-                            })[];
+                            } & {
+                                [key: string]: {
+                                    /** @constant */
+                                    code: "weight_missing";
+                                    /** @constant */
+                                    message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
+                                } | {
+                                    /** @constant */
+                                    code: "weight_stale";
+                                    message: string;
+                                };
+                            };
                         };
                     };
                 };
@@ -11184,20 +11288,22 @@ export interface operations {
                             created_at: string;
                             allergy_overrides: number;
                             items: string[];
-                            warnings: ({
-                                /** @constant */
-                                code: "weight_missing";
-                                /** @constant */
-                                message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
-                            } | {
-                                /** @constant */
-                                code: "weight_stale";
-                                message: string;
-                            } | {
+                            warnings: {
                                 /** @constant */
                                 code: "controlled";
                                 message: string;
-                            })[];
+                            } & {
+                                [key: string]: {
+                                    /** @constant */
+                                    code: "weight_missing";
+                                    /** @constant */
+                                    message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
+                                } | {
+                                    /** @constant */
+                                    code: "weight_stale";
+                                    message: string;
+                                };
+                            };
                         };
                     };
                 };
@@ -11250,20 +11356,22 @@ export interface operations {
                             created_at: string;
                             allergy_overrides: number;
                             items: string[];
-                            warnings: ({
-                                /** @constant */
-                                code: "weight_missing";
-                                /** @constant */
-                                message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
-                            } | {
-                                /** @constant */
-                                code: "weight_stale";
-                                message: string;
-                            } | {
+                            warnings: {
                                 /** @constant */
                                 code: "controlled";
                                 message: string;
-                            })[];
+                            } & {
+                                [key: string]: {
+                                    /** @constant */
+                                    code: "weight_missing";
+                                    /** @constant */
+                                    message: "El paciente no tiene un peso registrado: no se puede calcular la dosis por kilo.";
+                                } | {
+                                    /** @constant */
+                                    code: "weight_stale";
+                                    message: string;
+                                };
+                            };
                         };
                     };
                 };
