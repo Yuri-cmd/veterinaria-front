@@ -39,3 +39,9 @@ describe('previewDose', () => {
     expect(previewDose(line(), context({ weight_kg: null }))).toEqual({ summary: [], warnings: ['Falta el peso del paciente: no se puede calcular la dosis por kilo.'] })
   })
 })
+
+describe('previewDose con una reacción previa', () => {
+  it('avisa apenas se elige el medicamento', () => {
+    expect(previewDose(line({ dose_amount: '' }), context({ reactions: { M1: 'Ya reaccionó.' } }))).toEqual({ summary: [], warnings: ['Ya reaccionó.'] })
+  })
+})

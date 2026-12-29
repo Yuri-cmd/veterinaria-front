@@ -13,6 +13,7 @@ import {
   type Prescription,
 } from '../prescriptionsApi'
 import { PrescriptionForm } from './PrescriptionForm'
+import { ReactionDialog } from './ReactionDialog'
 import { TreatmentSection } from './TreatmentSection'
 
 const STATUS_TONE = { draft: 'neutral', issued: 'success', superseded: 'neutral', void: 'danger' } as const
@@ -96,7 +97,7 @@ function VoidDialog({ prescription, patientId, onDone, onCancel }: { prescriptio
 function Card({ prescription, patientId, patientName, encounterId, readOnly }: { prescription: Prescription; patientId: string; patientName: string | null; encounterId: string; readOnly: boolean }) {
   const { can } = usePermissions()
   const mutations = usePrescriptionMutations(patientId)
-  const [dialog, setDialog] = useState<'edit' | 'allergy' | 'void' | null>(null)
+  const [dialog, setDialog] = useState<'reaction' | 'edit' | 'allergy' | 'void' | null>(null)
   const [conflicts, setConflicts] = useState<AllergyConflict[]>([])
   const issuer = can('pharmacy.prescription.issue')
   const draft = prescription.status === 'draft'
@@ -138,7 +139,7 @@ function Card({ prescription, patientId, patientName, encounterId, readOnly }: {
       {prescription.void_reason && <p className="font-body text-body-md text-error">Anulada: {prescription.void_reason}</p>}
       {draft &&
         prescription.warnings.map((warning) => (
-          <Alert key={warning.code} tone="info">
+          <Alert key={warning.message} tone="info">
             {warning.message}
           </Alert>
         ))}
@@ -162,6 +163,11 @@ function Card({ prescription, patientId, patientName, encounterId, readOnly }: {
             Imprimir
           </Button>
         )}
+        {prescription.status === 'issued' && can('clinical.medication.administer') && (
+          <Button variant="ghost" size="sm" onClick={() => setDialog('reaction')}>
+            Reacción adversa
+          </Button>
+        )}
         {prescription.status === 'issued' && can('pharmacy.prescription.modify') && (
           <Button variant="secondary" size="sm" disabled={mutations.revise.isPending} onClick={() => mutations.revise.mutate(prescription.id)}>
             Modificar
@@ -182,6 +188,11 @@ function Card({ prescription, patientId, patientName, encounterId, readOnly }: {
       {dialog === 'allergy' && (
         <Modal label="Alergia registrada" onClose={() => setDialog(null)}>
           <AllergyDialog conflicts={conflicts} busy={mutations.issue.isPending} error={message} onConfirm={issue} onCancel={() => setDialog(null)} />
+        </Modal>
+      )}
+      {dialog === 'reaction' && (
+        <Modal label="Reacción adversa" onClose={() => setDialog(null)}>
+          <ReactionDialog prescription={prescription} onDone={() => setDialog(null)} onCancel={() => setDialog(null)} />
         </Modal>
       )}
       {dialog === 'void' && (

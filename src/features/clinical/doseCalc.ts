@@ -52,19 +52,22 @@ export interface DosePreview {
  */
 export function previewDose(line: DoseLine, context: DoseContext): DosePreview | null {
   const amount = toNumber(line.dose_amount)
-  if (!(amount > 0) || line.dose_unit === '') return null
+  // La reacción previa se avisa apenas se elige el medicamento, aunque aún no haya dosis.
+  const reaction = context.reactions?.[line.medication.id]
+  const known = reaction ? [reaction] : []
+  if (!(amount > 0) || line.dose_unit === '') return reaction ? { summary: [], warnings: known } : null
 
   const perKg = line.dose_unit.endsWith(PER_KG)
   const base = perKg ? line.dose_unit.slice(0, -PER_KG.length) : line.dose_unit
   const weight = context.weight_kg
-  if (perKg && weight === null) return { summary: [], warnings: ['Falta el peso del paciente: no se puede calcular la dosis por kilo.'] }
+  if (perKg && weight === null) return { summary: [], warnings: [...known, 'Falta el peso del paciente: no se puede calcular la dosis por kilo.'] }
 
   const total = perKg ? amount * (weight as number) : amount
   const unit = doseUnitLabel(base)
   const hours = Number(line.frequency_hours)
   const days = Number(line.duration_days)
   const summary = [`${formatAmount(total)} ${unit} por toma${perKg ? ` (${formatAmount(weight as number)} kg)` : ''}`]
-  const warnings: string[] = []
+  const warnings: string[] = [...known]
 
   const strength = parseStrength(line.medication)
   const volume = strength && base in MILLIGRAMS ? (total * MILLIGRAMS[base]) / strength.mg : null

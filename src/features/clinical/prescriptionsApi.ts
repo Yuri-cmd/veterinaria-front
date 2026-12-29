@@ -83,6 +83,8 @@ export interface DoseContext {
   weight_kg: number | null
   weight_measured_at: string | null
   weight_stale: boolean
+  /** Aviso por medicamento que el paciente ya no toleró, por id. */
+  reactions?: Record<string, string>
   limits: { medication_id: string; unit: string; max_per_dose: number; max_per_day: number | null }[]
 }
 

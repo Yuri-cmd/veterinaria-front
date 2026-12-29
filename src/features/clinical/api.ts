@@ -1,3 +1,4 @@
+import type { AdverseReaction } from './reactionsApi'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiFetch } from '../../shared/api'
 
@@ -311,6 +312,7 @@ export interface PatientHistory {
   staff_options: { id: string; name: string }[]
   latest_vitals: VitalReading | null
   active_medications: ActiveMedication[]
+  adverse_reactions?: AdverseReaction[]
   prescriptions: HistoryPrescription[]
   weights: { id: string; measured_at: string; weight_kg: number }[]
   encounters: HistoryEncounter[]

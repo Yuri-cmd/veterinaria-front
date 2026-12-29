@@ -7,6 +7,7 @@ import { doseUnitLabel } from '../prescriptionsApi'
 import { usePatientHistory, usePatientProblems, useEncounterForm, type ActiveMedication, type HistoryFilters } from '../api'
 import { describeVitals } from '../vitals'
 import { AttachmentsSection } from './AttachmentsSection'
+import { ReactionList } from './ReactionList'
 import { ExportHistoryForm } from './ExportHistoryForm'
 import { WeightChart } from './WeightChart'
 
@@ -133,6 +134,8 @@ export function PatientHistoryView({ patientId, onBack }: { patientId: string; o
           </ul>
         )}
       </section>
+
+      <ReactionList reactions={data.adverse_reactions ?? []} />
 
       <AttachmentsSection patientId={patientId} />
 

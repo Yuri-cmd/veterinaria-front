@@ -133,6 +133,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pharmacy/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pharmacy.reactions.index"];
+        put?: never;
+        post: operations["pharmacy.reactions.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/reactions/{reaction}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pharmacy.reactions.void"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scheduling/appointments": {
         parameters: {
             query?: never;
@@ -3031,6 +3063,18 @@ export interface components {
          * @enum {string}
          */
         AdmissionStatus: "waiting" | "in_triage" | "waiting_care" | "in_care" | "done" | "cancelled";
+        /** AdverseReactionRequest */
+        AdverseReactionRequest: {
+            patient_id: string;
+            medication_id: string;
+            prescription_id?: string | null;
+            /** @enum {string} */
+            severity: "mild" | "moderate" | "severe" | "life_threatening";
+            description: string;
+            /** Format: date */
+            occurred_on: string;
+            also_allergy?: boolean;
+        };
         /** AlertResource */
         AlertResource: {
             id: string;
@@ -3436,7 +3480,8 @@ export interface components {
         MedicationRequest: {
             name: string;
             active_ingredient: string;
-            form: string;
+            /** @enum {string} */
+            form: "tablet" | "capsule" | "oral_suspension" | "oral_solution" | "injectable" | "topical" | "ophthalmic" | "otic" | "other";
             concentration?: string | null;
             presentation?: string | null;
             is_controlled?: boolean;
@@ -4983,6 +5028,128 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.reactions.index": {
+        parameters: {
+            query: {
+                patient_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            medication: string;
+                            active_ingredient: string;
+                            severity: string;
+                            severity_label: string;
+                            description: string;
+                            occurred_on: string;
+                            recorded_by: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.reactions.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdverseReactionRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            medication: string;
+                            active_ingredient: string;
+                            severity: string;
+                            severity_label: string;
+                            description: string;
+                            occurred_on: string;
+                            recorded_by: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.reactions.void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reaction: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            medication: string;
+                            active_ingredient: string;
+                            severity: string;
+                            severity_label: string;
+                            description: string;
+                            occurred_on: string;
+                            recorded_by: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -8959,6 +9126,7 @@ export interface operations {
                             weight_kg: number | null;
                             weight_measured_at: string | null;
                             weight_stale: boolean;
+                            reactions: string;
                             limits: {
                                 medication_id: string;
                                 unit: string;
@@ -10566,6 +10734,18 @@ export interface operations {
                                     at: string;
                                 } | null;
                             }[];
+                            adverse_reactions: {
+                                id: string;
+                                medication: string;
+                                active_ingredient: string;
+                                severity: string;
+                                severity_label: string;
+                                description: string;
+                                occurred_on: string;
+                                recorded_by: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
+                            }[];
                             prescriptions: {
                                 id: string;
                                 code: string | null;
@@ -11054,6 +11234,10 @@ export interface operations {
                                     /** @constant */
                                     code: "weight_stale";
                                     message: string;
+                                } | {
+                                    /** @constant */
+                                    code: "previous_reaction";
+                                    message: string;
                                 };
                             }) | string[];
                         }[];
@@ -11123,6 +11307,10 @@ export interface operations {
                                     /** @constant */
                                     code: "weight_stale";
                                     message: string;
+                                } | {
+                                    /** @constant */
+                                    code: "previous_reaction";
+                                    message: string;
                                 };
                             };
                         };
@@ -11189,6 +11377,10 @@ export interface operations {
                                 } | {
                                     /** @constant */
                                     code: "weight_stale";
+                                    message: string;
+                                } | {
+                                    /** @constant */
+                                    code: "previous_reaction";
                                     message: string;
                                 };
                             };
@@ -11284,6 +11476,10 @@ export interface operations {
                                     /** @constant */
                                     code: "weight_stale";
                                     message: string;
+                                } | {
+                                    /** @constant */
+                                    code: "previous_reaction";
+                                    message: string;
                                 };
                             };
                         };
@@ -11356,6 +11552,10 @@ export interface operations {
                                     /** @constant */
                                     code: "weight_stale";
                                     message: string;
+                                } | {
+                                    /** @constant */
+                                    code: "previous_reaction";
+                                    message: string;
                                 };
                             };
                         };
@@ -11423,6 +11623,10 @@ export interface operations {
                                 } | {
                                     /** @constant */
                                     code: "weight_stale";
+                                    message: string;
+                                } | {
+                                    /** @constant */
+                                    code: "previous_reaction";
                                     message: string;
                                 };
                             };
