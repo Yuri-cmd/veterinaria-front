@@ -73,6 +73,15 @@ export const APP_MODULES: readonly AppModule[] = [
     placement: 'main',
   },
   {
+    path: '/documentos',
+    label: 'Documentos',
+    icon: 'clinical_notes',
+    anyOf: ['documents.document.create'],
+    milestone: 'H03',
+    description: 'Consentimientos, informes y constancias con plantillas, numeración y firma del tutor.',
+    placement: 'main',
+  },
+  {
     path: '/laboratorio',
     label: 'Laboratorio',
     icon: 'biotech',

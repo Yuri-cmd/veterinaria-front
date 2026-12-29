@@ -64,6 +64,7 @@ const FULL_LABELS: Record<string, string> = {
   'pharmacy.prescription.issue': 'Crear y emitir recetas',
   'pharmacy.prescription.modify': 'Modificar recetas emitidas',
   'pharmacy.prescription.void': 'Anular recetas',
+  'documents.template.manage': 'Editar plantillas de documentos',
   'staff.schedule.manage': 'Gestionar horarios, ausencias y guardias',
 }
 

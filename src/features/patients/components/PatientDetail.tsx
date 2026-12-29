@@ -21,6 +21,7 @@ interface PatientDetailProps {
   /** Abre una consulta de este paciente. Solo se ofrece cuando la página lo permite (y la persona puede atender). */
   onConsult?: () => void
   onHistory?: () => void
+  onDocuments?: () => void
   onClose: () => void
 }
 
@@ -194,7 +195,7 @@ function DeathPanel({ patient, canEdit, canReverse }: { patient: Patient; canEdi
 }
 
 /** Ficha del paciente: datos, titulares con sus permisos, peso y fallecimiento; con permiso, una pestaña de antecedentes y alergias. */
-export function PatientDetail({ patient, onEdit, onMerge, onConsult, onHistory, onClose }: PatientDetailProps) {
+export function PatientDetail({ patient, onEdit, onMerge, onConsult, onHistory, onDocuments, onClose }: PatientDetailProps) {
   const { can } = usePermissions()
   const merged = patient.status === 'merged'
   const canEdit = can('patients.patient.update') && !merged
@@ -237,6 +238,7 @@ export function PatientDetail({ patient, onEdit, onMerge, onConsult, onHistory, 
             </Button>
           )}
           {onHistory && can('clinical.encounter.view') && <Button variant="secondary" onClick={onHistory}>Ver historia clínica</Button>}
+          {onDocuments && can('documents.document.create') && !merged && <Button variant="secondary" onClick={onDocuments}>Documentos</Button>}
           {onConsult && can('clinical.encounter.edit') && patient.status === 'active' && <Button onClick={onConsult}>Iniciar consulta</Button>}
           {canMerge && !merged && !deceased && (
             <Button variant="secondary" onClick={onMerge}>

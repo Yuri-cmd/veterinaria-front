@@ -809,6 +809,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/documents/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documents.records.index"];
+        put?: never;
+        post: operations["documents.records.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/records/{document}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documents.records.show"];
+        put?: never;
+        post?: never;
+        delete: operations["documents.records.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["documents.records.update"];
+        trace?: never;
+    };
+    "/documents/records/{document}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["documents.records.issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/records/{document}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["documents.records.sign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/records/{document}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["documents.records.void"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/records/{document}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["documents.records.replace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clinical/encounter-form": {
         parameters: {
             query?: never;
@@ -2497,6 +2593,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/documents/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documents.templates.index"];
+        put?: never;
+        post: operations["documents.templates.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/templates/{template}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["documents.templates.update"];
+        trace?: never;
+    };
     "/pharmacy/prescriptions/{prescription}/treatment": {
         parameters: {
             query?: never;
@@ -3005,6 +3133,12 @@ export interface components {
         /** ConfirmPasswordRequest */
         ConfirmPasswordRequest: {
             password: string;
+        };
+        /** CreateDocumentRequest */
+        CreateDocumentRequest: {
+            template_id: string;
+            patient_id: string;
+            detail?: string | null;
         };
         /** CredentialResource */
         CredentialResource: {
@@ -3605,6 +3739,11 @@ export interface components {
                 closes_at: string;
             }[];
         };
+        /** SignDocumentRequest */
+        SignDocumentRequest: {
+            client_id: string;
+            image: string;
+        };
         /** StaffResource */
         StaffResource: {
             id: string;
@@ -3804,6 +3943,20 @@ export interface components {
             created_at: string | null;
             lock_version: number;
         };
+        /**
+         * TemplateCategory
+         * @enum {string}
+         */
+        TemplateCategory: "consent" | "report" | "certificate" | "other";
+        /** TemplateRequest */
+        TemplateRequest: {
+            name: string;
+            category: components["schemas"]["TemplateCategory"];
+            body: string;
+            requires_signature?: boolean;
+            requires_credential?: boolean;
+            is_active?: boolean;
+        };
         /** TransitionAdmissionRequest */
         TransitionAdmissionRequest: {
             to: components["schemas"]["AdmissionStatus"];
@@ -3939,7 +4092,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "pharmacy.medication.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "pharmacy.dispensation.record" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "pharmacy.medication.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "pharmacy.dispensation.record" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "documents.template.manage" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -6775,6 +6928,503 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
         };
     };
+    "documents.records.index": {
+        parameters: {
+            query: {
+                patient_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                            };
+                            signers: {
+                                client_id: string;
+                                name: string;
+                                relationship: string;
+                            }[];
+                            documents: {
+                                id: string;
+                                code: string | null;
+                                title: string;
+                                body: string;
+                                /** @enum {string} */
+                                status: "draft" | "issued" | "signed" | "void" | "superseded";
+                                /** @enum {string} */
+                                status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
+                                /** @enum {string} */
+                                category: "consent" | "report" | "certificate" | "other";
+                                requires_signature: boolean;
+                                template_version: number;
+                                patient_id: string;
+                                replaces_id: string | null;
+                                content_hash: string | null;
+                                issued_at: string | null;
+                                voided_at: string | null;
+                                void_reason: string | null;
+                                created_at: string;
+                                lock_version: number;
+                                signature: {
+                                    signer_name: string;
+                                    signer_document: string;
+                                    relationship: string;
+                                    signed_at: string;
+                                    image: null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documents.records.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDocumentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "signed" | "void" | "superseded";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            requires_signature: boolean;
+                            template_version: number;
+                            patient_id: string;
+                            replaces_id: string | null;
+                            content_hash: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            created_at: string;
+                            lock_version: number;
+                            signature: {
+                                signer_name: string;
+                                signer_document: string;
+                                relationship: string;
+                                signed_at: string;
+                                image: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documents.records.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "signed" | "void" | "superseded";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            requires_signature: boolean;
+                            template_version: number;
+                            patient_id: string;
+                            replaces_id: string | null;
+                            content_hash: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            created_at: string;
+                            lock_version: number;
+                            signature: {
+                                signer_name: string;
+                                signer_document: string;
+                                relationship: string;
+                                signed_at: string;
+                                image: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "documents.records.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "documents.records.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                    lock_version: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "signed" | "void" | "superseded";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            requires_signature: boolean;
+                            template_version: number;
+                            patient_id: string;
+                            replaces_id: string | null;
+                            content_hash: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            created_at: string;
+                            lock_version: number;
+                            signature: {
+                                signer_name: string;
+                                signer_document: string;
+                                relationship: string;
+                                signed_at: string;
+                                image: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documents.records.issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lock_version: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "signed" | "void" | "superseded";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            requires_signature: boolean;
+                            template_version: number;
+                            patient_id: string;
+                            replaces_id: string | null;
+                            content_hash: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            created_at: string;
+                            lock_version: number;
+                            signature: {
+                                signer_name: string;
+                                signer_document: string;
+                                relationship: string;
+                                signed_at: string;
+                                image: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documents.records.sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignDocumentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "signed" | "void" | "superseded";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            requires_signature: boolean;
+                            template_version: number;
+                            patient_id: string;
+                            replaces_id: string | null;
+                            content_hash: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            created_at: string;
+                            lock_version: number;
+                            signature: {
+                                signer_name: string;
+                                signer_document: string;
+                                relationship: string;
+                                signed_at: string;
+                                image: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documents.records.void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "signed" | "void" | "superseded";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            requires_signature: boolean;
+                            template_version: number;
+                            patient_id: string;
+                            replaces_id: string | null;
+                            content_hash: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            created_at: string;
+                            lock_version: number;
+                            signature: {
+                                signer_name: string;
+                                signer_document: string;
+                                relationship: string;
+                                signed_at: string;
+                                image: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documents.records.replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            code: string | null;
+                            title: string;
+                            body: string;
+                            /** @enum {string} */
+                            status: "draft" | "issued" | "signed" | "void" | "superseded";
+                            /** @enum {string} */
+                            status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            requires_signature: boolean;
+                            template_version: number;
+                            patient_id: string;
+                            replaces_id: string | null;
+                            content_hash: string | null;
+                            issued_at: string | null;
+                            voided_at: string | null;
+                            void_reason: string | null;
+                            created_at: string;
+                            lock_version: number;
+                            signature: {
+                                signer_name: string;
+                                signer_document: string;
+                                relationship: string;
+                                signed_at: string;
+                                image: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "clinical.encounters.form": {
         parameters: {
             query?: never;
@@ -9358,6 +10008,38 @@ export interface operations {
                                 spo2: number | null;
                                 note: string | null;
                             } | null;
+                            active_medications: {
+                                prescription_id: string;
+                                prescription_code: string;
+                                item_id: string;
+                                medication: string | null;
+                                dose_amount: number;
+                                dose_unit: string;
+                                route: string;
+                                frequency_hours: string;
+                                duration_days: string;
+                                prescriber: string | null;
+                                started_at: string;
+                                ends_at: string | null;
+                                last_administration: {
+                                    status: string;
+                                    status_label: string;
+                                    at: string;
+                                } | null;
+                            }[];
+                            prescriptions: {
+                                id: string;
+                                code: string | null;
+                                version: number;
+                                /** @enum {string} */
+                                status: "draft" | "issued" | "superseded" | "void";
+                                /** @enum {string} */
+                                status_label: "Borrador" | "Emitida" | "Reemplazada" | "Anulada";
+                                occurred_at: string;
+                                encounter_id: string | null;
+                                staff: string;
+                                medications: string[];
+                            }[];
                             weights: {
                                 id: string;
                                 measured_at: string;
@@ -11447,6 +12129,124 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "documents.templates.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            /** @enum {string} */
+                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Otro";
+                            requires_signature: boolean;
+                            requires_credential: boolean;
+                            is_active: boolean;
+                            version: number;
+                            body: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "documents.templates.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            /** @enum {string} */
+                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Otro";
+                            requires_signature: boolean;
+                            requires_credential: boolean;
+                            is_active: boolean;
+                            version: number;
+                            body: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documents.templates.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            category: "consent" | "report" | "certificate" | "other";
+                            /** @enum {string} */
+                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Otro";
+                            requires_signature: boolean;
+                            requires_credential: boolean;
+                            is_active: boolean;
+                            version: number;
+                            body: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "pharmacy.treatment.show": {
