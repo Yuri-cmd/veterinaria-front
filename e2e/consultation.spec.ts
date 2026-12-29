@@ -108,6 +108,8 @@ test('el veterinario atiende desde la admisión: la consulta se guarda sola, se 
   await vet.getByRole('option', { name: 'mg por kilo' }).click()
   await recipe.getByRole('combobox', { name: 'Vía de Amoxicilina' }).click()
   await vet.getByRole('option', { name: 'Oral' }).click()
+  await expect(recipe.getByRole('status', { name: 'Cálculo de Amoxicilina' })).toContainText('tableta(s) de 250 mg')
+  await vet.screenshot({ path: 'e2e/_tmp/dose-calculator.png' })
   await recipe.getByRole('button', { name: 'Guardar borrador' }).click()
   await expect(vet.getByText(/250 mg por toma/)).toBeVisible()
   await vet.getByRole('button', { name: 'Emitir receta' }).click()

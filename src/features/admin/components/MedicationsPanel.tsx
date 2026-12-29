@@ -13,6 +13,19 @@ const UNITS = [
   { value: 'iu_kg', label: 'UI por kilo' },
 ]
 
+const FORMS = [
+  { value: 'tablet', label: 'Tableta' },
+  { value: 'capsule', label: 'Cápsula' },
+  { value: 'oral_suspension', label: 'Suspensión oral' },
+  { value: 'oral_solution', label: 'Solución oral' },
+  { value: 'injectable', label: 'Inyectable' },
+  { value: 'topical', label: 'Uso tópico' },
+  { value: 'ophthalmic', label: 'Oftálmico' },
+  { value: 'otic', label: 'Ótico' },
+  { value: 'other', label: 'Otra' },
+]
+const formLabel = (code: string) => FORMS.find((option) => option.value === code)?.label ?? code
+
 interface FormProps<T> {
   medication?: CatalogMedication
   pending: boolean
@@ -30,7 +43,7 @@ function MedicationForm({ medication, pending, error, onSubmit, onCancel }: Form
   const [controlled, setControlled] = useState(medication?.is_controlled ?? false)
   const [active, setActive] = useState(medication?.is_active ?? true)
   const errors = fieldErrors(error)
-  const valid = name.trim().length >= 3 && ingredient.trim().length >= 3 && form.trim().length >= 3
+  const valid = name.trim().length >= 3 && ingredient.trim().length >= 3 && form !== ''
 
   return (
     <FormShell
@@ -43,7 +56,7 @@ function MedicationForm({ medication, pending, error, onSubmit, onCancel }: Form
         onSubmit({
           name: name.trim(),
           active_ingredient: ingredient.trim(),
-          form: form.trim(),
+          form,
           concentration: concentration.trim() || null,
           presentation: presentation.trim() || null,
           is_controlled: controlled,
@@ -57,8 +70,8 @@ function MedicationForm({ medication, pending, error, onSubmit, onCancel }: Form
       <FormField label="Principio activo" hint="Con esto se avisan las alergias." error={errors.active_ingredient}>
         {(controlProps) => <Input {...controlProps} value={ingredient} onChange={(event) => setIngredient(event.target.value)} />}
       </FormField>
-      <FormField label="Forma" hint="Por ejemplo: tableta, suspensión, inyectable." error={errors.form}>
-        {(controlProps) => <Input {...controlProps} value={form} onChange={(event) => setForm(event.target.value)} />}
+      <FormField label="Forma" error={errors.form}>
+        {(controlProps) => <Select {...controlProps} value={form} onChange={setForm} options={[{ value: '', label: 'Elige la forma' }, ...FORMS]} />}
       </FormField>
       <FormField label="Concentración (opcional)" hint="Por ejemplo: 250 mg/5 ml." error={errors.concentration}>
         {(controlProps) => <Input {...controlProps} value={concentration} onChange={(event) => setConcentration(event.target.value)} />}
@@ -251,7 +264,7 @@ export function MedicationsPanel() {
                     <span className="block text-on-surface">{medication.name}</span>
                     <span className="block text-on-surface-variant">{medication.active_ingredient}</span>
                   </td>
-                  <td className="px-gutter-md py-gutter-sm">{[medication.form, medication.concentration].filter(Boolean).join(' · ')}</td>
+                  <td className="px-gutter-md py-gutter-sm">{[formLabel(medication.form), medication.concentration].filter(Boolean).join(' · ')}</td>
                   <td className="px-gutter-md py-gutter-sm">{limitText(medication) || <span className="text-on-surface-variant">Sin definir</span>}</td>
                   <td className="px-gutter-md py-gutter-sm">
                     <span className="flex flex-wrap gap-gutter-xs">

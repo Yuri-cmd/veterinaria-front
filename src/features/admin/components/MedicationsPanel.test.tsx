@@ -7,7 +7,7 @@ import { MedicationsPanel } from './MedicationsPanel'
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 const MEDICATIONS = [
-  { id: 'M1', name: 'Amoxicilina', active_ingredient: 'Amoxicilina', form: 'Tableta', concentration: '250 mg', presentation: null, is_controlled: false, is_active: true, dose_limits: [] },
+  { id: 'M1', name: 'Amoxicilina', active_ingredient: 'Amoxicilina', form: 'tablet', concentration: '250 mg', presentation: null, is_controlled: false, is_active: true, dose_limits: [] },
 ]
 
 function setup() {
@@ -38,10 +38,11 @@ describe('MedicationsPanel', () => {
     await user.click(await screen.findByRole('button', { name: '+ Nuevo medicamento' }))
     await user.type(screen.getByLabelText('Nombre'), 'Meloxicam')
     await user.type(screen.getByLabelText('Principio activo'), 'Meloxicam')
-    await user.type(screen.getByLabelText('Forma'), 'Suspensión')
+    await user.click(screen.getByRole('combobox', { name: 'Forma' }))
+    await user.click(screen.getByRole('option', { name: 'Suspensión oral' }))
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
-    expect(JSON.parse(String(sent(mock, 'POST')?.[1]?.body))).toMatchObject({ name: 'Meloxicam', form: 'Suspensión', concentration: null, is_controlled: false })
+    expect(JSON.parse(String(sent(mock, 'POST')?.[1]?.body))).toMatchObject({ name: 'Meloxicam', form: 'oral_suspension', concentration: null, is_controlled: false })
   })
 
   it('define la dosis máxima de una especie', async () => {

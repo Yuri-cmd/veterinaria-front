@@ -5,12 +5,15 @@ import { Alert, Button, FormField, Icon, Input, Select, Textarea } from '../../.
 import {
   doseUnitLabel,
   useDosageOptions,
+  useDoseContext,
   useMedicationSearch,
   usePrescriptionMutations,
+  type DoseContext,
   type Medication,
   type Prescription,
   type PrescriptionLineInput,
 } from '../prescriptionsApi'
+import { previewDose } from '../doseCalc'
 
 interface Line {
   key: string
@@ -94,6 +97,23 @@ function MedicationPicker({ taken, onPick, onClose }: { taken: Set<string>; onPi
   )
 }
 
+/** Cuánto dar, calculado mientras se escribe, y si pasa el máximo de la especie. */
+function DoseHelp({ line, context }: { line: Line; context: DoseContext | undefined }) {
+  const preview = context === undefined ? null : previewDose(line, context)
+  if (preview === null) return null
+
+  return (
+    <div role="status" aria-label={`Cálculo de ${line.medication.name}`} className="flex flex-col gap-gutter-xs">
+      {preview.summary.length > 0 && <p className="font-body text-body-md text-on-surface">{preview.summary.join(' · ')}</p>}
+      {preview.warnings.map((warning) => (
+        <Alert key={warning} tone="error">
+          {warning}
+        </Alert>
+      ))}
+    </div>
+  )
+}
+
 /** Borrador de una receta: se eligen los medicamentos y la posología es estructurada (cantidad, unidad y vía de listas). */
 export function PrescriptionForm({
   patientId,
@@ -111,6 +131,7 @@ export function PrescriptionForm({
   const { create, update } = usePrescriptionMutations(patientId)
   const routes = useCatalog('administration_route')
   const dosage = useDosageOptions()
+  const context = useDoseContext(patientId).data
   const [lines, setLines] = useState<Line[]>(() => (existing === null ? [] : fromExisting(existing)))
   const [instructions, setInstructions] = useState(existing?.instructions ?? '')
   const [picking, setPicking] = useState(existing === null)
@@ -165,6 +186,7 @@ export function PrescriptionForm({
               <FormField label="Cada cuántas horas">{(controlProps) => <Input {...controlProps} inputMode="numeric" value={line.frequency_hours} onChange={(event) => setLine(line.key, { frequency_hours: event.target.value })} />}</FormField>
               <FormField label="Por cuántos días">{(controlProps) => <Input {...controlProps} inputMode="numeric" value={line.duration_days} onChange={(event) => setLine(line.key, { duration_days: event.target.value })} />}</FormField>
             </div>
+            <DoseHelp line={line} context={context} />
             <FormField label="Indicación para el tutor" hint="Opcional. Por ejemplo: con comida.">
               {(controlProps) => <Input {...controlProps} maxLength={300} value={line.instructions} onChange={(event) => setLine(line.key, { instructions: event.target.value })} />}
             </FormField>
@@ -192,6 +214,7 @@ export function PrescriptionForm({
       <FormField label="Indicaciones generales" hint="Opcional. Cuidados, dieta o cuándo volver.">
         {(controlProps) => <Textarea {...controlProps} rows={3} maxLength={1000} value={instructions} onChange={(event) => setInstructions(event.target.value)} />}
       </FormField>
+      {context?.weight_stale && <Alert tone="info">El último peso del paciente es antiguo. Conviene pesarlo de nuevo antes de calcular.</Alert>}
       <p className="font-body text-body-md text-on-surface-variant">El peso del paciente se toma al guardar y de nuevo al emitir. Las dosis por kilo se calculan con él.</p>
       <div className="flex flex-wrap justify-end gap-gutter-sm">
         <Button variant="secondary" onClick={onCancel}>

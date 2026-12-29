@@ -13,7 +13,8 @@ test('la dirección médica crea un medicamento y le fija una dosis máxima por 
   await page.getByRole('button', { name: '+ Nuevo medicamento' }).click()
   await page.getByLabel('Nombre', { exact: true }).fill(name)
   await page.getByLabel('Principio activo').fill(name)
-  await page.getByLabel('Forma').fill('Tableta')
+  await page.getByRole('combobox', { name: 'Forma' }).click()
+  await page.getByRole('option', { name: 'Tableta' }).click()
   await page.getByRole('button', { name: 'Guardar' }).click()
 
   await page.getByLabel('Buscar medicamento').fill(name)

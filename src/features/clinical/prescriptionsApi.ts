@@ -79,6 +79,13 @@ export interface DosageOptions {
   dose_units: string[]
 }
 
+export interface DoseContext {
+  weight_kg: number | null
+  weight_measured_at: string | null
+  weight_stale: boolean
+  limits: { medication_id: string; unit: string; max_per_dose: number; max_per_day: number | null }[]
+}
+
 const pharmacyKey = ['pharmacy'] as const
 
 /** Etiquetas de las unidades de dosis (los códigos son los del catálogo del sistema). */
@@ -121,6 +128,13 @@ export function useDosageOptions() {
     queryKey: [...pharmacyKey, 'dosage-options'],
     queryFn: async ({ signal }) => (await apiFetch<{ data: DosageOptions }>('/pharmacy/dosage-options', { signal })).data,
     staleTime: Infinity,
+  })
+}
+
+export function useDoseContext(patientId: string) {
+  return useQuery({
+    queryKey: [...pharmacyKey, 'dose-context', patientId],
+    queryFn: async ({ signal }) => (await apiFetch<{ data: DoseContext }>(`/pharmacy/dose-context?patient_id=${patientId}`, { signal })).data,
   })
 }
 
