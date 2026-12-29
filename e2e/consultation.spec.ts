@@ -180,4 +180,11 @@ test('el veterinario atiende desde la admisión: la consulta se guarda sola, se 
   await vet.getByRole('button', { name: 'Volver a las consultas' }).click()
   await vet.getByRole('radio', { name: 'Cerradas' }).click()
   await expect(vet.getByRole('list', { name: 'Consultas' }).getByText(new RegExp(pet))).toBeVisible()
+
+  // Segunda consulta del mismo paciente: se copia de la anterior y queda señalado lo copiado.
+  await vet.getByRole('list', { name: 'Consultas' }).getByRole('button', { name: `Ver la consulta de ${pet}` }).click()
+  await vet.getByRole('button', { name: 'Ver historia del paciente' }).click()
+  await vet.getByRole('button', { name: 'Iniciar consulta' }).click()
+  await vet.getByRole('button', { name: 'Copiar de la última consulta' }).click()
+  await expect(vet.getByText(/Copiado de CON-/)).toBeVisible()
 })

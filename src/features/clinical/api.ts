@@ -89,6 +89,7 @@ export interface VitalReading {
 export type VitalsInput = Partial<Record<'weight_kg' | 'temperature_c' | 'heart_rate' | 'respiratory_rate' | 'bp_systolic' | 'bp_diastolic' | 'spo2', number>> & { note?: string }
 
 export interface Encounter extends EncounterSummary {
+  copied: { code: string | null; fields: string[] } | null
   admission: { id: string; code: string } | null
   late_reason: string | null
   reported_by: string | null
@@ -184,6 +185,11 @@ export function useEncounterMutations(id: string | null) {
     allNormal: useMutation({
       mutationFn: async (lockVersion: number) =>
         (await apiFetch<{ data: Encounter }>(`/clinical/encounters/${id}/all-normal`, { method: 'POST', body: { lock_version: lockVersion } })).data,
+      onSuccess: store,
+    }),
+    copyPrevious: useMutation({
+      mutationFn: async (lockVersion: number) =>
+        (await apiFetch<{ data: Encounter }>(`/clinical/encounters/${id}/copy-previous`, { method: 'POST', body: { lock_version: lockVersion } })).data,
       onSuccess: store,
     }),
     close: useMutation({

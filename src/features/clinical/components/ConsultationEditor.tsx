@@ -17,6 +17,7 @@ import {
 } from '../api'
 import { AddendumForm } from './AddendumForm'
 import { AttachmentsSection } from './AttachmentsSection'
+import { ConsultationHelpers } from './ConsultationHelpers'
 import { DiagnosisPanel } from './DiagnosisPanel'
 import { ExamPanel } from './ExamPanel'
 import { PrescriptionPanel } from './PrescriptionPanel'
@@ -124,6 +125,13 @@ export function ConsultationEditor({ id, onBack }: { id: string; onBack: () => v
           ? 'Cambios sin guardar'
           : 'Todo guardado'
 
+  const written = Object.fromEntries(['reason', ...Object.keys(form.anamnesis), 'assessment', 'plan'].map((name) => [name, value(name).trim()]).filter(([, text]) => text !== ''))
+  // Una plantilla solo llena lo que está vacío: nunca pisa lo que ya se escribió.
+  const applyTemplate = (fields: Record<string, string>) => {
+    for (const [name, text] of Object.entries(fields)) if (value(name).trim() === '') setField(name, text)
+  }
+  const copiedLabels = (encounter.copied?.fields ?? []).map((name) => form.anamnesis[name] ?? (name === 'assessment' ? 'Evaluación' : name === 'plan' ? 'Plan' : name))
+
   const closeBlocked = closeBlockers(mutations.close.error)
   const blockers = closeBlocked.length > 0 ? closeBlocked : encounter.missing
 
@@ -176,6 +184,22 @@ export function ConsultationEditor({ id, onBack }: { id: string; onBack: () => v
         </Alert>
       )}
       {saveFailed && !conflict && clinicalMessage(saveError) && <Alert tone="error">{clinicalMessage(saveError)}</Alert>}
+
+      {!readOnly && (
+        <ConsultationHelpers
+          current={written}
+          onApply={applyTemplate}
+          busy={dirty || saving || lockVersion === undefined}
+          copying={mutations.copyPrevious.isPending}
+          onCopyPrevious={() => mutations.copyPrevious.mutate(encounter.lock_version)}
+        />
+      )}
+      {mutations.copyPrevious.isError && <Alert tone="error">{clinicalMessage(mutations.copyPrevious.error) ?? 'No se pudo copiar de la última consulta.'}</Alert>}
+      {copiedLabels.length > 0 && (
+        <Alert tone="info">
+          Copiado de {encounter.copied?.code}: {copiedLabels.join(', ')}. {closed ? 'No se modificó antes de cerrar.' : 'Revísalo antes de cerrar.'}
+        </Alert>
+      )}
 
       <Tabs label="Partes de la consulta" items={TABS} value={tab} onChange={setTab} />
 
