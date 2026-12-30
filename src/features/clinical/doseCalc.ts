@@ -53,9 +53,8 @@ export interface DosePreview {
 export function previewDose(line: DoseLine, context: DoseContext): DosePreview | null {
   const amount = toNumber(line.dose_amount)
   // La reacción previa se avisa apenas se elige el medicamento, aunque aún no haya dosis.
-  const reaction = context.reactions?.[line.medication.id]
-  const known = reaction ? [reaction] : []
-  if (!(amount > 0) || line.dose_unit === '') return reaction ? { summary: [], warnings: known } : null
+  const known = [context.contraindications?.[line.medication.id], context.reactions?.[line.medication.id]].filter((message): message is string => Boolean(message))
+  if (!(amount > 0) || line.dose_unit === '') return known.length > 0 ? { summary: [], warnings: known } : null
 
   const perKg = line.dose_unit.endsWith(PER_KG)
   const base = perKg ? line.dose_unit.slice(0, -PER_KG.length) : line.dose_unit

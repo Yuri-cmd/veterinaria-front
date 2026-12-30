@@ -53,6 +53,7 @@ export interface Prescription {
   lock_version: number
   created_at: string
   allergy_overrides: number
+  contraindication_overrides?: number
   items: PrescriptionItem[]
   warnings: PrescriptionWarning[]
 }
@@ -67,13 +68,10 @@ export interface PrescriptionLineInput {
   instructions: string | null
 }
 
-export interface AllergyConflict {
-  medication_id: string
-  medication: string
-  allergy_id: string
-  substance: string
-  severity: string
-}
+/** Un choque al emitir: una alergia registrada o una contraindicación por condición crónica. */
+export type SafetyConflict =
+  | { medication_id: string; medication: string; allergy_id: string; substance: string; severity: string }
+  | { medication_id: string; medication: string; contraindication_id: string; condition: string; matched: string; note: string | null }
 
 export interface DosageOptions {
   dose_units_per_kg: string[]
@@ -86,6 +84,8 @@ export interface DoseContext {
   weight_stale: boolean
   /** Aviso por medicamento que el paciente ya no toleró, por id. */
   reactions?: Record<string, string>
+  /** Aviso por medicamento contraindicado para este paciente, por id. */
+  contraindications?: Record<string, string>
   limits: { medication_id: string; unit: string; max_per_dose: number; max_per_day: number | null }[]
 }
 
@@ -212,11 +212,11 @@ export function usePrescriptionMutations(patientId: string) {
   }
 }
 
-/** Choques con alergias que devolvió el servidor al intentar emitir (código `allergy_block`). */
-export function allergyConflicts(error: unknown): AllergyConflict[] {
-  if (!(error instanceof ApiError) || error.code !== 'allergy_block') return []
+/** Choques que devolvió el servidor al intentar emitir (código `safety_block`). */
+export function safetyConflicts(error: unknown): SafetyConflict[] {
+  if (!(error instanceof ApiError) || error.code !== 'safety_block') return []
   const conflicts = error.extensions['conflicts']
-  return Array.isArray(conflicts) ? (conflicts as AllergyConflict[]) : []
+  return Array.isArray(conflicts) ? (conflicts as SafetyConflict[]) : []
 }
 
 export interface Dispensation {

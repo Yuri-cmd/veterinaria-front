@@ -729,6 +729,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pharmacy/contraindications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pharmacy.contraindications.index"];
+        put?: never;
+        post: operations["pharmacy.contraindications.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pharmacy/contraindications/{contraindication}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["pharmacy.contraindications.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["pharmacy.contraindications.update"];
+        trace?: never;
+    };
     "/staff/{staff}/credentials": {
         parameters: {
             query?: never;
@@ -3404,6 +3436,13 @@ export interface components {
         /** ConfirmPasswordRequest */
         ConfirmPasswordRequest: {
             password: string;
+        };
+        /** ContraindicationRequest */
+        ContraindicationRequest: {
+            active_ingredient: string;
+            condition: string;
+            aliases?: string[] | null;
+            note?: string | null;
         };
         /** CreateDocumentRequest */
         CreateDocumentRequest: {
@@ -7104,6 +7143,123 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
         };
     };
+    "pharmacy.contraindications.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "pharmacy.contraindications.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContraindicationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            active_ingredient: string;
+                            condition: string;
+                            aliases: string[];
+                            note: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pharmacy.contraindications.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contraindication: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "pharmacy.contraindications.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contraindication: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContraindicationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            active_ingredient: string;
+                            condition: string;
+                            aliases: string[];
+                            note: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "staff.credentials.store": {
         parameters: {
             query?: never;
@@ -9247,6 +9403,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            contraindications: string;
                             weight_kg: number | null;
                             weight_measured_at: string | null;
                             weight_stale: boolean;
@@ -11368,6 +11525,7 @@ export interface operations {
                             lock_version: number;
                             created_at: string;
                             allergy_overrides: number;
+                            contraindication_overrides: number;
                             items: string[];
                             warnings: ({
                                 /** @constant */
@@ -11441,6 +11599,7 @@ export interface operations {
                             lock_version: number;
                             created_at: string;
                             allergy_overrides: number;
+                            contraindication_overrides: number;
                             items: string[];
                             warnings: {
                                 /** @constant */
@@ -11512,6 +11671,7 @@ export interface operations {
                             lock_version: number;
                             created_at: string;
                             allergy_overrides: number;
+                            contraindication_overrides: number;
                             items: string[];
                             warnings: {
                                 /** @constant */
@@ -11610,6 +11770,7 @@ export interface operations {
                             lock_version: number;
                             created_at: string;
                             allergy_overrides: number;
+                            contraindication_overrides: number;
                             items: string[];
                             warnings: {
                                 /** @constant */
@@ -11686,6 +11847,7 @@ export interface operations {
                             lock_version: number;
                             created_at: string;
                             allergy_overrides: number;
+                            contraindication_overrides: number;
                             items: string[];
                             warnings: {
                                 /** @constant */
@@ -11758,6 +11920,7 @@ export interface operations {
                             lock_version: number;
                             created_at: string;
                             allergy_overrides: number;
+                            contraindication_overrides: number;
                             items: string[];
                             warnings: {
                                 /** @constant */
@@ -11833,6 +11996,7 @@ export interface operations {
                             lock_version: number;
                             created_at: string;
                             allergy_overrides: number;
+                            contraindication_overrides: number;
                             items: string[];
                             warnings: string;
                         };

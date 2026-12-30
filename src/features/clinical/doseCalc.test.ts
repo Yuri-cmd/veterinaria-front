@@ -43,5 +43,6 @@ describe('previewDose', () => {
 describe('previewDose con una reacción previa', () => {
   it('avisa apenas se elige el medicamento', () => {
     expect(previewDose(line({ dose_amount: '' }), context({ reactions: { M1: 'Ya reaccionó.' } }))).toEqual({ summary: [], warnings: ['Ya reaccionó.'] })
+    expect(previewDose(line({ dose_amount: '' }), context({ contraindications: { M1: 'No se recomienda.' } }))).toEqual({ summary: [], warnings: ['No se recomienda.'] })
   })
 })

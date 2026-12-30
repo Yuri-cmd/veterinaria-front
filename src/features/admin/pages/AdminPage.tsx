@@ -5,6 +5,7 @@ import { BranchesPanel } from '../components/BranchesPanel'
 import { BranchListPanel } from '../components/BranchListPanel'
 import { CatalogsPanel } from '../components/CatalogsPanel'
 import { DiagnosesPanel } from '../components/DiagnosesPanel'
+import { ContraindicationsPanel } from '../components/ContraindicationsPanel'
 import { ClinicDataPanel, ClinicPlanPanel, ClinicSecurityView } from '../components/ClinicPanels'
 import { HolidaysPanel } from '../components/HolidaysPanel'
 import { MedicationsPanel } from '../components/MedicationsPanel'
@@ -69,8 +70,11 @@ const SECTIONS: readonly AdminSection[] = [
   {
     value: 'farmacia',
     label: 'Farmacia',
-    hint: 'Los medicamentos que se recetan y sus dosis máximas por especie.',
-    views: [{ value: 'medicamentos', label: 'Medicamentos', anyOf: ['pharmacy.medication.manage'], panel: () => <MedicationsPanel /> }],
+    hint: 'Los medicamentos que se recetan, sus dosis máximas por especie y con qué condiciones no van.',
+    views: [
+      { value: 'medicamentos', label: 'Medicamentos', anyOf: ['pharmacy.medication.manage'], panel: () => <MedicationsPanel /> },
+      { value: 'contraindicaciones', label: 'Contraindicaciones', anyOf: ['pharmacy.medication.manage'], panel: () => <ContraindicationsPanel /> },
+    ],
   },
   {
     value: 'equipo',

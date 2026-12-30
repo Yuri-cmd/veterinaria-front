@@ -68,7 +68,7 @@ export function Modal({ label, onClose, children }: ModalProps) {
 
   return createPortal(
     <div className="fixed inset-0 z-50 overflow-y-auto bg-inverse-surface/50 p-gutter-md sm:p-gutter-xl" onKeyDown={onKeyDown} onMouseDown={keepFocus}>
-      <div ref={container} role="dialog" aria-modal="true" aria-label={label} className="mx-auto w-full max-w-3xl">
+      <div ref={container} role="dialog" aria-modal="true" aria-label={label} className="mx-auto w-full max-w-3xl [&>*]:mx-auto">
         {children}
       </div>
     </div>,

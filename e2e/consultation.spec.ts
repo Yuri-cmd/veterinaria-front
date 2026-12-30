@@ -18,6 +18,7 @@ async function login(page: Page, email: string) {
 }
 
 test('el veterinario atiende desde la admisión: la consulta se guarda sola, se cierra y se corrige con una adenda', async ({ browser }) => {
+  test.setTimeout(60_000)
   const pet = randomWord()
   const owner = `${randomWord()} ${randomWord()}`
   const dni = randomDni()
@@ -112,7 +113,30 @@ test('el veterinario atiende desde la admisión: la consulta se guarda sola, se 
   await vet.screenshot({ path: 'e2e/_tmp/dose-calculator.png' })
   await recipe.getByRole('button', { name: 'Guardar borrador' }).click()
   await expect(vet.getByText(/250 mg por toma/)).toBeVisible()
+  // Contraindicación por condición crónica: la dirección médica la define y la emisión pide un motivo (R4).
+  const director = await (await browser.newContext()).newPage()
+  await login(director, 'director@vms.test')
+  await director.getByRole('link', { name: 'Administración' }).click()
+  await director.getByRole('tab', { name: 'Farmacia' }).click()
+  await director.getByRole('tab', { name: 'Contraindicaciones' }).click()
+  await director.getByRole('button', { name: '+ Nueva contraindicación' }).click()
+  await director.getByRole('combobox', { name: 'Principio activo' }).click()
+  await director.getByRole('option', { name: 'Amoxicilina', exact: true }).click()
+  await director.getByLabel('Condición del paciente').fill('gastritis')
+  await director.getByRole('button', { name: 'Guardar' }).click()
+  await expect(director.getByRole('dialog')).toBeHidden()
+  await director.screenshot({ path: 'e2e/_tmp/contraindications.png' })
+
   await vet.getByRole('button', { name: 'Emitir receta' }).click()
+  const safety = vet.getByRole('dialog', { name: 'Revisa antes de emitir' })
+  await expect(safety).toContainText('no se recomienda con Gastritis')
+  await safety.getByLabel('Motivo para Amoxicilina').fill('Se vigila la tolerancia a diario')
+  await vet.screenshot({ path: 'e2e/_tmp/safety-dialog.png' })
+  await safety.getByRole('button', { name: 'Emitir de todos modos' }).click()
+  await expect(vet.getByText('Emitida con contraindicación')).toBeVisible()
+  await director.getByRole('button', { name: 'Quitar Amoxicilina con gastritis' }).click()
+  await director.getByRole('dialog').getByRole('button', { name: 'Quitar', exact: true }).click()
+  await expect(director.getByRole('dialog')).toBeHidden()
   await expect(vet.getByText(/REC-\d{4}-\d{6}/)).toBeVisible()
   await expect(vet.getByRole('button', { name: 'Imprimir', exact: true })).toBeVisible()
   // Tratamiento: lo entregado y lo administrado se anotan aparte y nada se marca solo (C04).

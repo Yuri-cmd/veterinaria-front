@@ -5,11 +5,11 @@ import { printHtml } from '../../../shared/print'
 import { Alert, Badge, Button, FormField, Icon, Input, Modal, Textarea } from '../../../shared/ui'
 import { buildPrescriptionHtml } from '../prescriptionPrint'
 import {
-  allergyConflicts,
+  safetyConflicts,
   doseUnitLabel,
   usePrescriptionMutations,
   usePrescriptions,
-  type AllergyConflict,
+  type SafetyConflict,
   type Prescription,
 } from '../prescriptionsApi'
 import { PrescriptionForm } from './PrescriptionForm'
@@ -26,8 +26,8 @@ function doseLine(item: Prescription['items'][number]): string {
   return `${item.dose_amount} ${doseUnitLabel(item.dose_unit)}${total}${every}${days}`
 }
 
-/** Pide el motivo de prescribir pese a la alergia: queda en la receta y en el registro de revisión (C14). */
-function AllergyDialog({ conflicts, busy, error, onConfirm, onCancel }: { conflicts: AllergyConflict[]; busy: boolean; error: string | null; onConfirm: (reasons: Record<string, string>) => void; onCancel: () => void }) {
+/** Pide el motivo de prescribir pese a una alergia o contraindicación: queda en la receta y en la revisión (C14). */
+function SafetyDialog({ conflicts, busy, error, onConfirm, onCancel }: { conflicts: SafetyConflict[]; busy: boolean; error: string | null; onConfirm: (reasons: Record<string, string>) => void; onCancel: () => void }) {
   const medications = [...new Map(conflicts.map((conflict) => [conflict.medication_id, conflict.medication])).entries()]
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const complete = medications.every(([id]) => (reasons[id] ?? '').trim().length >= 10)
@@ -38,12 +38,21 @@ function AllergyDialog({ conflicts, busy, error, onConfirm, onCancel }: { confli
   }
 
   return (
-    <form aria-label="Alergia registrada" onSubmit={submit} className="flex w-[min(92vw,36rem)] flex-col gap-gutter-md rounded-lg border border-error bg-surface-container-lowest p-gutter-lg">
-      <h2 className="font-title text-title-lg text-error">El paciente tiene una alergia registrada</h2>
+    <form aria-label="Revisa antes de emitir" onSubmit={submit} className="flex w-[min(92vw,36rem)] flex-col gap-gutter-md rounded-lg border border-error bg-surface-container-lowest p-gutter-lg">
+      <h2 className="font-title text-title-lg text-error">Revisa antes de emitir</h2>
       <ul className="flex flex-col gap-gutter-xs font-body text-body-md text-on-surface">
         {conflicts.map((conflict) => (
-          <li key={`${conflict.medication_id}-${conflict.allergy_id}`}>
-            <strong>{conflict.medication}</strong> choca con la alergia a <strong>{conflict.substance}</strong>
+          <li key={`${conflict.medication_id}-${'allergy_id' in conflict ? conflict.allergy_id : conflict.contraindication_id}`}>
+            {'allergy_id' in conflict ? (
+              <>
+                <strong>{conflict.medication}</strong> choca con la alergia a <strong>{conflict.substance}</strong>
+              </>
+            ) : (
+              <>
+                <strong>{conflict.medication}</strong> no se recomienda con <strong>{conflict.matched}</strong>
+                {conflict.note && <span className="block text-on-surface-variant">{conflict.note}</span>}
+              </>
+            )}
           </li>
         ))}
       </ul>
@@ -97,8 +106,8 @@ function VoidDialog({ prescription, patientId, onDone, onCancel }: { prescriptio
 function Card({ prescription, patientId, patientName, encounterId, readOnly }: { prescription: Prescription; patientId: string; patientName: string | null; encounterId: string; readOnly: boolean }) {
   const { can } = usePermissions()
   const mutations = usePrescriptionMutations(patientId)
-  const [dialog, setDialog] = useState<'reaction' | 'edit' | 'allergy' | 'void' | null>(null)
-  const [conflicts, setConflicts] = useState<AllergyConflict[]>([])
+  const [dialog, setDialog] = useState<'reaction' | 'edit' | 'safety' | 'void' | null>(null)
+  const [conflicts, setConflicts] = useState<SafetyConflict[]>([])
   const issuer = can('pharmacy.prescription.issue')
   const draft = prescription.status === 'draft'
   const message = formMessage(mutations.issue.error) ?? formMessage(mutations.revise.error) ?? formMessage(mutations.discard.error)
@@ -109,10 +118,10 @@ function Card({ prescription, patientId, patientName, encounterId, readOnly }: {
       {
         onSuccess: () => setDialog(null),
         onError: (error) => {
-          const found = allergyConflicts(error)
+          const found = safetyConflicts(error)
           if (found.length > 0) {
             setConflicts(found)
-            setDialog('allergy')
+            setDialog('safety')
           }
         },
       },
@@ -126,6 +135,7 @@ function Card({ prescription, patientId, patientName, encounterId, readOnly }: {
           {prescription.version > 1 && <span className="font-label text-label-md text-on-surface-variant">versión {prescription.version}</span>}
           <Badge tone={STATUS_TONE[prescription.status]}>{prescription.status_label}</Badge>
           {prescription.allergy_overrides > 0 && <Badge tone="warning">Emitida con alergia</Badge>}
+          {(prescription.contraindication_overrides ?? 0) > 0 && <Badge tone="warning">Emitida con contraindicación</Badge>}
         </span>
         <span className="font-label text-label-md text-on-surface-variant">{prescription.prescriber?.name}</span>
       </div>
@@ -143,7 +153,7 @@ function Card({ prescription, patientId, patientName, encounterId, readOnly }: {
             {warning.message}
           </Alert>
         ))}
-      {message && dialog !== 'allergy' && <Alert tone="error">{message}</Alert>}
+      {message && dialog !== 'safety' && <Alert tone="error">{message}</Alert>}
       <div className="flex flex-wrap items-center gap-gutter-xs">
         {draft && issuer && !readOnly && (
           <>
@@ -185,9 +195,9 @@ function Card({ prescription, patientId, patientName, encounterId, readOnly }: {
           <PrescriptionForm patientId={patientId} encounterId={encounterId} existing={prescription} onDone={() => setDialog(null)} onCancel={() => setDialog(null)} />
         </Modal>
       )}
-      {dialog === 'allergy' && (
-        <Modal label="Alergia registrada" onClose={() => setDialog(null)}>
-          <AllergyDialog conflicts={conflicts} busy={mutations.issue.isPending} error={message} onConfirm={issue} onCancel={() => setDialog(null)} />
+      {dialog === 'safety' && (
+        <Modal label="Revisa antes de emitir" onClose={() => setDialog(null)}>
+          <SafetyDialog conflicts={conflicts} busy={mutations.issue.isPending} error={message} onConfirm={issue} onCancel={() => setDialog(null)} />
         </Modal>
       )}
       {dialog === 'reaction' && (

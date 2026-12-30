@@ -110,15 +110,17 @@ describe('PrescriptionPanel', () => {
       issue: (body) => {
         attempts += 1
         if (body['overrides'] === undefined) {
-          return json({ title: 'Alergia registrada', detail: 'El paciente tiene una alergia registrada.', code: 'allergy_block', conflicts: [{ medication_id: 'M1', medication: 'Amoxicilina', allergy_id: 'A1', substance: 'Penicilina', severity: 'severe' }] }, 422)
+          return json({ title: 'Alergia registrada', detail: 'El paciente tiene una alergia registrada.', code: 'safety_block', conflicts: [{ medication_id: 'M1', medication: 'Amoxicilina', allergy_id: 'A1', substance: 'Penicilina', severity: 'severe' }, { medication_id: 'M1', medication: 'Amoxicilina', contraindication_id: 'C1', condition: 'insuficiencia renal', matched: 'Insuficiencia renal crónica', note: 'Ajustar o evitar.' }] }, 422)
         }
         return json({ data: prescription({ status: 'issued', status_label: 'Emitida', code: 'REC-2027-000001', allergy_overrides: 1 }) })
       },
     })
     await user.click(await screen.findByRole('button', { name: 'Emitir receta' }))
 
-    const dialog = await screen.findByRole('dialog', { name: 'Alergia registrada' })
+    const dialog = await screen.findByRole('dialog', { name: 'Revisa antes de emitir' })
     expect(within(dialog).getByText(/choca con la alergia a/)).toBeInTheDocument()
+    expect(within(dialog).getByText('Insuficiencia renal crónica')).toBeInTheDocument()
+    expect(within(dialog).getByText('Ajustar o evitar.')).toBeInTheDocument()
     const confirm = within(dialog).getByRole('button', { name: 'Emitir de todos modos' })
     expect(confirm).toBeDisabled()
     await user.type(within(dialog).getByLabelText('Motivo para Amoxicilina'), 'Beneficio mayor que el riesgo')
