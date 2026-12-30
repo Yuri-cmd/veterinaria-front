@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 test('un veterinario emite un consentimiento, el tutor lo firma en pantalla y queda firmado', async ({ page }) => {
@@ -28,4 +29,10 @@ test('un veterinario emite un consentimiento, el tutor lo firma en pantalla y qu
   await page.getByRole('button', { name: 'Guardar firma' }).click()
   await expect(list.getByText('Firmado', { exact: true }).first()).toBeVisible()
   await page.screenshot({ path: 'e2e/_tmp/documents.png' })
+
+  const link = list.getByRole('link', { name: /Ver PDF/ }).first()
+  const response = await page.request.get((await link.getAttribute('href'))!, { headers: { Referer: page.url() } })
+  expect(response.status()).toBe(200)
+  expect(response.headers()['content-type']).toBe('application/pdf')
+  writeFileSync('e2e/_tmp/documents.pdf', await response.body())
 })

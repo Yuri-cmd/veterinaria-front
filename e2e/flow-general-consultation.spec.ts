@@ -173,7 +173,7 @@ test('consulta general de extremo a extremo: desde que el tutor pide cita hasta 
   const documents = vet.getByRole('list', { name: 'Documentos del paciente' })
   await documents.getByRole('button', { name: 'Emitir' }).first().click()
   await expect(documents.getByText(/DOC-\d{4}-\d+/).first()).toBeVisible()
-  await expect(documents.getByRole('button', { name: /Imprimir/ }).first()).toBeVisible()
+  await expect(documents.getByRole('link', { name: /Ver PDF/ }).first()).toBeVisible()
   await vet.keyboard.press('Escape')
 
   // 10. Cierra la consulta y queda agendado el seguimiento.

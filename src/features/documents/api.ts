@@ -113,3 +113,6 @@ export function useDocumentMutations() {
     }),
   }
 }
+
+/** PDF archivado en el servidor; el navegador lo abre con la sesión actual. */
+export const pdfUrl = (id: string) => `/api/v1/documents/records/${id}/pdf`

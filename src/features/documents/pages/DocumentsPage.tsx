@@ -4,7 +4,7 @@ import { usePermissions } from '../../../shared/auth'
 import { useActiveBranch } from '../../../shared/branch'
 import { printHtml } from '../../../shared/print'
 import { Alert, Badge, Button, Modal, Spinner } from '../../../shared/ui'
-import { documentMessage, fetchDocument, useDocumentMutations, useDocumentTemplates, usePatientDocuments, type DocumentTemplate, type PatientDocument } from '../api'
+import { documentMessage, fetchDocument, pdfUrl, useDocumentMutations, useDocumentTemplates, usePatientDocuments, type DocumentTemplate, type PatientDocument } from '../api'
 import { BranchTextForm, EditDocumentForm, NewDocumentForm, SignForm, TemplateForm, VoidForm } from '../components/DocumentDialogs'
 import { buildDocumentHtml } from '../print'
 
@@ -82,7 +82,15 @@ export function DocumentsPage() {
                     </>
                   )}
                   {document.status === 'issued' && document.requires_signature && can('documents.document.sign') && <Button size="sm" onClick={() => setDialog({ kind: 'sign', document })}>Firmar</Button>}
-                  <Button variant="secondary" size="sm" onClick={() => void print(document)}>Imprimir</Button>
+                  {document.status === 'draft' ? (
+                    <Button variant="secondary" size="sm" onClick={() => void print(document)}>Vista previa</Button>
+                  ) : (
+                    can('documents.document.create') && (
+                      <a className="inline-flex min-h-[36px] items-center rounded-base border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-lg text-primary hover:bg-surface-container-low" href={pdfUrl(document.id)} target="_blank" rel="noopener" aria-label={`Ver PDF de ${document.code}`}>
+                        Ver PDF
+                      </a>
+                    )
+                  )}
                   {(document.status === 'issued' || document.status === 'signed') && (
                     <>
                       <Button variant="ghost" size="sm" disabled={replace.isPending} onClick={() => replace.mutate(document.id)}>Sustituir</Button>

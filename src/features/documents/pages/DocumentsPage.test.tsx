@@ -75,6 +75,14 @@ describe('DocumentsPage', () => {
     expect(await screen.findByRole('button', { name: '+ Nueva plantilla' })).toBeInTheDocument()
   })
 
+  it('lo emitido se abre en el PDF del servidor', async () => {
+    setup('/documentos?paciente=P1')
+
+    const link = await screen.findByRole('link', { name: 'Ver PDF de DOC-2027-000001' })
+    expect(link).toHaveAttribute('href', '/api/v1/documents/records/D1/pdf')
+    expect(screen.queryByRole('button', { name: 'Vista previa' })).not.toBeInTheDocument()
+  })
+
   it('la hoja impresa escapa el texto y marca lo anulado', () => {
     const html = buildDocumentHtml({ ...DOCUMENT, status: 'void' })
 
