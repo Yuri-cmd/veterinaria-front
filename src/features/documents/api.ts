@@ -14,6 +14,7 @@ export interface PatientDocument {
   body: string
   status: 'draft' | 'issued' | 'signed' | 'void' | 'superseded'
   status_label: string
+  category?: string
   requires_signature: boolean
   content_hash: string | null
   issued_at: string | null

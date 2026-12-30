@@ -24,7 +24,8 @@ export function DocumentsPage() {
   const records = usePatientDocuments(patientId)
   const templates = useDocumentTemplates()
   const { issue, discard, replace } = useDocumentMutations()
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const wantsCertificate = params.get('certificado') === 'vacunacion'
+  const [dialog, setDialog] = useState<Dialog | null>(wantsCertificate ? { kind: 'new' } : null)
   const close = () => setDialog(null)
   const failed = [issue, discard, replace].find((mutation) => mutation.isError)
 
@@ -76,7 +77,8 @@ export function DocumentsPage() {
                   <Badge tone={TONE[document.status]}>{document.status_label}</Badge>
                   {document.status === 'draft' && (
                     <>
-                      <Button variant="secondary" size="sm" onClick={() => setDialog({ kind: 'edit', document })}>Editar</Button>
+                      {/* El certificado de vacunación sale del carné: no se edita a mano. */}
+                      {document.category !== 'vaccination' && <Button variant="secondary" size="sm" onClick={() => setDialog({ kind: 'edit', document })}>Editar</Button>}
                       <Button variant="ghost" size="sm" disabled={discard.isPending} onClick={() => discard.mutate(document.id)}>Descartar</Button>
                       {can('documents.document.sign') && <Button size="sm" disabled={issue.isPending} onClick={() => issue.mutate({ id: document.id, lock_version: document.lock_version })}>Emitir</Button>}
                     </>
@@ -140,7 +142,7 @@ export function DocumentsPage() {
 
       {dialog && (
         <Modal label="Documento" onClose={close}>
-          {dialog.kind === 'new' && patientId && <NewDocumentForm patientId={patientId} onDone={close} />}
+          {dialog.kind === 'new' && patientId && <NewDocumentForm patientId={patientId} category={wantsCertificate ? 'vaccination' : undefined} onDone={close} />}
           {dialog.kind === 'edit' && <EditDocumentForm document={dialog.document} onDone={close} />}
           {dialog.kind === 'sign' && <SignForm document={dialog.document} signers={data?.signers ?? []} onDone={close} />}
           {dialog.kind === 'void' && <VoidForm document={dialog.document} onDone={close} />}

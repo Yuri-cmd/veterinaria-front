@@ -4751,9 +4751,16 @@ export interface components {
         };
         /**
          * TemplateCategory
+         * @description | |
+         *     |---|
+         *     | `consent` <br/>  |
+         *     | `report` <br/>  |
+         *     | `certificate` <br/>  |
+         *     | `vaccination` <br/> El texto de las vacunas sale del carné: no se edita a mano. |
+         *     | `other` <br/>  |
          * @enum {string}
          */
-        TemplateCategory: "consent" | "report" | "certificate" | "other";
+        TemplateCategory: "consent" | "report" | "certificate" | "vaccination" | "other";
         /** TemplateRequest */
         TemplateRequest: {
             name: string;
@@ -8507,7 +8514,7 @@ export interface operations {
                                 /** @enum {string} */
                                 status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
                                 /** @enum {string} */
-                                category: "consent" | "report" | "certificate" | "other";
+                                category: "consent" | "report" | "certificate" | "vaccination" | "other";
                                 requires_signature: boolean;
                                 template_version: number;
                                 patient_id: string;
@@ -8565,7 +8572,7 @@ export interface operations {
                             /** @enum {string} */
                             status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             requires_signature: boolean;
                             template_version: number;
                             patient_id: string;
@@ -8619,7 +8626,7 @@ export interface operations {
                             /** @enum {string} */
                             status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             requires_signature: boolean;
                             template_version: number;
                             patient_id: string;
@@ -8703,7 +8710,7 @@ export interface operations {
                             /** @enum {string} */
                             status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             requires_signature: boolean;
                             template_version: number;
                             patient_id: string;
@@ -8791,7 +8798,7 @@ export interface operations {
                             /** @enum {string} */
                             status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             requires_signature: boolean;
                             template_version: number;
                             patient_id: string;
@@ -8850,7 +8857,7 @@ export interface operations {
                             /** @enum {string} */
                             status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             requires_signature: boolean;
                             template_version: number;
                             patient_id: string;
@@ -8911,7 +8918,7 @@ export interface operations {
                             /** @enum {string} */
                             status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             requires_signature: boolean;
                             template_version: number;
                             patient_id: string;
@@ -8966,7 +8973,7 @@ export interface operations {
                             /** @enum {string} */
                             status_label: "Borrador" | "Emitido" | "Firmado" | "Anulado" | "Sustituido";
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             requires_signature: boolean;
                             template_version: number;
                             patient_id: string;
@@ -14914,9 +14921,9 @@ export interface operations {
                             id: string;
                             name: string;
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             /** @enum {string} */
-                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Otro";
+                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Certificado de vacunación" | "Otro";
                             requires_signature: boolean;
                             requires_credential: boolean;
                             is_active: boolean;
@@ -14958,9 +14965,9 @@ export interface operations {
                             id: string;
                             name: string;
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             /** @enum {string} */
-                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Otro";
+                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Certificado de vacunación" | "Otro";
                             requires_signature: boolean;
                             requires_credential: boolean;
                             is_active: boolean;
@@ -15005,9 +15012,9 @@ export interface operations {
                             id: string;
                             name: string;
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             /** @enum {string} */
-                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Otro";
+                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Certificado de vacunación" | "Otro";
                             requires_signature: boolean;
                             requires_credential: boolean;
                             is_active: boolean;
@@ -15054,9 +15061,9 @@ export interface operations {
                             id: string;
                             name: string;
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             /** @enum {string} */
-                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Otro";
+                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Certificado de vacunación" | "Otro";
                             requires_signature: boolean;
                             requires_credential: boolean;
                             is_active: boolean;
@@ -15099,9 +15106,9 @@ export interface operations {
                             id: string;
                             name: string;
                             /** @enum {string} */
-                            category: "consent" | "report" | "certificate" | "other";
+                            category: "consent" | "report" | "certificate" | "vaccination" | "other";
                             /** @enum {string} */
-                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Otro";
+                            category_label: "Consentimiento" | "Informe" | "Constancia o certificado" | "Certificado de vacunación" | "Otro";
                             requires_signature: boolean;
                             requires_credential: boolean;
                             is_active: boolean;

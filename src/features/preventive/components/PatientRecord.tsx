@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import { useState } from 'react'
 import { usePermissions } from '../../../shared/auth'
 import { Alert, Badge, Button, Modal, Spinner } from '../../../shared/ui'
@@ -13,6 +14,7 @@ const CARD = 'flex flex-wrap items-center justify-between gap-gutter-md rounded-
 /** Vacunas y desparasitaciones de un paciente, con sus refuerzos pendientes. */
 export function PatientRecord({ patientId }: { patientId: string }) {
   const { can } = usePermissions()
+  const navigate = useNavigate()
   const record = usePreventiveRecord(patientId)
   const { cancel, voidApplication } = usePreventiveMutations()
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -35,6 +37,11 @@ export function PatientRecord({ patientId }: { patientId: string }) {
           <a className="inline-flex min-h-[44px] items-center rounded-base border border-outline-variant bg-surface-container-lowest px-gutter-lg font-label text-label-lg text-primary hover:bg-surface-container-low" href={cardUrl(patientId)} target="_blank" rel="noopener">
             Carné PDF
           </a>
+          {can('documents.document.create') && (
+            <Button variant="secondary" onClick={() => void navigate(`/documentos?paciente=${patientId}&certificado=vacunacion`)}>
+              Certificado
+            </Button>
+          )}
           {can('preventive.record.apply') && !data.patient.deceased && <Button onClick={() => setDialog({ kind: 'apply' })}>+ Registrar aplicación</Button>}
         </div>
       </header>

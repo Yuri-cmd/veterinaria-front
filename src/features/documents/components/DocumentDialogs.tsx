@@ -8,6 +8,7 @@ const CATEGORIES = [
   { value: 'consent', label: 'Consentimiento' },
   { value: 'report', label: 'Informe' },
   { value: 'certificate', label: 'Constancia o certificado' },
+  { value: 'vaccination', label: 'Certificado de vacunación' },
   { value: 'other', label: 'Otro' },
 ]
 
@@ -24,10 +25,12 @@ function Actions({ onCancel, busy, disabled, label, onClick }: { onCancel: () =>
   )
 }
 
-export function NewDocumentForm({ patientId, onDone }: { patientId: string; onDone: () => void }) {
+export function NewDocumentForm({ patientId, category, onDone }: { patientId: string; category?: string; onDone: () => void }) {
   const templates = useDocumentTemplates()
   const { create } = useDocumentMutations()
-  const [templateId, setTemplateId] = useState('')
+  const [chosen, setTemplateId] = useState<string | null>(null)
+  // Quien llega a pedir un tipo concreto (el certificado desde el carné) lo encuentra ya elegido.
+  const templateId = chosen ?? templates.data?.find((template) => template.is_active && template.category === category)?.id ?? ''
   const [detail, setDetail] = useState('')
   const options = [{ value: '', label: 'Elige una plantilla' }, ...(templates.data ?? []).filter((template) => template.is_active).map((template) => ({ value: template.id, label: template.name }))]
 
