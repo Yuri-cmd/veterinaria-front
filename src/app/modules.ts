@@ -154,6 +154,15 @@ export const APP_MODULES: readonly AppModule[] = [
     placement: 'main',
   },
   {
+    path: '/importar',
+    label: 'Importar datos',
+    icon: 'add',
+    anyOf: ['imports.data.manage'],
+    milestone: 'H04',
+    description: 'Trae clientes, pacientes, vacunas y citas desde Excel, con revisión previa y opción de deshacer.',
+    placement: 'footer',
+  },
+  {
     path: '/configuracion',
     label: 'Configuración',
     icon: 'settings',

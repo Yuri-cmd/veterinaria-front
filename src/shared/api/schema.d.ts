@@ -1505,6 +1505,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/imports/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["imports.types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["imports.index"];
+        put?: never;
+        post: operations["imports.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["imports.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/{batch}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["imports.revert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inbox/summary": {
         parameters: {
             query?: never;
@@ -3970,6 +4034,21 @@ export interface components {
             caller_phone?: string | null;
             note?: string | null;
         };
+        /** ImportFileRequest */
+        ImportFileRequest: {
+            type: components["schemas"]["ImportType"];
+            /**
+             * Format: binary
+             * @description Maximum file size: 1024 kilobytes.
+             */
+            file: string;
+        };
+        /**
+         * ImportType
+         * @description Qué se importa y con qué columnas. La plantilla que se descarga y la validación salen de aquí.
+         * @enum {string}
+         */
+        ImportType: "clients" | "patients" | "vaccinations" | "appointments";
         /**
          * IssuePrescriptionRequest
          * @description Emitir una receta: la versión vista y, si hay alergias, el motivo de prescribir igualmente.
@@ -4839,7 +4918,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "clinical.form.manage" | "pharmacy.medication.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "pharmacy.dispensation.record" | "clinical.medication.administer" | "preventive.record.view" | "preventive.record.apply" | "preventive.schedule.manage" | "preventive.protocol.manage" | "followup.record.view" | "followup.record.manage" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "documents.template.manage" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "clinical.form.manage" | "pharmacy.medication.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "pharmacy.dispensation.record" | "clinical.medication.administer" | "imports.data.manage" | "preventive.record.view" | "preventive.record.apply" | "preventive.schedule.manage" | "preventive.protocol.manage" | "followup.record.view" | "followup.record.manage" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "documents.template.manage" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -10108,6 +10187,196 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "imports.types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "imports.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @enum {string} */
+                            type: "clients" | "patients" | "vaccinations" | "appointments";
+                            /** @enum {string} */
+                            type_label: "Clientes" | "Pacientes" | "Vacunas y desparasitaciones" | "Citas futuras";
+                            file_name: string;
+                            status: string;
+                            imported: number;
+                            skipped: number;
+                            errors: number;
+                            created_by: string | null;
+                            created_at: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "imports.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImportFileRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            batch: {
+                                id: string;
+                                /** @enum {string} */
+                                type: "clients" | "patients" | "vaccinations" | "appointments";
+                                /** @enum {string} */
+                                type_label: "Clientes" | "Pacientes" | "Vacunas y desparasitaciones" | "Citas futuras";
+                                file_name: string;
+                                status: string;
+                                imported: number;
+                                skipped: number;
+                                errors: number;
+                                created_by: string | null;
+                                created_at: string;
+                            };
+                            report: {
+                                rows: {
+                                    row: string;
+                                    /** @constant */
+                                    status: "error";
+                                    /** @constant */
+                                    message: "Un dato relacionado no existe.";
+                                    label: string;
+                                }[];
+                                /** @constant */
+                                ready: 0;
+                                /** @constant */
+                                skipped: 0;
+                                /** @constant */
+                                errors: 0;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "imports.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImportFileRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            rows: {
+                                row: string;
+                                /** @constant */
+                                status: "error";
+                                /** @constant */
+                                message: "Un dato relacionado no existe.";
+                                label: string;
+                            }[];
+                            /** @constant */
+                            ready: 0;
+                            /** @constant */
+                            skipped: 0;
+                            /** @constant */
+                            errors: 0;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "imports.revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            removed: number;
+                            kept: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "inbox.summary": {
