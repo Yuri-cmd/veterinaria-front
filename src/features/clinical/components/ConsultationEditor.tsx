@@ -161,6 +161,11 @@ export function ConsultationEditor({ id, onBack }: { id: string; onBack: () => v
                 Ver historia del paciente
               </Button>
             )}
+            {encounter.patient && can('followup.record.manage') && (
+              <Button variant="ghost" size="sm" onClick={() => void navigate(`/seguimientos?paciente=${encounter.patient?.id}&consulta=${id}`)}>
+                Programar seguimiento
+              </Button>
+            )}
             {encounter.is_late && <Badge tone="danger">Registro tardío</Badge>}
             <span role="status" className="font-label text-label-md text-on-surface-variant">
               {closed ? '' : status}

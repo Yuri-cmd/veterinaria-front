@@ -91,6 +91,15 @@ export const APP_MODULES: readonly AppModule[] = [
     placement: 'main',
   },
   {
+    path: '/seguimientos',
+    label: 'Seguimientos',
+    icon: 'check_circle',
+    anyOf: ['followup.record.view'],
+    milestone: 'H04',
+    description: 'Controles por hacer, contactos con el tutor y su resultado.',
+    placement: 'main',
+  },
+  {
     path: '/laboratorio',
     label: 'Laboratorio',
     icon: 'biotech',

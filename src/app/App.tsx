@@ -16,6 +16,7 @@ import { SecurityPage } from '../features/security'
 import { RequireAuth, RequirePermission } from '../shared/auth'
 import { DocumentsPage } from '../features/documents'
 import { PreventivePage } from '../features/preventive'
+import { FollowUpsPage } from '../features/followups'
 import { ForbiddenPage } from './ForbiddenPage'
 import { HomePage } from './HomePage'
 import { ModulePlaceholderPage } from './ModulePlaceholderPage'
@@ -42,6 +43,7 @@ const SCREENS: Record<string, ReactNode> = {
   '/pacientes': <PatientsPage />,
   '/plataforma': <PlatformPage />,
   '/preventiva': <PreventivePage />,
+  '/seguimientos': <FollowUpsPage />,
   '/privacidad': <PrivacyPage />,
 }
 

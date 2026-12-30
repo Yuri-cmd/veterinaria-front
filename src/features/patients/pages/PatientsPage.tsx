@@ -156,6 +156,7 @@ export function PatientsPage() {
             onDocuments={() => void navigate(`/documentos?paciente=${selected.data.id}`)}
             onHistory={() => void navigate(`/historias?historia=${selected.data.id}`)}
             onVaccines={() => void navigate(`/preventiva?paciente=${selected.data.id}`)}
+            onFollowUp={() => void navigate(`/seguimientos?paciente=${selected.data.id}`)}
             onEdit={() => {
               mutations.update.reset()
               setMode({ kind: 'edit', id: selected.data.id })

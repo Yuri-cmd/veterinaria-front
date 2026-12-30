@@ -1371,6 +1371,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pendientes de la sede (los vencidos primero) o cerrados; con `patient_id`, los de ese paciente en cualquier sede */
+        get: operations["follow-ups.index"];
+        put?: never;
+        post: operations["follow-ups.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/follow-ups/{followUp}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["follow-ups.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/follow-ups/{followUp}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["follow-ups.record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/follow-ups/{followUp}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["follow-ups.reschedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/follow-ups/{followUp}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["follow-ups.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -3830,6 +3911,30 @@ export interface components {
             reason: string;
             encounter_ids?: string[] | null;
         };
+        /** FollowUpEventRequest */
+        FollowUpEventRequest: {
+            /** @enum {string} */
+            kind: "contact" | "message" | "assessment" | "note";
+            /** @enum {string|null} */
+            channel?: "phone" | "whatsapp" | "email" | "in_person" | null;
+            reached?: boolean | null;
+            note?: string | null;
+        };
+        /** FollowUpRequest */
+        FollowUpRequest: {
+            patient_id: string;
+            type: string;
+            reason: string;
+            /** @enum {string|null} */
+            priority?: "normal" | "high" | "urgent" | null;
+            /** Format: date */
+            due_on: string;
+            /** @enum {string} */
+            assignee: "me" | "veterinarian" | "receptionist";
+            /** @enum {string|null} */
+            source_type?: "encounter" | "treatment_plan" | null;
+            source_id?: string | null;
+        };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
             /** Format: email */
@@ -4734,7 +4839,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "clinical.form.manage" | "pharmacy.medication.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "pharmacy.dispensation.record" | "clinical.medication.administer" | "preventive.record.view" | "preventive.record.apply" | "preventive.schedule.manage" | "preventive.protocol.manage" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "documents.template.manage" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "clinical.form.manage" | "pharmacy.medication.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "pharmacy.dispensation.record" | "clinical.medication.administer" | "preventive.record.view" | "preventive.record.apply" | "preventive.schedule.manage" | "preventive.protocol.manage" | "followup.record.view" | "followup.record.manage" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "documents.template.manage" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -9502,6 +9607,332 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "follow-ups.index": {
+        parameters: {
+            query?: {
+                status?: "pending" | "closed";
+                patient_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                            };
+                            type: string;
+                            type_label: string;
+                            reason: string;
+                            priority: string;
+                            due_on: string;
+                            overdue: boolean;
+                            status: string;
+                            result: string | null;
+                            result_label: string | null;
+                            assignee: string | null;
+                            assignee_role: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "follow-ups.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUpRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                            };
+                            type: string;
+                            type_label: string;
+                            reason: string;
+                            priority: string;
+                            due_on: string;
+                            overdue: boolean;
+                            status: string;
+                            result: string | null;
+                            result_label: string | null;
+                            assignee: string | null;
+                            assignee_role: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "follow-ups.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                followUp: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                            };
+                            type: string;
+                            type_label: string;
+                            reason: string;
+                            priority: string;
+                            due_on: string;
+                            overdue: boolean;
+                            status: string;
+                            result: string | null;
+                            result_label: string | null;
+                            assignee: string | null;
+                            assignee_role: string | null;
+                            events: {
+                                id: string;
+                                kind: string;
+                                channel: string | null;
+                                reached: boolean | null;
+                                note: string | null;
+                                author: string | null;
+                                created_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "follow-ups.record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                followUp: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FollowUpEventRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                            };
+                            type: string;
+                            type_label: string;
+                            reason: string;
+                            priority: string;
+                            due_on: string;
+                            overdue: boolean;
+                            status: string;
+                            result: string | null;
+                            result_label: string | null;
+                            assignee: string | null;
+                            assignee_role: string | null;
+                            events: {
+                                id: string;
+                                kind: string;
+                                channel: string | null;
+                                reached: boolean | null;
+                                note: string | null;
+                                author: string | null;
+                                created_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "follow-ups.reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                followUp: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    due_on: string;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                            };
+                            type: string;
+                            type_label: string;
+                            reason: string;
+                            priority: string;
+                            due_on: string;
+                            overdue: boolean;
+                            status: string;
+                            result: string | null;
+                            result_label: string | null;
+                            assignee: string | null;
+                            assignee_role: string | null;
+                            events: {
+                                id: string;
+                                kind: string;
+                                channel: string | null;
+                                reached: boolean | null;
+                                note: string | null;
+                                author: string | null;
+                                created_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "follow-ups.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                followUp: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    result: "resolved" | "new_appointment" | "needs_review" | "lost" | "cancelled";
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                            };
+                            type: string;
+                            type_label: string;
+                            reason: string;
+                            priority: string;
+                            due_on: string;
+                            overdue: boolean;
+                            status: string;
+                            result: string | null;
+                            result_label: string | null;
+                            assignee: string | null;
+                            assignee_role: string | null;
+                            events: {
+                                id: string;
+                                kind: string;
+                                channel: string | null;
+                                reached: boolean | null;
+                                note: string | null;
+                                author: string | null;
+                                created_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };
