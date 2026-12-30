@@ -662,6 +662,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/preventive/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preventive.products.index"];
+        put?: never;
+        post: operations["preventive.products.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preventive/products/{product}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["preventive.products.update"];
+        trace?: never;
+    };
+    "/preventive/protocols": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preventive.protocols.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preventive/protocols/{protocol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["preventive.protocols.update"];
+        trace?: never;
+    };
     "/clients": {
         parameters: {
             query?: never;
@@ -2436,6 +2500,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/preventive/patients/{patient}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preventive.patients.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preventive/patients/{patient}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Carné de vacunación y desparasitación en PDF */
+        get: operations["preventive.patients.card"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preventive/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Refuerzos pendientes y vencidos de la sede activa, con a quién llamar */
+        get: operations["preventive.due"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preventive/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preventive.applications.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preventive/applications/{application}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preventive.applications.void"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preventive/applications/{application}/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preventive.applications.react"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preventive/schedules/{schedule}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preventive.schedules.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/preventive/schedules/{schedule}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preventive.schedules.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/reset-password": {
         parameters: {
             query?: never;
@@ -3269,6 +3463,27 @@ export interface components {
             subject_id: string | null;
             created_at: string | null;
         };
+        /** ApplicationRequest */
+        ApplicationRequest: {
+            patient_id: string;
+            product_id: string;
+            protocol_id?: string | null;
+            /** Format: date */
+            applied_on: string;
+            dose_number?: number | null;
+            dose?: string | null;
+            route?: string | null;
+            site?: string | null;
+            lot?: string | null;
+            /** Format: date */
+            expires_on?: string | null;
+            weight_kg?: number | null;
+            is_external?: boolean;
+            notes?: string | null;
+            /** Format: date */
+            next_due_on?: string | null;
+            acknowledge_reaction?: boolean;
+        };
         /**
          * AppointmentStatus
          * @description Estados de una cita (§2 y §6). Las transiciones permitidas están aquí y nada más las cambia.
@@ -3929,6 +4144,28 @@ export interface components {
          * @enum {string}
          */
         PrivacyRequestType: "access" | "rectification" | "cancellation" | "opposition";
+        /** ProductRequest */
+        ProductRequest: {
+            name: string;
+            /** @enum {string} */
+            kind: "vaccine" | "deworming_internal" | "deworming_external";
+            species?: string[];
+            manufacturer?: string | null;
+            route?: string | null;
+            is_active?: boolean;
+        };
+        /** ProtocolRequest */
+        ProtocolRequest: {
+            product_id: string;
+            name: string;
+            species: string;
+            min_age_weeks?: number | null;
+            series_doses: number;
+            dose_interval_days?: number | null;
+            booster_interval_days?: number | null;
+            condition_note?: string | null;
+            is_active?: boolean;
+        };
         /** RegisterDeathRequest */
         RegisterDeathRequest: {
             lock_version: number;
@@ -4497,7 +4734,7 @@ export interface components {
         UpdateRoleRequest: {
             /** @description Cambiar solo el nombre (perfil personalizado) o solo los permisos, o ambos; algo hay que cambiar. */
             name?: string;
-            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "clinical.form.manage" | "pharmacy.medication.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "pharmacy.dispensation.record" | "clinical.medication.administer" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "documents.template.manage" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
+            permissions?: ("clients.client.view" | "clients.client.create" | "clients.client.update" | "patients.patient.view" | "patients.patient.create" | "patients.patient.update" | "patients.patient.reverse_death" | "clients.client.merge" | "patients.patient.merge" | "patients.background.view" | "patients.background.manage" | "patients.background.confirm" | "patients.alert.manage" | "patients.verification.record" | "scheduling.appointment.view" | "scheduling.appointment.manage" | "scheduling.service.manage" | "scheduling.resource_block.manage" | "admission.admission.view" | "admission.admission.manage" | "admission.triage.perform" | "clinical.encounter.view" | "clinical.encounter.edit" | "clinical.encounter.close" | "clinical.addendum.create" | "clinical.diagnosis.validate" | "clinical.diagnosis.manage" | "clinical.form.manage" | "pharmacy.medication.manage" | "pharmacy.prescription.issue" | "pharmacy.prescription.modify" | "pharmacy.prescription.void" | "pharmacy.dispensation.record" | "clinical.medication.administer" | "preventive.record.view" | "preventive.record.apply" | "preventive.schedule.manage" | "preventive.protocol.manage" | "lab.order.request" | "lab.order.process" | "lab.order.validate" | "clinical.procedure.create" | "clinical.procedure.execute" | "clinical.procedure.close" | "surgery.surgery.schedule" | "surgery.surgery.execute" | "surgery.surgery.cancel" | "hospitalization.stay.admit" | "hospitalization.stay.monitor" | "hospitalization.stay.discharge" | "records.record.download" | "records.record.export" | "documents.document.create" | "documents.document.sign" | "documents.document.void" | "documents.template.manage" | "admin.users.manage" | "admin.roles.manage" | "admin.catalogs.manage" | "admin.organization.view" | "admin.organization.manage" | "admin.branches.view" | "admin.branches.manage" | "admin.branches.all_access" | "audit.log.view" | "privacy.request.view" | "privacy.request.manage" | "clinical.note.view_restricted" | "tasks.inbox.view" | "staff.staff.view" | "staff.staff.manage" | "staff.credential.verify" | "staff.schedule.manage" | "catalogs.catalog.view")[];
         };
         /** UpdateStaffRequest */
         UpdateStaffRequest: {
@@ -6952,6 +7189,198 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "preventive.products.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            kind: string;
+                            kind_label: string;
+                            species: string[];
+                            manufacturer: string | null;
+                            route: string | null;
+                            is_active: boolean;
+                            protocols: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "preventive.products.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            kind: string;
+                            kind_label: string;
+                            species: string[];
+                            manufacturer: string | null;
+                            route: string | null;
+                            is_active: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "preventive.products.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            kind: string;
+                            kind_label: string;
+                            species: string[];
+                            manufacturer: string | null;
+                            route: string | null;
+                            is_active: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "preventive.protocols.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProtocolRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            product_id: string;
+                            name: string;
+                            species: string;
+                            min_age_weeks: number | null;
+                            series_doses: number;
+                            dose_interval_days: number | null;
+                            booster_interval_days: number | null;
+                            condition_note: string | null;
+                            is_active: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "preventive.protocols.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                protocol: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProtocolRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            product_id: string;
+                            name: string;
+                            species: string;
+                            min_age_weeks: number | null;
+                            series_doses: number;
+                            dose_interval_days: number | null;
+                            booster_interval_days: number | null;
+                            condition_note: string | null;
+                            is_active: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -12393,6 +12822,354 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "preventive.patients.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                species: string;
+                                deceased: boolean;
+                            };
+                            applications: {
+                                id: string;
+                                product_id: string;
+                                product_name: string;
+                                kind: string;
+                                kind_label: string;
+                                applied_on: string;
+                                dose_number: number;
+                                dose: string | null;
+                                route: string | null;
+                                site: string | null;
+                                lot: string | null;
+                                expires_on: string | null;
+                                weight_kg: string | null;
+                                is_external: boolean;
+                                professional: string | null;
+                                notes: string | null;
+                                voided: boolean;
+                                void_reason: string | null;
+                                reactions: string;
+                            }[];
+                            schedules: {
+                                id: string;
+                                product_id: string;
+                                product_name: string;
+                                due_on: string;
+                                confirmed: boolean;
+                                reason: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "preventive.patients.card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "preventive.due": {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            product_id: string;
+                            product_name: string;
+                            due_on: string;
+                            confirmed: boolean;
+                            reason: string | null;
+                            overdue: boolean;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                            };
+                            owner: {
+                                name: string | null;
+                                phone: string | null;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "preventive.applications.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            product_id: string;
+                            product_name: string;
+                            kind: string;
+                            kind_label: string;
+                            applied_on: string;
+                            dose_number: number;
+                            dose: string | null;
+                            route: string | null;
+                            site: string | null;
+                            lot: string | null;
+                            expires_on: string | null;
+                            weight_kg: string | null;
+                            is_external: boolean;
+                            professional: string | null;
+                            notes: string | null;
+                            voided: boolean;
+                            void_reason: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "preventive.applications.void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            product_id: string;
+                            product_name: string;
+                            kind: string;
+                            kind_label: string;
+                            applied_on: string;
+                            dose_number: number;
+                            dose: string | null;
+                            route: string | null;
+                            site: string | null;
+                            lot: string | null;
+                            expires_on: string | null;
+                            weight_kg: string | null;
+                            is_external: boolean;
+                            professional: string | null;
+                            notes: string | null;
+                            voided: boolean;
+                            void_reason: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "preventive.applications.react": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    severity: "mild" | "moderate" | "severe" | "life_threatening";
+                    description: string;
+                    management?: string | null;
+                    /** Format: date */
+                    occurred_on: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "preventive.schedules.confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schedule: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    due_on: string;
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            product_id: string;
+                            product_name: string;
+                            due_on: string;
+                            confirmed: boolean;
+                            reason: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "preventive.schedules.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schedule: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };

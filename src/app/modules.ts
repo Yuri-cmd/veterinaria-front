@@ -82,6 +82,15 @@ export const APP_MODULES: readonly AppModule[] = [
     placement: 'main',
   },
   {
+    path: '/preventiva',
+    label: 'Vacunas',
+    icon: 'vaccines',
+    anyOf: ['preventive.record.view'],
+    milestone: 'H04',
+    description: 'Carné de vacunación y desparasitación, refuerzos pendientes y protocolos de la clínica.',
+    placement: 'main',
+  },
+  {
     path: '/laboratorio',
     label: 'Laboratorio',
     icon: 'biotech',
