@@ -121,7 +121,7 @@ export const APP_MODULES: readonly AppModule[] = [
     path: '/administracion',
     label: 'Administración',
     icon: 'admin_panel_settings',
-    anyOf: ['admin.organization.view', 'admin.branches.view', 'staff.staff.view', 'admin.catalogs.manage', 'admin.users.manage', 'admin.roles.manage', 'scheduling.service.manage', 'pharmacy.medication.manage', 'clinical.diagnosis.manage'],
+    anyOf: ['admin.organization.view', 'admin.branches.view', 'staff.staff.view', 'admin.catalogs.manage', 'admin.users.manage', 'admin.roles.manage', 'scheduling.service.manage', 'pharmacy.medication.manage', 'clinical.diagnosis.manage', 'clinical.form.manage'],
     milestone: 'H01',
     description: 'Catálogos, sedes, áreas y personal de la clínica.',
     placement: 'main',

@@ -1,5 +1,6 @@
 import { escapeHtml } from '../../shared/print'
 import type { Encounter, EncounterFormDefinition, HistoryExport } from './api'
+import { answerText } from './answers'
 import { doseUnitLabel } from './prescriptionsApi'
 import { describeVitals } from './vitals'
 
@@ -26,6 +27,12 @@ function encounterHtml(encounter: Encounter, definition: EncounterFormDefinition
     (abnormal.length > 0 ? `<p><strong>Anormal</strong></p><ul>${abnormal.join('')}</ul>` : '') +
     (normal.length > 0 ? `<p><strong>Normal:</strong> ${escapeHtml(normal.join(', '))}</p>` : '') +
     (notEvaluated > 0 ? `<p class="muted">${notEvaluated} ${notEvaluated === 1 ? 'ítem' : 'ítems'} sin evaluar.</p>` : '')
+  const extras = (encounter.forms ?? [])
+    .map((form) => {
+      const rows = form.fields.filter((field) => field.value !== null).map((field) => `<li><strong>${escapeHtml(field.label)}:</strong> ${escapeHtml(answerText(field, field.value ?? ''))}</li>`)
+      return section(form.name, rows.length > 0 ? `<ul>${rows.join('')}</ul>` : '')
+    })
+    .join('')
   const diagnoses = encounter.diagnoses.map((row) => `<li>${escapeHtml(row.diagnosis.name)} · ${escapeHtml(row.type_label)}${row.is_primary ? ' (principal)' : ''}</li>`).join('')
   const vitals = encounter.vitals.map((reading) => `<li>${escapeHtml(dateTime(reading.measured_at))} · ${escapeHtml(describeVitals(reading))}</li>`).join('')
   const addenda = encounter.addenda
@@ -39,6 +46,7 @@ function encounterHtml(encounter: Encounter, definition: EncounterFormDefinition
   ${section('Anamnesis', anamnesis)}
   ${section('Signos vitales', vitals ? `<ul>${vitals}</ul>` : '')}
   ${section('Examen físico', examHtml)}
+  ${extras}
   ${section('Evaluación', text(encounter.assessment))}
   ${section('Diagnósticos', diagnoses ? `<ul>${diagnoses}</ul>` : '')}
   ${section('Plan', text(encounter.plan))}

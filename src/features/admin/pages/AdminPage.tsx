@@ -6,6 +6,7 @@ import { BranchListPanel } from '../components/BranchListPanel'
 import { CatalogsPanel } from '../components/CatalogsPanel'
 import { DiagnosesPanel } from '../components/DiagnosesPanel'
 import { ContraindicationsPanel } from '../components/ContraindicationsPanel'
+import { ClinicalFormsPanel } from '../components/ClinicalFormsPanel'
 import { ClinicDataPanel, ClinicPlanPanel, ClinicSecurityView } from '../components/ClinicPanels'
 import { HolidaysPanel } from '../components/HolidaysPanel'
 import { MedicationsPanel } from '../components/MedicationsPanel'
@@ -93,6 +94,7 @@ const SECTIONS: readonly AdminSection[] = [
     views: [
       { value: 'catalogos', label: 'Listas', anyOf: ['catalogs.catalog.view', 'admin.catalogs.manage'], panel: () => <CatalogsPanel /> },
       { value: 'diagnosticos', label: 'Diagnósticos', anyOf: ['clinical.diagnosis.manage'], panel: () => <DiagnosesPanel /> },
+      { value: 'formularios', label: 'Formularios de consulta', anyOf: ['clinical.form.manage'], panel: () => <ClinicalFormsPanel /> },
     ],
   },
 ]

@@ -60,6 +60,7 @@ const FULL_LABELS: Record<string, string> = {
   'patients.verification.record': 'Registrar verificaciones de identidad',
   'clinical.diagnosis.validate': 'Confirmar diagnósticos y resolver problemas',
   'clinical.diagnosis.manage': 'Administrar el catálogo de diagnósticos',
+  'clinical.form.manage': 'Definir los campos adicionales de la consulta',
   'pharmacy.medication.manage': 'Administrar el catálogo de medicamentos',
   'pharmacy.prescription.issue': 'Crear y emitir recetas',
   'pharmacy.prescription.modify': 'Modificar recetas emitidas',

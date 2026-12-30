@@ -54,6 +54,23 @@ test('el veterinario atiende desde la admisión: la consulta se guarda sola, se 
   await arrival.getByRole('button', { name: 'Registrar llegada' }).click()
   await expect(reception.getByRole('region', { name: 'En espera' }).getByText(pet)).toBeVisible()
 
+  // La dirección médica pide un campo adicional en las consultas de perros.
+  const director = await (await browser.newContext()).newPage()
+  await login(director, 'director@vms.test')
+  await director.getByRole('link', { name: 'Administración' }).click()
+  await director.getByRole('tab', { name: 'Catálogos' }).click()
+  await director.getByRole('tab', { name: 'Formularios de consulta' }).click()
+  const formName = `Prueba E2E ${pet}`
+  await director.getByRole('button', { name: '+ Nuevo formulario' }).click()
+  await director.getByLabel('Nombre del formulario').fill(formName)
+  await director.getByRole('dialog').getByLabel('Perro').check()
+  await director.getByLabel('Qué se pregunta').fill('Perímetro abdominal')
+  await director.getByRole('combobox', { name: 'Cómo se responde' }).click()
+  await director.getByRole('option', { name: 'Número' }).click()
+  await director.getByLabel('Unidad (opcional)').fill('cm')
+  await director.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
+  await expect(director.getByRole('dialog')).toBeHidden()
+
   // El veterinario abre la admisión y pasa a la consulta.
   const vet = await (await browser.newContext()).newPage()
   await login(vet, 'vet@vms.test')
@@ -74,6 +91,15 @@ test('el veterinario atiende desde la admisión: la consulta se guarda sola, se 
   await vet.getByRole('radiogroup', { name: 'Resultado de Digestivo' }).getByRole('radio', { name: 'Anormal' }).click()
   await vet.getByLabel('Hallazgo en Digestivo').fill('Abdomen sensible a la palpación')
   await expect(vet.getByText('Todo guardado')).toBeVisible({ timeout: 8000 })
+
+  const extra = vet.getByRole('region', { name: formName })
+  await extra.getByLabel('Perímetro abdominal (cm)').fill('42,5')
+  await expect(vet.getByText('Todo guardado')).toBeVisible({ timeout: 8000 })
+  await extra.screenshot({ path: 'e2e/_tmp/extra-fields.png' })
+  await director.getByRole('button', { name: `Editar ${formName}` }).click()
+  await director.getByRole('dialog').getByLabel('En uso').uncheck()
+  await director.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
+  await expect(director.getByRole('dialog')).toBeHidden()
 
   // Signos vitales de la consulta, con el botón «+».
   await vet.getByRole('button', { name: 'Registrar signos vitales' }).click()
@@ -114,9 +140,6 @@ test('el veterinario atiende desde la admisión: la consulta se guarda sola, se 
   await recipe.getByRole('button', { name: 'Guardar borrador' }).click()
   await expect(vet.getByText(/250 mg por toma/)).toBeVisible()
   // Contraindicación por condición crónica: la dirección médica la define y la emisión pide un motivo (R4).
-  const director = await (await browser.newContext()).newPage()
-  await login(director, 'director@vms.test')
-  await director.getByRole('link', { name: 'Administración' }).click()
   await director.getByRole('tab', { name: 'Farmacia' }).click()
   await director.getByRole('tab', { name: 'Contraindicaciones' }).click()
   await director.getByRole('button', { name: '+ Nueva contraindicación' }).click()

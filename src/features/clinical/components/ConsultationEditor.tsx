@@ -20,11 +20,12 @@ import { AttachmentsSection } from './AttachmentsSection'
 import { ConsultationHelpers } from './ConsultationHelpers'
 import { DiagnosisPanel } from './DiagnosisPanel'
 import { ExamPanel } from './ExamPanel'
+import { ExtraFields } from './ExtraFields'
 import { PrescriptionPanel } from './PrescriptionPanel'
 import { TreatmentPlansSection } from './TreatmentPlansSection'
 import { VitalsPanel } from './VitalsPanel'
 
-const EMPTY: EncounterPatch = { fields: {}, exam: {} }
+const EMPTY: EncounterPatch = { fields: {}, exam: {}, answers: {} }
 const AUTOSAVE_MS = 1500
 
 const TABS = [
@@ -49,7 +50,9 @@ function subtract(current: EncounterPatch, sent: EncounterPatch): EncounterPatch
     const now = exam[key]
     if (now && (Object.keys(now) as (keyof ExamEntry)[]).every((prop) => now[prop] === change[prop])) delete exam[key]
   }
-  return { fields, exam }
+  const answers = { ...current.answers }
+  for (const [key, value] of Object.entries(sent.answers)) if (answers[key] === value) delete answers[key]
+  return { fields, exam, answers }
 }
 
 const toLocalInput = (iso: string) => {
@@ -77,7 +80,7 @@ export function ConsultationEditor({ id, onBack }: { id: string; onBack: () => v
   const [addendumOpen, setAddendumOpen] = useState(false)
   const [editingTime, setEditingTime] = useState(false)
 
-  const dirty = Object.keys(patch.fields).length > 0 || Object.keys(patch.exam).length > 0
+  const dirty = [patch.fields, patch.exam, patch.answers].some((part) => Object.keys(part).length > 0)
   const closed = encounter?.status === 'closed'
   const lockVersion = encounter?.lock_version
 
@@ -280,6 +283,12 @@ export function ConsultationEditor({ id, onBack }: { id: string; onBack: () => v
             </div>
           )}
           <ExamPanel definition={form} values={examValues} readOnly={readOnly} onChange={setExam} />
+          <ExtraFields
+            forms={encounter.forms ?? []}
+            pending={patch.answers}
+            readOnly={readOnly}
+            onChange={(key, next) => setPatch((current) => ({ ...current, answers: { ...current.answers, [key]: next } }))}
+          />
         </div>
       )}
 

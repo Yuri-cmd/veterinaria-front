@@ -90,6 +90,7 @@ export interface VitalReading {
 export type VitalsInput = Partial<Record<'weight_kg' | 'temperature_c' | 'heart_rate' | 'respiratory_rate' | 'bp_systolic' | 'bp_diastolic' | 'spo2', number>> & { note?: string }
 
 export interface Encounter extends EncounterSummary {
+  forms?: ExtraForm[]
   copied: { code: string | null; fields: string[] } | null
   admission: { id: string; code: string } | null
   late_reason: string | null
@@ -127,6 +128,24 @@ export interface EncounterFormDefinition {
 export interface EncounterPatch {
   fields: Record<string, string | null>
   exam: Record<string, Partial<ExamEntry>>
+  /** Respuestas a los campos adicionales, por «formulario.campo»; vacío borra la respuesta. */
+  answers: Record<string, string>
+}
+
+export interface ExtraField {
+  key: string
+  label: string
+  type: 'text' | 'number' | 'choice' | 'yesno'
+  unit: string | null
+  options: string[]
+  required: boolean
+  value: string | null
+}
+
+export interface ExtraForm {
+  id: string
+  name: string
+  fields: ExtraField[]
 }
 
 const clinicalKey = ['clinical'] as const
@@ -178,7 +197,12 @@ export function useEncounterMutations(id: string | null) {
         (
           await apiFetch<{ data: Encounter }>(`/clinical/encounters/${id}`, {
             method: 'PATCH',
-            body: { lock_version: lockVersion, ...patch.fields, ...(Object.keys(patch.exam).length > 0 ? { exam: patch.exam } : {}) },
+            body: {
+              lock_version: lockVersion,
+              ...patch.fields,
+              ...(Object.keys(patch.exam).length > 0 ? { exam: patch.exam } : {}),
+              ...(Object.keys(patch.answers).length > 0 ? { fields: patch.answers } : {}),
+            },
           })
         ).data,
       onSuccess: store,
