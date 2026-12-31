@@ -37,7 +37,7 @@ function setup(ready: number) {
 
 async function review() {
   const user = userEvent.setup()
-  await user.upload(await screen.findByLabelText('Archivo CSV'), new File(['nombre'], 'clientes.csv', { type: 'text/csv' }))
+  await user.upload(await screen.findByLabelText('Archivo de Excel o CSV'), new File(['nombre'], 'clientes.csv', { type: 'text/csv' }))
   await user.click(screen.getByRole('button', { name: 'Revisar archivo' }))
   return user
 }

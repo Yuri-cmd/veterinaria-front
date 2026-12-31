@@ -31,7 +31,7 @@ export function ImportsPage() {
       <header className="flex flex-col gap-gutter-xs">
         <h1 className="font-headline text-headline-lg text-on-surface">Importar datos</h1>
         <p className="font-body text-body-md text-on-surface-variant">
-          Trae lo que la clínica ya tiene en Excel. Sigue este orden: clientes, pacientes, vacunas y citas.
+          Trae lo que la clínica ya tiene en Excel; también reconoce columnas como «DNI» o «Mascota». Sigue este orden: clientes, pacientes, vacunas y citas.
         </p>
       </header>
 
@@ -71,15 +71,15 @@ export function ImportsPage() {
           <section className={card} aria-label="2. Revisar">
             <h2 className="font-title text-title-lg text-on-surface">2. Revisa el archivo</h2>
             <p className="font-body text-body-md text-on-surface-variant">
-              Guárdalo en Excel como «CSV UTF-8». Revisar no guarda nada.
+              Sube tu Excel (.xlsx) o un CSV. Si tiene varias hojas, se lee la que se llama como lo que importas. Revisar no guarda nada.
               {type.needs_branch && (active ? ` Lo importado quedará en ${active.name}.` : ' Elige antes la sede activa.')}
             </p>
             <label className="flex flex-col gap-gutter-xs font-label text-label-lg text-on-surface">
-              Archivo CSV
+              Archivo de Excel o CSV
               <input
                 key={round}
                 type="file"
-                accept=".csv,.txt"
+                accept=".xlsx,.xls,.csv,.txt"
                 className="font-body text-body-md text-on-surface-variant file:mr-gutter-md file:min-h-[44px] file:cursor-pointer file:rounded-base file:border file:border-outline-variant file:bg-surface-container-lowest file:px-gutter-lg file:font-label file:text-label-lg file:text-primary hover:file:bg-surface-container-low"
                 onChange={(event) => {
                   setFile(event.target.files?.[0] ?? null)
