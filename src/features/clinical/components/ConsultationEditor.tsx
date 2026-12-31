@@ -16,7 +16,7 @@ import {
   type ExamEntry,
 } from '../api'
 import { AddendumForm } from './AddendumForm'
-import { AttachmentsSection } from './AttachmentsSection'
+import { AttachmentsSection } from '../../../shared/attachments'
 import { ConsultationHelpers } from './ConsultationHelpers'
 import { DiagnosisPanel } from './DiagnosisPanel'
 import { ExamPanel } from './ExamPanel'

@@ -13,7 +13,7 @@ const ITEM = {
   overdue: true, status: 'pending', result_label: null, assignee: null, assignee_role: 'receptionist', events: [],
 }
 
-function setup(path: string, permissions: string[]) {
+function setup(path: string, permissions: string[], item: typeof ITEM & { recipient?: unknown } = ITEM) {
   const calls: { url: string; body: unknown }[] = []
   vi.stubGlobal(
     'fetch',
@@ -24,7 +24,7 @@ function setup(path: string, permissions: string[]) {
         return json({ data: ITEM }, 201)
       }
       if (url.includes('/catalogs/follow_up_type')) return json({ data: [{ code: 'llamada', name: 'Llamada' }] })
-      if (url.endsWith('/follow-ups/F1')) return json({ data: ITEM })
+      if (url.endsWith('/follow-ups/F1')) return json({ data: item })
       if (url.includes('/follow-ups?')) return json({ data: [ITEM] })
       return json({ data: [] })
     }),
@@ -65,6 +65,32 @@ describe('FollowUpsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => expect(calls[0]?.body).toEqual({ kind: 'contact', channel: 'phone', reached: false, note: null }))
+  })
+
+  it('envía el correo al titular; con fotos abiertas, Escape cierra solo esa ventana', async () => {
+    const { calls } = setup('/seguimientos', ['followup.record.view', 'followup.record.manage', 'clinical.encounter.view', 'clinical.encounter.edit'])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: /Abrir seguimiento de Max/ }))
+    await user.click(await screen.findByRole('button', { name: '+ Subir archivo' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Subir archivo' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Enviar correo' }))
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+    await waitFor(() => expect(calls[0]?.url).toContain('/follow-ups/F1/message'))
+    expect(calls[0]?.body).toEqual({ message: 'Queremos saber cómo sigue Max. Respóndenos o llámanos cuando puedas.' })
+  })
+
+  it('si no se le puede escribir al titular, lo explica y no deja enviar', async () => {
+    setup('/seguimientos', ['followup.record.view', 'followup.record.manage'], { ...ITEM, recipient: { name: 'Ana Torres', email: null, blocked: 'El titular no tiene correo registrado.' } })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: /Abrir seguimiento de Max/ }))
+    await user.click(await screen.findByRole('button', { name: 'Enviar correo' }))
+
+    expect(screen.getByText('El titular no tiene correo registrado.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
   })
 
   it('desde una consulta abre el formulario y liga el seguimiento a ella', async () => {

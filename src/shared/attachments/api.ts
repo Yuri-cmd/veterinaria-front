@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiFetch } from '../../shared/api'
+import { apiFetch } from '../api'
 
 export interface Attachment {
   id: string
@@ -21,12 +21,13 @@ const key = ['attachments'] as const
 
 export const downloadUrl = (id: string) => `/api/v1/documents/attachments/${id}/download`
 
-export function useAttachments(patientId: string | null, encounterId?: string) {
+export function useAttachments(patientId: string | null, encounterId?: string, followUpId?: string) {
   return useQuery({
-    queryKey: [...key, patientId, encounterId ?? null],
+    queryKey: [...key, patientId, encounterId ?? null, followUpId ?? null],
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams({ patient_id: patientId ?? '' })
       if (encounterId) params.set('encounter_id', encounterId)
+      if (followUpId) params.set('follow_up_id', followUpId)
       return (await apiFetch<{ data: Attachment[] }>(`/documents/attachments?${params.toString()}`, { signal })).data
     },
     enabled: patientId !== null,

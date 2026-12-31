@@ -12,6 +12,9 @@ export interface ModalProps {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="combobox"]:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+/** Ventanas abiertas, de abajo hacia arriba: con una sobre otra, Escape solo cierra la de arriba. */
+const stack: object[] = []
+
 /**
  * Organismo: ventana modal accesible. Enfoca el primer control al abrir, mantiene el foco dentro con Tab, se cierra con
  * Escape, bloquea el desplazamiento de la página y devuelve el foco a quien la abrió.
@@ -26,11 +29,18 @@ export function Modal({ label, onClose, children }: ModalProps) {
 
   // Escape cierra desde cualquier parte, aunque el foco haya quedado en la página.
   useEffect(() => {
+    const layer = {}
+    stack.push(layer)
     const onEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) closeRef.current()
+      if (event.key !== 'Escape' || event.defaultPrevented || stack[stack.length - 1] !== layer) return
+      event.preventDefault()
+      closeRef.current()
     }
     document.addEventListener('keydown', onEscape)
-    return () => document.removeEventListener('keydown', onEscape)
+    return () => {
+      document.removeEventListener('keydown', onEscape)
+      stack.splice(stack.indexOf(layer), 1)
+    }
   }, [])
 
   useEffect(() => {

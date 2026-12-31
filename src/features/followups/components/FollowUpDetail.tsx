@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AttachmentsSection } from '../../../shared/attachments'
 import { usePermissions } from '../../../shared/auth'
 import { Alert, Button, FormField, Input, Select, Spinner, Textarea } from '../../../shared/ui'
 import { followUpMessage, useFollowUp, useFollowUpMutations, type FollowUpEvent } from '../api'
@@ -21,7 +22,7 @@ const RESULTS = [
 
 const KIND_TEXT: Record<FollowUpEvent['kind'], string> = {
   contact: 'Contacto',
-  message: 'Mensaje enviado',
+  message: 'Mensaje',
   assessment: 'Evaluación profesional',
   note: 'Nota',
   rescheduled: 'Reprogramado',
@@ -29,14 +30,14 @@ const KIND_TEXT: Record<FollowUpEvent['kind'], string> = {
 }
 
 const describe = (event: FollowUpEvent) =>
-  [KIND_TEXT[event.kind], CHANNELS.find((item) => item.value === event.channel)?.label, event.reached === null ? null : event.reached ? 'respondió' : 'sin respuesta'].filter(Boolean).join(' · ')
+  [KIND_TEXT[event.kind], CHANNELS.find((item) => item.value === event.channel)?.label, event.delivery, event.reached === null ? null : event.reached ? 'respondió' : 'sin respuesta'].filter(Boolean).join(' · ')
 
-type Action = 'contact' | 'message' | 'assessment' | 'reschedule' | 'close'
+type Action = 'contact' | 'message' | 'send' | 'assessment' | 'reschedule' | 'close'
 
 export function FollowUpDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const { can } = usePermissions()
   const followUp = useFollowUp(id)
-  const { record, reschedule, close } = useFollowUpMutations()
+  const { record, message, reschedule, close } = useFollowUpMutations()
   const [action, setAction] = useState<Action | null>(null)
   const [channel, setChannel] = useState('phone')
   const [reached, setReached] = useState('yes')
@@ -49,20 +50,22 @@ export function FollowUpDetail({ id, onClose }: { id: string; onClose: () => voi
 
   const open = (next: Action) => {
     setAction(next)
-    setNote('')
+    setNote(next === 'send' ? `Queremos saber cómo sigue ${data.patient.name}. Respóndenos o llámanos cuando puedas.` : '')
+    message.reset()
     record.reset()
     reschedule.reset()
     close.reset()
   }
   const done = { onSuccess: () => setAction(null) }
   const submit = () => {
-    if (action === 'reschedule') reschedule.mutate({ id, due_on: dueOn, reason: note }, done)
+    if (action === 'send') message.mutate({ id, message: note.trim() }, done)
+    else if (action === 'reschedule') reschedule.mutate({ id, due_on: dueOn, reason: note }, done)
     else if (action === 'close') close.mutate({ id, result, note }, done)
     else if (action) record.mutate({ id, kind: action, channel: action === 'assessment' ? null : channel, reached: action === 'contact' ? reached === 'yes' : null, note: note || null }, done)
   }
-  const failed = [record, reschedule, close].find((mutation) => mutation.isError)
-  const incomplete = (action === 'assessment' && note.trim() === '') || (action === 'reschedule' && (dueOn === '' || note.trim().length < 5)) || (action === 'close' && (result === '' || note.trim().length < 5))
-  const noteLabel = { contact: 'Qué dijo el tutor', message: 'Qué se envió (opcional)', assessment: 'Tu evaluación', reschedule: 'Por qué se cambia', close: 'Cómo terminó' }
+  const failed = [record, message, reschedule, close].find((mutation) => mutation.isError)
+  const incomplete = (action === 'send' && note.trim().length < 10) || (action === 'assessment' && note.trim() === '') || (action === 'reschedule' && (dueOn === '' || note.trim().length < 5)) || (action === 'close' && (result === '' || note.trim().length < 5))
+  const noteLabel = { contact: 'Qué dijo el tutor', message: 'Qué se envió (opcional)', send: 'Mensaje para el titular', assessment: 'Tu evaluación', reschedule: 'Por qué se cambia', close: 'Cómo terminó' }
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
@@ -94,6 +97,7 @@ export function FollowUpDetail({ id, onClose }: { id: string; onClose: () => voi
       {data.status === 'pending' && can('followup.record.manage') && (
         <div className="flex flex-wrap gap-gutter-sm">
           <Button variant="secondary" size="sm" onClick={() => open('contact')}>Registrar contacto</Button>
+          <Button variant="secondary" size="sm" onClick={() => open('send')}>Enviar correo</Button>
           <Button variant="secondary" size="sm" onClick={() => open('message')}>Anotar mensaje enviado</Button>
           {can('clinical.encounter.edit') && <Button variant="secondary" size="sm" onClick={() => open('assessment')}>Evaluación</Button>}
           <Button variant="ghost" size="sm" onClick={() => open('reschedule')}>Reprogramar</Button>
@@ -107,14 +111,24 @@ export function FollowUpDetail({ id, onClose }: { id: string; onClose: () => voi
           {action === 'contact' && <Select aria-label="¿Respondió?" options={[{ value: 'yes', label: 'Sí respondió' }, { value: 'no', label: 'No respondió' }]} value={reached} onChange={setReached} />}
           {action === 'reschedule' && <FormField label="Nueva fecha">{(props) => <Input {...props} type="date" min={todayInClinic()} value={dueOn} onChange={(event) => setDueOn(event.target.value)} />}</FormField>}
           {action === 'close' && <Select aria-label="Resultado" options={RESULTS} value={result} onChange={setResult} />}
+          {action === 'send' &&
+            (data.recipient?.blocked ? (
+              <Alert tone="info">{data.recipient.blocked}</Alert>
+            ) : (
+              <p className="font-body text-body-md text-on-surface-variant">
+                Para {data.recipient?.name} ({data.recipient?.email}). El saludo y la firma de la clínica se añaden solos. El correo no está verificado: no escribas diagnósticos ni resultados.
+              </p>
+            ))}
           <FormField label={noteLabel[action]}>{(props) => <Textarea {...props} rows={3} value={note} onChange={(event) => setNote(event.target.value)} />}</FormField>
           {failed && <Alert tone="error">{followUpMessage(failed.error)}</Alert>}
           <div className="flex justify-end gap-gutter-sm">
             <Button variant="ghost" size="sm" onClick={() => setAction(null)}>Descartar</Button>
-            <Button size="sm" disabled={incomplete || record.isPending || reschedule.isPending || close.isPending} onClick={submit}>Guardar</Button>
+            <Button size="sm" disabled={incomplete || (action === 'send' && Boolean(data.recipient?.blocked)) || message.isPending || record.isPending || reschedule.isPending || close.isPending} onClick={submit}>{action === 'send' ? 'Enviar' : 'Guardar'}</Button>
           </div>
         </div>
       )}
+
+      {can('clinical.encounter.view') && <AttachmentsSection patientId={data.patient.id} followUpId={id} />}
 
       <div className="flex justify-end">
         <Button variant="secondary" onClick={onClose}>

@@ -9,6 +9,7 @@ export interface FollowUpEvent {
   note: string | null
   author: string | null
   created_at: string
+  delivery?: string | null
 }
 
 export interface FollowUp {
@@ -25,6 +26,7 @@ export interface FollowUp {
   assignee: string | null
   assignee_role: string | null
   events?: FollowUpEvent[]
+  recipient?: { name: string | null; email: string | null; blocked: string | null } | null
 }
 
 export interface NewFollowUp {
@@ -72,6 +74,7 @@ export function useFollowUpMutations() {
       mutationFn: ({ id, ...body }: { id: string; kind: string; channel: string | null; reached: boolean | null; note: string | null }) => send(`/follow-ups/${id}/events`, body),
       onSuccess,
     }),
+    message: useMutation({ mutationFn: ({ id, message }: { id: string; message: string }) => send(`/follow-ups/${id}/message`, { message }), onSuccess }),
     reschedule: useMutation({ mutationFn: ({ id, ...body }: { id: string; due_on: string; reason: string }) => send(`/follow-ups/${id}/reschedule`, body), onSuccess }),
     close: useMutation({ mutationFn: ({ id, ...body }: { id: string; result: string; note: string }) => send(`/follow-ups/${id}/close`, body), onSuccess }),
   }

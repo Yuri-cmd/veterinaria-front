@@ -1404,6 +1404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/follow-ups/{followUp}/message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["follow-ups.message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/follow-ups/{followUp}/events": {
         parameters: {
             query?: never;
@@ -6514,6 +6530,7 @@ export interface operations {
             query: {
                 patient_id: string;
                 encounter_id?: string | null;
+                follow_up_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -6530,6 +6547,7 @@ export interface operations {
                         data: {
                             id: string;
                             encounter_id: string | null;
+                            follow_up_id: string | null;
                             category: string;
                             category_label: string;
                             name: string;
@@ -6570,6 +6588,7 @@ export interface operations {
                     file: string;
                     patient_id: string;
                     encounter_id?: string | null;
+                    follow_up_id?: string | null;
                     category: string;
                     note?: string | null;
                 };
@@ -6585,6 +6604,7 @@ export interface operations {
                         data: {
                             id: string;
                             encounter_id: string | null;
+                            follow_up_id: string | null;
                             category: string;
                             category_label: string;
                             name: string;
@@ -6658,6 +6678,7 @@ export interface operations {
                         data: {
                             id: string;
                             encounter_id: string | null;
+                            follow_up_id: string | null;
                             category: string;
                             category_label: string;
                             name: string;
@@ -9823,7 +9844,14 @@ export interface operations {
                             result_label: string | null;
                             assignee: string | null;
                             assignee_role: string | null;
+                            recipient: {
+                                name: string | null;
+                                email: string | null;
+                                blocked: null | string | ("El paciente figura como fallecido." | "El paciente está inactivo." | "El titular no está activo." | "El titular no acepta avisos." | "El titular no tiene correo registrado. Llámalo y anota el contacto.");
+                            } | null;
                             events: {
+                                /** @enum {string|null} */
+                                delivery: "Enviado por correo" | "Por enviar" | "No salió" | null;
                                 id: string;
                                 kind: string;
                                 channel: string | null;
@@ -9838,6 +9866,85 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "follow-ups.message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                followUp: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    message: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            patient: {
+                                id: string;
+                                name: string;
+                                code: string;
+                            };
+                            type: string;
+                            type_label: string;
+                            reason: string;
+                            priority: string;
+                            due_on: string;
+                            overdue: boolean;
+                            status: string;
+                            result: string | null;
+                            result_label: string | null;
+                            assignee: string | null;
+                            assignee_role: string | null;
+                            recipient: {
+                                name: string | null;
+                                email: string | null;
+                                blocked: null | string | ("El paciente figura como fallecido." | "El paciente está inactivo." | "El titular no está activo." | "El titular no acepta avisos." | "El titular no tiene correo registrado. Llámalo y anota el contacto.");
+                            } | null;
+                            events: {
+                                /** @enum {string|null} */
+                                delivery: "Enviado por correo" | "Por enviar" | "No salió" | null;
+                                id: string;
+                                kind: string;
+                                channel: string | null;
+                                reached: boolean | null;
+                                note: string | null;
+                                author: string | null;
+                                created_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "follow-ups.record": {
@@ -9879,7 +9986,14 @@ export interface operations {
                             result_label: string | null;
                             assignee: string | null;
                             assignee_role: string | null;
+                            recipient: {
+                                name: string | null;
+                                email: string | null;
+                                blocked: null | string | ("El paciente figura como fallecido." | "El paciente está inactivo." | "El titular no está activo." | "El titular no acepta avisos." | "El titular no tiene correo registrado. Llámalo y anota el contacto.");
+                            } | null;
                             events: {
+                                /** @enum {string|null} */
+                                delivery: "Enviado por correo" | "Por enviar" | "No salió" | null;
                                 id: string;
                                 kind: string;
                                 channel: string | null;
@@ -9941,7 +10055,14 @@ export interface operations {
                             result_label: string | null;
                             assignee: string | null;
                             assignee_role: string | null;
+                            recipient: {
+                                name: string | null;
+                                email: string | null;
+                                blocked: null | string | ("El paciente figura como fallecido." | "El paciente está inactivo." | "El titular no está activo." | "El titular no acepta avisos." | "El titular no tiene correo registrado. Llámalo y anota el contacto.");
+                            } | null;
                             events: {
+                                /** @enum {string|null} */
+                                delivery: "Enviado por correo" | "Por enviar" | "No salió" | null;
                                 id: string;
                                 kind: string;
                                 channel: string | null;
@@ -10003,7 +10124,14 @@ export interface operations {
                             result_label: string | null;
                             assignee: string | null;
                             assignee_role: string | null;
+                            recipient: {
+                                name: string | null;
+                                email: string | null;
+                                blocked: null | string | ("El paciente figura como fallecido." | "El paciente está inactivo." | "El titular no está activo." | "El titular no acepta avisos." | "El titular no tiene correo registrado. Llámalo y anota el contacto.");
+                            } | null;
                             events: {
+                                /** @enum {string|null} */
+                                delivery: "Enviado por correo" | "Por enviar" | "No salió" | null;
                                 id: string;
                                 kind: string;
                                 channel: string | null;

@@ -6,7 +6,7 @@ import { Alert, Badge, Button, FormField, Input, Modal, SegmentedControl, Select
 import { doseUnitLabel } from '../prescriptionsApi'
 import { usePatientHistory, usePatientProblems, useEncounterForm, type ActiveMedication, type HistoryFilters } from '../api'
 import { describeVitals } from '../vitals'
-import { AttachmentsSection } from './AttachmentsSection'
+import { AttachmentsSection } from '../../../shared/attachments'
 import { ReactionList } from './ReactionList'
 import { TreatmentPlansSection } from './TreatmentPlansSection'
 import { ExportHistoryForm } from './ExportHistoryForm'

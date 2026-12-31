@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { ApiError } from '../../../shared/api'
-import { usePermissions } from '../../../shared/auth'
-import { Alert, Badge, Button, FormField, Input, Modal, Select, Spinner } from '../../../shared/ui'
-import { downloadUrl, useAttachmentMutations, useAttachments, type Attachment } from '../attachmentsApi'
+import { ApiError } from '../api'
+import { usePermissions } from '../auth'
+import { Alert, Badge, Button, FormField, Input, Modal, Select, Spinner } from '../ui'
+import { downloadUrl, useAttachmentMutations, useAttachments, type Attachment } from './api'
 
 const CATEGORIES = [
   { value: 'photo', label: 'Foto' },
@@ -16,7 +16,7 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('es-PE', { dateSt
 const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
 const message = (error: unknown) => (error instanceof ApiError ? (error.errors.file?.[0] ?? error.message) : 'No se pudo completar la operación. Inténtalo de nuevo.')
 
-function UploadForm({ patientId, encounterId, onDone }: { patientId: string; encounterId?: string; onDone: () => void }) {
+function UploadForm({ patientId, encounterId, followUpId, onDone }: { patientId: string; encounterId?: string; followUpId?: string; onDone: () => void }) {
   const { upload } = useAttachmentMutations()
   const [file, setFile] = useState<File | null>(null)
   const [category, setCategory] = useState('photo')
@@ -27,6 +27,7 @@ function UploadForm({ patientId, encounterId, onDone }: { patientId: string; enc
     const form = new FormData()
     form.set('patient_id', patientId)
     if (encounterId) form.set('encounter_id', encounterId)
+    if (followUpId) form.set('follow_up_id', followUpId)
     form.set('category', category)
     if (note.trim() !== '') form.set('note', note.trim())
     form.set('file', file)
@@ -76,10 +77,10 @@ function VoidForm({ attachment, onDone }: { attachment: Attachment; onDone: () =
   )
 }
 
-/** Archivos del paciente; dentro de una consulta, solo los de esa consulta. */
-export function AttachmentsSection({ patientId, encounterId }: { patientId: string; encounterId?: string }) {
+/** Archivos del paciente; dentro de una consulta o de un seguimiento, solo los de ese registro. */
+export function AttachmentsSection({ patientId, encounterId, followUpId }: { patientId: string; encounterId?: string; followUpId?: string }) {
   const { can } = usePermissions()
-  const files = useAttachments(patientId, encounterId)
+  const files = useAttachments(patientId, encounterId, followUpId)
   const [uploading, setUploading] = useState(false)
   const [voiding, setVoiding] = useState<Attachment | null>(null)
 
@@ -131,7 +132,7 @@ export function AttachmentsSection({ patientId, encounterId }: { patientId: stri
       )}
       {uploading && (
         <Modal label="Subir archivo" onClose={() => setUploading(false)}>
-          <UploadForm patientId={patientId} encounterId={encounterId} onDone={() => setUploading(false)} />
+          <UploadForm patientId={patientId} encounterId={encounterId} followUpId={followUpId} onDone={() => setUploading(false)} />
         </Modal>
       )}
       {voiding && (
