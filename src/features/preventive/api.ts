@@ -72,6 +72,7 @@ export interface PreventiveRecord {
 
 export interface DueItem extends Schedule {
   overdue: boolean
+  reminder?: { status: 'queued' | 'sent' | 'failed' | 'suppressed' | 'cancelled'; label: string } | null
   patient: { id: string; name: string; code: string }
   owner: { name: string; phone: string | null } | null
 }

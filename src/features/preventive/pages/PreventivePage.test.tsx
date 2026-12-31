@@ -15,7 +15,7 @@ const APPLICATION = {
   reactions: [{ id: 'R1', severity: 'mild', description: 'Hinchazón', management: null, occurred_on: '2026-01-10' }],
 }
 const SCHEDULE = { id: 'S1', product_id: 'V1', product_name: 'Vacuna de prueba', due_on: '2020-01-01', confirmed: false, reason: null }
-const DUE = { ...SCHEDULE, overdue: true, patient: { id: 'P1', name: 'Max', code: 'PAC-000001' }, owner: { name: 'Ana Torres', phone: '999111222' } }
+const DUE = { ...SCHEDULE, overdue: true, reminder: { status: 'suppressed', label: 'Sin correo: llamar' }, patient: { id: 'P1', name: 'Max', code: 'PAC-000001' }, owner: { name: 'Ana Torres', phone: '999111222' } }
 
 function setup(path: string, permissions: string[]) {
   const calls: { url: string; body: unknown }[] = []
@@ -52,6 +52,7 @@ describe('PreventivePage', () => {
     const list = await screen.findByRole('list', { name: 'Refuerzos pendientes' })
     expect(within(list).getByText(/Ana Torres · 999111222/)).toBeInTheDocument()
     expect(within(list).getByText('Vencido')).toBeInTheDocument()
+    expect(within(list).getByText('Sin correo: llamar')).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'Catálogo y protocolos' })).not.toBeInTheDocument()
     expect(within(list).queryByRole('button', { name: 'Confirmar fecha' })).not.toBeInTheDocument()
   })

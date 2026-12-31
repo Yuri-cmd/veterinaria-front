@@ -13652,6 +13652,12 @@ export interface operations {
                                 name: string;
                                 code: string;
                             };
+                            reminder: {
+                                /** @enum {string} */
+                                status: "queued" | "sent" | "failed" | "suppressed" | "cancelled";
+                                /** @enum {string} */
+                                label: "Avisado por correo" | "Aviso por enviar" | "El aviso no salió: llamar" | "Sin correo: llamar" | "No acepta avisos" | "No se avisó";
+                            } | null;
                             owner: {
                                 name: string | null;
                                 phone: string | null;

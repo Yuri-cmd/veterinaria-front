@@ -44,6 +44,7 @@ export function DueList() {
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm">
+                {item.reminder && <Badge tone={item.reminder.status === 'sent' ? 'success' : item.reminder.status === 'queued' ? 'neutral' : 'warning'}>{item.reminder.label}</Badge>}
                 {item.overdue ? <Badge tone="danger">Vencido</Badge> : <Badge tone={item.confirmed ? 'success' : 'neutral'}>{item.confirmed ? 'Confirmado' : 'Sugerido'}</Badge>}
                 {can('preventive.schedule.manage') && <Button variant="secondary" size="sm" onClick={() => setSelected(item)}>Confirmar fecha</Button>}
                 <Button variant="ghost" size="sm" aria-label={`Ver carné de ${item.patient.name}`} onClick={() => void navigate(`/preventiva?paciente=${item.patient.id}`)}>Ver carné</Button>
