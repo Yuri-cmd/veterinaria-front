@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router'
 import { useState } from 'react'
+import { PatientAlertList, usePatientAlerts } from '../../../shared/patients'
 import { usePermissions } from '../../../shared/auth'
 import { Alert, Badge, Button, Modal, Spinner } from '../../../shared/ui'
 import { cardUrl, usePreventiveMutations, usePreventiveRecord, type Application, type Schedule } from '../api'
@@ -16,6 +17,7 @@ export function PatientRecord({ patientId }: { patientId: string }) {
   const { can } = usePermissions()
   const navigate = useNavigate()
   const record = usePreventiveRecord(patientId)
+  const alerts = usePatientAlerts(patientId)
   const { cancel, voidApplication } = usePreventiveMutations()
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const close = () => setDialog(null)
@@ -45,6 +47,8 @@ export function PatientRecord({ patientId }: { patientId: string }) {
           {can('preventive.record.apply') && !data.patient.deceased && <Button onClick={() => setDialog({ kind: 'apply' })}>+ Registrar aplicación</Button>}
         </div>
       </header>
+
+      <PatientAlertList alerts={alerts.data ?? []} />
 
       {data.patient.deceased && <Alert tone="info">El paciente figura como fallecido: no se programan refuerzos.</Alert>}
 
@@ -85,7 +89,7 @@ export function PatientRecord({ patientId }: { patientId: string }) {
                     {application.product_name} · dosis {application.dose_number}
                   </span>
                   <span className="font-body text-body-md text-on-surface-variant">
-                    {[showDate(application.applied_on), application.kind_label, application.lot && `lote ${application.lot}`, application.is_external ? 'declarada por el tutor' : application.professional].filter(Boolean).join(' · ')}
+                    {[showDate(application.applied_on), application.kind_label, application.dose, application.route && `vía ${application.route}`, application.site, application.lot && `lote ${application.lot}`, application.is_external ? 'declarada por el tutor' : application.professional].filter(Boolean).join(' · ')}
                   </span>
                   {application.void_reason && <span className="font-body text-body-md text-error">Anulada: {application.void_reason}</span>}
                   {application.reactions.map((reaction) => (

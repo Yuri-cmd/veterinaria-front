@@ -27,6 +27,7 @@ function setup(path: string, permissions: string[]) {
         calls.push({ url, body: JSON.parse(String(init.body)) })
         return json({ data: {} }, 201)
       }
+      if (url.includes('/patients/P1/alerts') && !url.includes('/preventive/')) return json({ data: [{ id: 'A1', origin: 'allergy', kind: 'allergy', severity: 'critical', title: 'Alergia: Penicilina', detail: null, lock_version: null }] })
       if (url.includes('/preventive/patients/')) return json({ data: { patient: { id: 'P1', name: 'Max', code: 'PAC-000001', species: 'dog', deceased: false }, applications: [APPLICATION], schedules: [SCHEDULE] } })
       if (url.includes('/preventive/products')) return json({ data: [PRODUCT] })
       if (url.includes('/preventive/due')) return json({ data: [DUE] })
@@ -63,13 +64,15 @@ describe('PreventivePage', () => {
 
     await user.click(await screen.findByRole('button', { name: '+ Registrar aplicación' }))
     const dialog = screen.getByRole('dialog')
+    expect(await within(dialog).findByText('Alergia: Penicilina')).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('Vía'), 'Subcutánea')
     await user.click(within(dialog).getByRole('combobox', { name: 'Producto' }))
     await user.click(await screen.findByRole('option', { name: 'Vacuna de prueba (Vacuna)' }))
     expect(within(dialog).getByRole('button', { name: 'Guardar aplicación' })).toBeDisabled()
     await user.click(within(dialog).getByRole('checkbox', { name: 'Lo revisé y decido aplicarlo' }))
     await user.click(within(dialog).getByRole('button', { name: 'Guardar aplicación' }))
 
-    await waitFor(() => expect(calls[0]?.body).toMatchObject({ patient_id: 'P1', product_id: 'V1', acknowledge_reaction: true, is_external: false }))
+    await waitFor(() => expect(calls[0]?.body).toMatchObject({ patient_id: 'P1', product_id: 'V1', acknowledge_reaction: true, is_external: false, route: 'Subcutánea' }))
   })
 
   it('quien no aplica ve el carné en PDF pero no registra', async () => {

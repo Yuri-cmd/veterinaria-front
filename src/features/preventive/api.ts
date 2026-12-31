@@ -85,6 +85,7 @@ export interface ApplicationInput {
   lot: string | null
   expires_on: string | null
   dose: string | null
+  route: string | null
   site: string | null
   is_external: boolean
   notes: string | null
